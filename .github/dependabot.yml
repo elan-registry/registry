@@ -42,6 +42,12 @@ updates:
     # The devkit pin moves only by hand, at a milestone boundary (ADR-021).
     ignore:
       - dependency-name: "unibrain1/devkit"
+    # CodeQL fails when its init, autobuild, and analyze steps use different
+    # versions. One group moves all three steps in one PR.
+    groups:
+      codeql-action:
+        patterns:
+          - "github/codeql-action*"
 
   - package-ecosystem: "docker"
     directory: "/docker"
