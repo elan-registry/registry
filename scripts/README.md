@@ -303,9 +303,12 @@ The hermetic test is `tests/hooks/test-check-deploy-sheet-for-branch.sh`.
 
 Copies the production docroot, car images included, to
 `~/Downloads/elanregistry-prod-snapshot` for analysis. It only pulls from
-production. It does not copy `.env`, `.env.*`, or `backups/`. A re-run is
-incremental and deletes local files that production no longer has. The
-folder is `chmod 700`. Delete it when the analysis is done.
+production. It does not copy `.env`, `.env.*`, `backups/`, or `.git/`. The
+snapshot can still hold other files with secrets or personal data, so treat
+it as private. A re-run is incremental and deletes local files that
+production no longer has. The script refuses a `--dest` folder that is not
+new, empty, or an earlier snapshot. The folder is `chmod 700`. Delete it
+when the analysis is done.
 
 ```bash
 ./scripts/sync-prod-snapshot.sh                  # full copy

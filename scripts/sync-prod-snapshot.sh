@@ -19,9 +19,11 @@
 # Excluded:
 #   .env and .env.*  Production secrets. Never copy them to the laptop.
 #   backups/         Database dumps with personal data.
+#   .git/            Repository history. Not needed for analysis.
 #
 # Re-runs are incremental. The script deletes local files that no longer
-# exist on production, so DIR stays a mirror. Delete DIR when the analysis
+# exist on production, so DIR stays a mirror. The script refuses a DIR that
+# is not new, empty, or an earlier snapshot. Delete DIR when the analysis
 # is done.
 #
 set -euo pipefail
@@ -53,13 +55,24 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-# --delete runs against DEST, so refuse a target that holds other work.
-case "$DEST" in
-    ""|"/"|"$HOME"|"$HOME/"|"$HOME/Downloads"|"$HOME/Downloads/")
-        echo "ERROR: Unsafe --dest: '$DEST'. Use a dedicated folder." >&2
+# --delete runs against DEST, so accept only a new folder, an empty folder, or
+# an earlier snapshot (marked by .snapshot-synced-at). Any other folder can
+# hold work that production does not have.
+if [[ -z "$DEST" || "$DEST" == "/" ]]; then
+    echo "ERROR: Unsafe --dest: '$DEST'. Use a dedicated folder." >&2
+    exit 1
+fi
+if [[ -e "$DEST" ]]; then
+    if [[ ! -d "$DEST" ]]; then
+        echo "ERROR: --dest '$DEST' is not a directory." >&2
         exit 1
-        ;;
-esac
+    fi
+    if [[ ! -f "$DEST/.snapshot-synced-at" ]] && [[ -n "$(ls -A "$DEST")" ]]; then
+        echo "ERROR: '$DEST' is not empty and is not an earlier snapshot." >&2
+        echo "       Use a new folder, or an empty one." >&2
+        exit 1
+    fi
+fi
 
 RSYNC_ARGS=(
     -az --delete --info=progress2
@@ -67,6 +80,8 @@ RSYNC_ARGS=(
     --exclude '/.env'
     --exclude '/.env.*'
     --exclude '/backups/'
+    --exclude '/.git/'
+    --exclude '/.snapshot-synced-at'
 )
 if $SKIP_IMAGES; then
     RSYNC_ARGS+=(--exclude '/userimages/')
@@ -75,9 +90,12 @@ if $DRY_RUN; then
     RSYNC_ARGS+=(--dry-run --itemize-changes)
 fi
 
-mkdir -p "$DEST"
-# Production data stays readable only by this user.
-chmod 700 "$DEST"
+# A dry run must not create or change anything.
+if ! $DRY_RUN; then
+    mkdir -p "$DEST"
+    # Production data stays readable only by this user.
+    chmod 700 "$DEST"
+fi
 
 echo "==> Syncing $SSH_ALIAS:$REMOTE_DOCROOT/ into $DEST ..."
 rsync "${RSYNC_ARGS[@]}" "$SSH_ALIAS:$REMOTE_DOCROOT/" "$DEST/"
