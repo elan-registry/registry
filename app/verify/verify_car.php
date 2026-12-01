@@ -679,12 +679,16 @@ if ($isPost) {
 
 // --- 8. GET rendering — never mutates ------------------------------------
 if ($action === 'verify') {
+    // A missing or unparseable `last_verified` leaves $lastVerifiedTs false.
+    // Then the owner sees the confirm form, which is safe to repeat.
     $lastVerifiedTs = empty($verifyCar->last_verified)
         ? false
         : strtotime((string) $verifyCar->last_verified);
     if ($lastVerifiedTs !== false && $lastVerifiedTs >= $sentTimestamp) {
-        // Confirmed for the current send. Mirrors the `last_verified` clause
-        // of CarRepository::verificationPendingWhereSql(), negated. Change both together (#2754).
+        // Confirmed for the current send. This is the negation of the
+        // `last_verified` clause in CarRepository::verificationPendingWhereSql().
+        // Change both together. A verify does not clear `vericode_sent_at`, so
+        // an older `last_verified` must show the form for a new send.
         $verifyNoticeState   = 'verified';
         $verifyNoticeIcon    = 'fa-circle-check';
         $verifyNoticeHeading = 'Thank you — your car\'s record is confirmed';

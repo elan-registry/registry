@@ -359,7 +359,7 @@ final class VerifyCarLandingPageTest extends IntegrationTestCase
         $this->assertGreaterThanOrEqual(
             strtotime($sentAt),
             strtotime((string) $this->carRow()['last_verified']),
-            'The POST must set last_verified to a time after the send'
+            'The POST must set last_verified to a time at or after the send'
         );
         $this->assertSame($historyBefore + 1, $this->historyCount('VERIFIED'));
 
@@ -369,6 +369,10 @@ final class VerifyCarLandingPageTest extends IntegrationTestCase
         $this->assertStringNotContainsString(self::MARKER_VERIFY, $landing['body']);
     }
 
+    /**
+     * #2754: a car verified after the current send keeps the confirmed
+     * notice. This guards against an over-correction of the fix above.
+     */
     public function testGetActionVerifyWithLastVerifiedAfterSendShowsConfirmedNotice(): void
     {
         $this->db->query(

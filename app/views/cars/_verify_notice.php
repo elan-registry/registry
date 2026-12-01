@@ -10,7 +10,8 @@ if (count(get_included_files()) == 1) { die(); }
  *   'verified' — the record is confirmed for the current send
  *                (`last_verified >= vericode_sent_at`): the landing of the
  *                verify POST's 303 redirect, and a later revisit of the same
- *                link. An older `last_verified` shows the confirm form.
+ *                link while the link is live. An older `last_verified` shows
+ *                the confirm form.
  *   'sold'     — the car is recorded as sold. Two texts: a thank-you on the
  *                landing of the Sold POST's 303 redirect (`recorded=1`),
  *                and the already-sold notice for every other request
