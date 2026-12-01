@@ -197,7 +197,6 @@ after an item is written.
 ### `tests/integration/VerifyCarLandingPageTest.php` (test coverage)
 
 - [ ] Add a render test (as in `tests/unit/views/VehicleInfoCardTest.php`) for the not-an-object log in `_location_map_card.php` (found in #2495)
-- [ ] No test pins that POST `action=verify` still works for a car with a malformed `image` column, now that `new Car()` runs before dispatch without a guard (#2495) (found in /flow:finish-milestone v2.31.0)
 
 ### `tests/integration/VerificationToggleEndpointBehaviorTest.php`
 

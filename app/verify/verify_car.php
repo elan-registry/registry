@@ -679,16 +679,17 @@ if ($isPost) {
 
 // --- 8. GET rendering — never mutates ------------------------------------
 if ($action === 'verify') {
-    if (!empty($verifyCar->last_verified)) {
-        // The state the PRG redirect lands on, and the state a later revisit
-        // renders. `last_verified` being set is enough to know the action is
-        // done; distinguishing "just now" from "earlier" would add a state
-        // without adding information the owner needs.
+    $lastVerifiedTs = empty($verifyCar->last_verified)
+        ? false
+        : strtotime((string) $verifyCar->last_verified);
+    if ($lastVerifiedTs !== false && $lastVerifiedTs >= $sentTimestamp) {
+        // Confirmed for the current send. Mirrors the `last_verified` clause
+        // of CarRepository::verificationPendingWhereSql(), negated. Change both together (#2754).
         $verifyNoticeState   = 'verified';
         $verifyNoticeIcon    = 'fa-circle-check';
         $verifyNoticeHeading = 'Thank you — your car\'s record is confirmed';
         $verifyNoticeBody    = 'We\'ve noted that your registry entry is up to date as of '
-            . date('j F Y', (int) strtotime((string) $verifyCar->last_verified))
+            . date('j F Y', $lastVerifiedTs)
             . '. You won\'t hear from us about this car again for a while.';
         renderVerifyPage(__DIR__ . '/../views/cars/_verify_notice.php');
     }
