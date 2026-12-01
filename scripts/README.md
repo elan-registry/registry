@@ -299,6 +299,26 @@ The hermetic test is `tests/hooks/test-check-deploy-sheet-for-branch.sh`.
 
 ## Database
 
+### sync-prod-snapshot.sh
+
+Copies the production docroot, car images included, to
+`~/Downloads/elanregistry-prod-snapshot` for analysis. It only pulls from
+production. It does not copy `.env`, `.env.*`, `backups/`, or `.git/`. The
+snapshot can still hold other files with secrets or personal data, so treat
+it as private. A re-run is incremental and deletes local files that
+production no longer has. The script refuses a `--dest` folder that is not
+new, empty, or an earlier snapshot. The folder is `chmod 700`. Delete it
+when the analysis is done.
+
+```bash
+./scripts/sync-prod-snapshot.sh                  # full copy
+./scripts/sync-prod-snapshot.sh --skip-images    # code and config only
+./scripts/sync-prod-snapshot.sh --dry-run        # list changes, write nothing
+./scripts/sync-prod-snapshot.sh --dest ~/Downloads/prod-2026-11-11
+```
+
+`.snapshot-synced-at` in the folder holds the UTC time of the last sync.
+
 ### refresh-local-db.sh
 
 Refreshes the local development database from production: fetches a dump over
