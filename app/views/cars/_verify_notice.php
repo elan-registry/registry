@@ -7,8 +7,11 @@ if (count(get_included_files()) == 1) { die(); }
  * Terminal states of app/verify/verify_car.php — the three screens that
  * present an outcome rather than an action:
  *
- *   'verified' — the record is confirmed (the state the verify POST's 303
- *                redirect lands on, and what a later revisit renders)
+ *   'verified' — the record is confirmed for the current send
+ *                (`last_verified >= vericode_sent_at`): the landing of the
+ *                verify POST's 303 redirect, and a later revisit of the same
+ *                link while the link is live. An older `last_verified` shows
+ *                the confirm form.
  *   'sold'     — the car is recorded as sold. Two texts: a thank-you on the
  *                landing of the Sold POST's 303 redirect (`recorded=1`),
  *                and the already-sold notice for every other request
