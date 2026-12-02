@@ -1298,7 +1298,9 @@ this check, the History panel requests each file and gets a 404.
 
 - Reads names with `CarImageProcessor::storedImageFilenames()`.
 - Checks the file that `imagedisplay.js` requests:
-  `<name>-resized-<size>.<ext>` in `<imageDir>/<carId>/`.
+  `<name>-resized-<size>.<ext>` in `<imageDir>/<carId>/`. A name with no dot
+  cannot be saved, so for it the checked file differs from the requested file.
+  The page error listener covers that case.
 - A name with `/`, `\`, a NUL byte, `.` or `..` is missing. The guard is not
   `isSafeFilename()`. Legacy names such as `x(2).jpg` fail that check and
   exist on disk.

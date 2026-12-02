@@ -20,7 +20,9 @@ final class CarHistoryImages
      * List the stored image names that have no thumbnail file on disk.
      *
      * The file checked is the one `load_picture()` in imagedisplay.js
-     * requests: `<name>-resized-<size>.<ext>`, split at the last dot.
+     * requests: `<name>-resized-<size>.<ext>`, split at the last dot. A name
+     * with no dot cannot be saved (isSafeFilename() needs an extension), so
+     * the check for it does not copy the browser's result.
      *
      * A name with a path separator, a NUL byte, or a dot-only name is
      * reported as missing and never reaches the filesystem. This guard is
@@ -62,7 +64,9 @@ final class CarHistoryImages
     }
 
     /**
-     * Build the resized file name, splitting at the last dot like the browser code.
+     * Build the resized file name, splitting at the last dot like the browser
+     * code. For a name with no dot the browser builds a different name; the
+     * page then relies on its error listener.
      */
     private static function thumbnailName(string $name, int $size): string
     {

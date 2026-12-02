@@ -61,7 +61,8 @@ function carousel(row, carid = null) {
 }
 
 function placeholder_url() {
-    // img_root ends in "userimages/"; the placeholder lives in app/assets/img/.
+    // The page sets img_root and it must end in "userimages/" (ELAN_IMAGE_DIR).
+    // Strip that suffix to get the site root; the placeholder lives in app/assets/img/.
     return img_root.replace(/userimages\/$/, '') + 'app/assets/img/elan-placeholder.svg';
 }
 
@@ -101,9 +102,11 @@ function load_picture(image, thumbnail = null, isPrimary = false, missing = fals
     return html;
 }
 
-// A photo can vanish after the page renders. The error event does not bubble,
-// so one capture-phase listener on document covers every rendered photo.
-// data-fallback stops a loop if the placeholder fails too.
+// Fallback for photos the server did not flag in missing_images: car-list rows
+// (which never get that field) and files removed after the page loaded. The
+// error event does not bubble, so one capture-phase listener on document
+// covers every rendered photo. data-fallback stops a loop if the placeholder
+// fails too.
 document.addEventListener('error', function (event) {
     const img = event.target;
     if (!img || img.tagName !== 'IMG' || !img.hasAttribute('data-car-photo') || img.hasAttribute('data-fallback')) {

@@ -87,6 +87,8 @@ try {
 
     // Tell the page which snapshot photos are gone, so it can show a
     // placeholder in place of a broken image (#1817). `image` stays as stored.
+    // Check the first thumbnail size: the page requests ELAN_CONFIG.THUMBNAIL_SIZE,
+    // which elan-config-island.php takes from the first ELAN_IMAGE_THUMBNAIL_SIZES entry.
     $imageDir = $abs_us_root . $us_url_root . ELAN_IMAGE_DIR;
     $thumbnailSize = (int) trim(explode(',', ELAN_IMAGE_THUMBNAIL_SIZES)[0]);
     foreach ($carHist as $row) {
