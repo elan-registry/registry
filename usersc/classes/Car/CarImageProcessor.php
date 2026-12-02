@@ -262,6 +262,16 @@ class CarImageProcessor
         }
 
         foreach ($keys as $key) {
+            // PHP gives a string key for a field such as file[abc]. The order
+            // token upload:<n> needs an integer index, so reject the batch before any move.
+            if (!is_int($key)) {
+                throw new ImageProcessingException(
+                    "Malformed upload batch: a file key is not an integer",
+                    0,
+                    null,
+                    self::NOT_RECEIVED_MESSAGE
+                );
+            }
             $name    = $files['name'][$key];
             $tmpName = $files['tmp_name'][$key];
             $error   = $files['error'][$key];
@@ -429,7 +439,7 @@ class CarImageProcessor
      * (#2626). Each other name, for example an upload name that did not get
      * replaced, is dropped. Order is kept and duplicates are not removed.
      *
-     * @param list<string> $requestedOrder Client order, with upload names already replaced
+     * @param list<string> $requestedOrder Client order, with upload tokens already replaced
      * @param list<string> $newNames       Names that this request generated
      * @param list<string> $storedNames    Names in cars.image before this save
      * @return array{kept: list<string>, dropped: list<string>, storedUnsafe: list<string>}
@@ -456,6 +466,45 @@ class CarImageProcessor
     }
 
     /**
+     * Prefix of the token that stands for a new upload in the requested order.
+     *
+     * The client sends the token and not the browser file name. A browser name
+     * can match a stored photo name, and the token cannot.
+     */
+    private const UPLOAD_TOKEN_PREFIX = 'upload:';
+
+    /**
+     * Build the order token for the new upload at a $_FILES['file'] index.
+     *
+     * @param int $key Index of the file in $_FILES['file']
+     * @return string Token, for example "upload:0"
+     */
+    public static function uploadToken(int $key): string
+    {
+        return self::UPLOAD_TOKEN_PREFIX . $key;
+    }
+
+    /**
+     * Replace each upload token in the requested order with its generated name.
+     *
+     * Only an exact token is replaced, so a stored name is never changed. A
+     * token with no entry in $newNamesByKey stays in the order. Then
+     * resolveUploadOrder() drops it.
+     *
+     * @param list<string>     $requestedOrder Client order, with upload tokens
+     * @param array<int,string> $newNamesByKey Generated name for each $_FILES['file'] index
+     * @return list<string> The order with the tokens replaced
+     */
+    public static function placeUploads(array $requestedOrder, array $newNamesByKey): array
+    {
+        $byToken = [];
+        foreach ($newNamesByKey as $key => $newName) {
+            $byToken[self::uploadToken($key)] = $newName;
+        }
+        return array_map(static fn (string $name): string => $byToken[$name] ?? $name, $requestedOrder);
+    }
+
+    /**
      * Find the problems in a resolveUploadOrder() result that must stop the save.
      *
      * Each problem means that the save would lose a photo with no message, so
@@ -466,7 +515,7 @@ class CarImageProcessor
      * @param array{kept: list<string>, dropped: list<string>, storedUnsafe: list<string>} $result
      *        Return value of resolveUploadOrder()
      * @param list<string> $newNames    Names that this request generated
-     * @param list<string> $failedNames Client names of uploads that failed with a message
+     * @param list<string> $failedNames Upload tokens of uploads that failed with a message
      * @return array{missing: list<string>, storedUnsafe: list<string>, unplaced: list<string>, errors: list<string>}
      *         missing: dropped names with no message yet. unplaced: generated
      *         names with no place in kept. errors: owner messages, empty when
@@ -490,11 +539,10 @@ class CarImageProcessor
                 . '. The save stopped so that the photo is not removed. Contact the registry.';
         }
         // A stored file with no entry in cars.image is a photo lost with no
-        // message. This occurs when the browser file name in 'filenames' does
-        // not match the $_FILES name: a comma breaks the explode(','), and PHP
-        // changes names that hold '"' or '\'.
+        // message. This guards a generated name whose token is not in the
+        // requested order.
         if ($unplaced !== []) {
-            $errors[] = 'Photo could not be added. Rename the file with plain characters (letters, numbers, - and _). Then upload it again.';
+            $errors[] = 'Photo could not be added. Reload the page, then add the photo again.';
         }
 
         return [

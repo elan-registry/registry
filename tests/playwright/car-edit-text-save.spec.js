@@ -722,12 +722,12 @@ test.describe('Car edit form — text-only save (regression #796)', () => {
         // filenames= must contain every real existing image (LOCAL file order preserved)
         const filenamesField = (fields.get('filenames') || [])[0];
         expect(filenamesField, 'filenames= field must be present').toBeDefined();
-        for (const hydratedName of hydratedFilenames) {
-            expect(
-                filenamesField.value,
-                `filenames= must include the existing LOCAL image basename "${hydratedName}"`
-            ).toContain(hydratedName);
-        }
+        // Hydrated LOCAL photos load first, so the new file follows them in pond
+        // order. The new file sends the token upload:0, not its browser name.
+        expect(
+            filenamesField.value,
+            'filenames= must hold the stored names in pond order, then the upload:0 token for the new file'
+        ).toBe([...hydratedFilenames, 'upload:0'].join(','));
 
         // No sentinel blob — hasNewFiles is true
         const fileEntries = fields.get('file[]') || [];
@@ -741,6 +741,105 @@ test.describe('Car edit form — text-only save (regression #796)', () => {
             'Only the new file should appear in file[] — the LOCAL image must not be re-uploaded'
         ).toBe(1);
         expect(realUploads[0].filename).toBe('new-photo.jpg');
+    });
+
+    // #2665: a browser file name is not unique. Two new files with one name,
+    // and a new file named like a stored photo, must each send their own token,
+    // so the server cannot match one to the stored photo's slot.
+    test('same-name uploads send upload:<n> tokens in pond order', async ({ page }) => {
+        const storedName = 'order-a.png';
+        // 1x1 transparent PNG, so FilePond loads the mock stored photo.
+        const tinyPng = Buffer.from(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+            'base64'
+        );
+
+        await page.route('**/order-test/*.png', route => route.fulfill({
+            status: 200,
+            contentType: 'image/png',
+            body: tinyPng
+        }));
+
+        let capturedRequest = null;
+        await page.route('**/app/api/cars/save.php', async (route, request) => {
+            const postData = request.method() === 'POST' ? request.postData() || '' : '';
+            if (postData.includes('fetchImages')) {
+                await route.fulfill({
+                    status: 200,
+                    contentType: 'application/json',
+                    body: JSON.stringify({
+                        success: true,
+                        images: [{ path: `order-test/${storedName}`, basename: storedName }]
+                    })
+                });
+                return;
+            }
+            if (request.method() === 'POST' && !postData.includes('removeImages')) {
+                capturedRequest = {
+                    buffer: request.postDataBuffer(),
+                    contentType: request.headers()['content-type'] || ''
+                };
+                await route.fulfill({
+                    status: 200,
+                    contentType: 'application/json',
+                    body: JSON.stringify({ success: true, cardetails: { id: 1 } })
+                });
+                return;
+            }
+            await route.fallback();
+        });
+
+        await page.goto(`app/owner/cars/edit.php?car_id=${CAR_ID_STANDARD}`, { waitUntil: 'domcontentloaded' });
+        expect(page.url(), 'edit.php must render for an authenticated session, not redirect to login').not.toContain('login');
+
+        await expect(page.locator('.filepond--item')).toHaveCount(1, { timeout: 15000 });
+
+        // Each file must be at least CarImageProcessor::MIN_FILE_BYTES (#2660).
+        const photo = await makePhoto(page);
+        await page.locator('input.filepond--browser').setInputFiles([
+            { name: 'same.jpg', mimeType: 'image/jpeg', buffer: photo },
+            { name: 'same.jpg', mimeType: 'image/jpeg', buffer: photo },
+            { name: storedName, mimeType: 'image/jpeg', buffer: photo },
+        ]);
+
+        // Wait until all four items are idle: processFiles() never resolves for
+        // an item still loading, and the save refuses an item in LOAD_ERROR.
+        const statuses = await page.waitForFunction(
+            () => {
+                const instance = window.FilePond.find(document.querySelector('.filepond--root'));
+                const items = instance.getFiles();
+                if (items.length !== 4) { return false; }
+                const { IDLE, LOAD_ERROR } = window.FilePond.FileStatus;
+                const done = items.every((f) => f.status === IDLE || f.status === LOAD_ERROR);
+                return done ? items.map((f) => f.status) : false;
+            },
+            null,
+            { timeout: 10000 }
+        ).then((handle) => handle.jsonValue());
+        const idle = await page.evaluate(() => window.FilePond.FileStatus.IDLE);
+        expect(statuses, 'All four items must reach FileStatus.IDLE').toEqual([idle, idle, idle, idle]);
+
+        // Put the stored photo between the new files.
+        await page.evaluate(() => {
+            const instance = window.FilePond.find(document.querySelector('.filepond--root'));
+            const stored = instance.getFiles().find((f) => f.origin === window.FilePond.FileOrigin.LOCAL);
+            instance.moveFile(stored, 1);
+        });
+
+        await page.locator('#submit').click();
+        await expect.poll(() => capturedRequest, { timeout: 8000 }).not.toBeNull();
+
+        const boundary = capturedRequest.contentType.match(/boundary=([^\s;]+)/)[1];
+        const fields = parseMultipart(capturedRequest.buffer, boundary);
+        const filenamesField = (fields.get('filenames') || [])[0];
+        expect(filenamesField, 'filenames= field must be present').toBeDefined();
+        expect(
+            filenamesField.value,
+            'filenames= must hold one upload:<n> token for each new file, with the stored name in pond order'
+        ).toBe(`upload:0,${storedName},upload:1,upload:2`);
+
+        const fileEntries = fields.get('file[]') || [];
+        expect(fileEntries.length, 'file[] must hold the three new files').toBe(3);
     });
 
     // #2295: a slow models.php left #model empty in update mode. Delays

@@ -261,6 +261,12 @@ class CarImageProcessorBatchTest extends TestCase
             'same length, different keys' => $with('size', [5 => 1024]),
             'size list is longer' => $with('size', [1024, 2048]),
             'error list has an extra key' => $with('error', [UPLOAD_ERR_OK, 'x' => UPLOAD_ERR_OK]),
+            'file key is a string (file[abc])' => [[
+                'name' => ['abc' => 'a.jpg'],
+                'tmp_name' => ['abc' => '/tmp/phpabc'],
+                'error' => ['abc' => UPLOAD_ERR_OK],
+                'size' => ['abc' => 1024],
+            ]],
             'tmp_name has a NUL byte' => $with('tmp_name', ["/tmp/php\0abc"]),
         ];
     }

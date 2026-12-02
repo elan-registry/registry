@@ -334,6 +334,7 @@
             const allItems = pond.getFiles();
             const orderedFilenames = [];
             let hasNewFiles = false;
+            let uploadCount = 0;
 
             allItems.forEach(function(item) {
                 if (item.origin === FilePond.FileOrigin.LOCAL) {
@@ -342,13 +343,17 @@
                     const processed = processedFiles.get(item.serverId);
                     if (processed) {
                         formData.append('file[]', processed.blob, processed.name);
-                        orderedFilenames.push(processed.name);
+                        orderedFilenames.push('upload:' + uploadCount);
+                        uploadCount++;
                         hasNewFiles = true;
                     }
                 }
             });
 
-            // Server parses filenames via explode(',', Input::get('filenames'))
+            // A browser file name is not unique. A new file can share a name with
+            // a stored photo or another new file. Each new file sends the token
+            // upload:<n>, and the server maps token n to file[] index n.
+            // The server parses filenames via explode(',', Input::raw('filenames')).
             formData.append('filenames', orderedFilenames.join(','));
 
             // Empty blob named 'blob' signals server that no new files were uploaded

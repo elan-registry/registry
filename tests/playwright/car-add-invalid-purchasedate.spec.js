@@ -165,7 +165,7 @@ test.describe('Add car with an invalid purchase date (#2655)', () => {
                     purchasedate: '1900-01-01',
                     solddate: '',
                     comments: 'e2e #2655 invalid purchase date with photo',
-                    filenames: 'photo.jpg',
+                    filenames: 'upload:0',
                     'file[]': { name: 'photo.jpg', mimeType: 'image/jpeg', buffer: fs.readFileSync(jpegPath) }
                 }
             });
