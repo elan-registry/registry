@@ -110,6 +110,15 @@ $cards = [
         'buttonClass' => 'btn-primary btn-sm',
         'description' => 'Factory paint colors, codes, date ranges, and supplier cross-references for all Elan and Plus 2 models.',
     ],
+    [
+        'title'       => 'Bibliography',
+        'icon'        => 'fa-book',
+        'url'         => 'bibliography.php',
+        'buttonText'  => 'Browse',
+        'headerClass' => 'card-header-er-primary',
+        'buttonClass' => 'btn-primary btn-sm',
+        'description' => 'Books that the registry cites as sources.',
+    ],
 ];
 
 ?>
