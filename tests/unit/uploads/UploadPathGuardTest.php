@@ -238,6 +238,26 @@ class UploadPathGuardTest extends TestCase
             $body,
             'uploadImages() must check the order at function level, outside if ($hasNewFiles)'
         );
+        $this->assertMatchesRegularExpression(
+            '/^    \$requestedOrder = CarImageProcessor::placeUploads\(\$requestedOrder, \$newNamesByKey\);$/m',
+            $body,
+            'uploadImages() must replace the upload tokens at function level, before resolveUploadOrder()'
+        );
+        $this->assertStringContainsString(
+            '$newNamesByKey[$key] = $newFileName;',
+            $body,
+            'uploadImages() must key each generated name by its $_FILES index, which is the token index'
+        );
+        $this->assertSame(
+            2,
+            substr_count($body, '$failedNames[] = CarImageProcessor::uploadToken($key);'),
+            'uploadImages() must record a failed upload by its token on both failure paths'
+        );
+        $this->assertLessThan(
+            $resolve,
+            strpos($body, 'CarImageProcessor::placeUploads('),
+            'uploadImages() must place the uploads before it resolves the order'
+        );
         $this->assertSame(
             1,
             substr_count($body, '$storedNames = CarImageProcessor::storedImageFilenames('),

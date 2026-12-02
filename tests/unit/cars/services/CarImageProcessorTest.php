@@ -590,23 +590,46 @@ final class CarImageProcessorTest extends TestCase
 
     public function testCheckUploadOrderFailedNameIsNotRepeatedInMissing(): void
     {
-        $result = CarImageProcessor::resolveUploadOrder(['big.jpg', 'gone.jpg'], [], []);
+        $failed = CarImageProcessor::uploadToken(0);
+        $gone   = CarImageProcessor::uploadToken(1);
+        $result = CarImageProcessor::resolveUploadOrder([$failed, $gone], [], []);
 
-        $check = CarImageProcessor::checkUploadOrder($result, [], ['big.jpg']);
+        $check = CarImageProcessor::checkUploadOrder($result, [], [$failed]);
 
-        $this->assertSame(['gone.jpg'], $check['missing']);
+        $this->assertSame([$gone], $check['missing']);
         $this->assertCount(1, $check['errors']);
-        $this->assertStringNotContainsString('big.jpg', $check['errors'][0]);
-        $this->assertStringContainsString('gone.jpg', $check['errors'][0]);
+        $this->assertStringNotContainsString($failed, $check['errors'][0]);
+        $this->assertStringContainsString($gone, $check['errors'][0]);
     }
 
     public function testCheckUploadOrderOnlyFailedNamesGiveNoErrorHere(): void
     {
-        $result = CarImageProcessor::resolveUploadOrder(['big.jpg'], [], []);
+        $failed = CarImageProcessor::uploadToken(0);
+        $result = CarImageProcessor::resolveUploadOrder([$failed], [], []);
 
-        $check = CarImageProcessor::checkUploadOrder($result, [], ['big.jpg']);
+        $check = CarImageProcessor::checkUploadOrder($result, [], [$failed]);
 
         $this->assertSame([], $check['missing']);
+        $this->assertSame([], $check['errors']);
+    }
+
+    /**
+     * Mirrors the upload loop when upload 0 fails and upload 1 is stored: the
+     * failed token stays in the order, is dropped, and is not reported twice.
+     */
+    public function testFailedUploadTokenGivesNoSecondErrorAfterPlaceUploads(): void
+    {
+        $newName = CarImageProcessor::generateSecureFilename('jpg');
+        $order   = CarImageProcessor::placeUploads(
+            [CarImageProcessor::uploadToken(0), CarImageProcessor::uploadToken(1)],
+            [1 => $newName]
+        );
+        $result  = CarImageProcessor::resolveUploadOrder($order, [$newName], []);
+        $check   = CarImageProcessor::checkUploadOrder($result, [$newName], [CarImageProcessor::uploadToken(0)]);
+
+        $this->assertSame([$newName], $result['kept']);
+        $this->assertSame([], $check['missing']);
+        $this->assertSame([], $check['unplaced']);
         $this->assertSame([], $check['errors']);
     }
 
@@ -646,5 +669,66 @@ final class CarImageProcessorTest extends TestCase
         $this->assertStringContainsString('25 photo(s)', $check['errors'][0]);
         $this->assertStringContainsString('p20x.jpg', $check['errors'][0]);
         $this->assertStringNotContainsString('p21x.jpg', $check['errors'][0]);
+    }
+
+    // placeUploads tests
+
+    /**
+     * @return array<string, array{list<string>, array<int,string>, list<string>}>
+     */
+    public static function placeUploadsProvider(): array
+    {
+        $stored = 'img_' . str_repeat('a', 32) . '.jpg';
+        $new0   = 'img_' . str_repeat('b', 32) . '.jpg';
+        $new1   = 'img_' . str_repeat('c', 32) . '.jpg';
+        return [
+            'two uploads with one browser name get their own slots' => [
+                ['upload:0', $stored, 'upload:1'], [0 => $new0, 1 => $new1], [$new0, $stored, $new1],
+            ],
+            'stored photo stays in its slot' => [
+                [$stored, 'upload:0'], [0 => $new0], [$stored, $new0],
+            ],
+            'new upload placed first becomes first' => [
+                ['upload:0', $stored], [0 => $new0], [$new0, $stored],
+            ],
+            'token with no file stays' => [
+                ['upload:0', 'upload:3'], [0 => $new0], [$new0, 'upload:3'],
+            ],
+            'legacy stored name equal to the browser name stays' => [
+                ['IMG_0001.jpg', 'upload:0'], [0 => $new0], ['IMG_0001.jpg', $new0],
+            ],
+            'stored name that looks like a token is not changed' => [
+                ['upload:0x.jpg', 'xupload:0', 'upload:0'], [0 => $new0], ['upload:0x.jpg', 'xupload:0', $new0],
+            ],
+        ];
+    }
+
+    /**
+     * @param list<string>      $order
+     * @param array<int,string> $byKey
+     * @param list<string>      $expected
+     */
+    #[DataProvider('placeUploadsProvider')]
+    public function testPlaceUploadsReplacesOnlyExactTokens(array $order, array $byKey, array $expected): void
+    {
+        $this->assertSame($expected, CarImageProcessor::placeUploads($order, $byKey));
+    }
+
+    public function testPlaceUploadsLeavesUnplacedTokenToBeDropped(): void
+    {
+        $placed = CarImageProcessor::placeUploads(['upload:3'], []);
+        $this->assertSame(['upload:3'], CarImageProcessor::resolveUploadOrder($placed, [], [])['dropped']);
+    }
+
+    public function testStoredNameCollisionKeepsOrderAndRaisesNoError(): void
+    {
+        $stored  = 'IMG_0001.jpg';
+        $newName = CarImageProcessor::generateSecureFilename('jpg');
+        $order   = CarImageProcessor::placeUploads([$stored, CarImageProcessor::uploadToken(0)], [0 => $newName]);
+        $result  = CarImageProcessor::resolveUploadOrder($order, [$newName], [$stored]);
+        $check   = CarImageProcessor::checkUploadOrder($result, [$newName], []);
+
+        $this->assertSame([$stored, $newName], $result['kept']);
+        $this->assertSame([], $check['errors']);
     }
 }

@@ -579,7 +579,7 @@ function updateChassis(array &$cardetails, array &$errors): void
                 $chassis_override_used = true; // Track that override was used for comments
             }
         } else {
-            $errors[] = '<strong>ERROR:</strong> Chassis Validation Failed: ' . $result['error_reason'];
+            $errors[] = 'Chassis Validation Failed: ' . $result['error_reason'];
         }
     } else {
         $errors[] = "Please enter chassis number";
@@ -744,7 +744,8 @@ function uploadImages(array &$cardetails, array &$errors): void
 
     $requestedOrder = array_values(array_filter(explode(',', Input::raw('filenames') ?? '')));
     $newNames       = [];
-    // Client names of uploads that already have a loop error, so that
+    $newNamesByKey  = [];
+    // Upload tokens of uploads that already have a loop error, so that
     // checkUploadOrder() does not report them a second time.
     $failedNames    = [];
 
@@ -834,10 +835,10 @@ function uploadImages(array &$cardetails, array &$errors): void
                     if (!$resizeSuccess) {
                         $errors[] = "Image resize failed for photo " . $displayName;
                     }
-                    arrayReplaceValue($requestedOrder, $name, $newFileName);
+                    $newNamesByKey[$key] = $newFileName;
                     $newNames[] = $newFileName;
                 } else {
-                    $failedNames[] = $name;
+                    $failedNames[] = CarImageProcessor::uploadToken($key);
                     $errors[] = "Photo failed to upload " . $displayName . " as " . $newFileName;
                     logger(
                         $user->data()->id,
@@ -848,7 +849,7 @@ function uploadImages(array &$cardetails, array &$errors): void
                 }
             } catch (ElanRegistryException $e) {
                 // Log security violation and reject file
-                $failedNames[] = $name;
+                $failedNames[] = CarImageProcessor::uploadToken($key);
                 $errors[] = "File upload rejected for " . $displayName . ": " . $e->getUserMessage();
                 logger(
                     $user->data()->id,
@@ -860,6 +861,7 @@ function uploadImages(array &$cardetails, array &$errors): void
         }
     }
 
+    $requestedOrder = CarImageProcessor::placeUploads($requestedOrder, $newNamesByKey);
     $result = CarImageProcessor::resolveUploadOrder($requestedOrder, $newNames, $storedNames);
     $check  = CarImageProcessor::checkUploadOrder($result, $newNames, $failedNames);
 
@@ -1195,20 +1197,3 @@ function removeImage(int $carID, string $file): void
             )->send();
     }
 }
-
-/**
- * Replace a value in an array with a new value
- * 
- * @param array $array Array to modify
- * @param mixed $value Value to find and replace
- * @param mixed $replacement New value
- * @return void
- */
-function arrayReplaceValue(array &$array, mixed $value, mixed $replacement): void
-{
-    $key = array_search($value, $array, true);
-    if ($key !== false) {
-        $array[$key] = $replacement;
-    }
-}
-

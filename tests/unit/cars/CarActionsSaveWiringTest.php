@@ -216,9 +216,10 @@ final class CarActionsSaveWiringTest extends TestCase
         $functionStart = strpos($content, 'function removeImage(');
         $this->assertIsInt($functionStart, 'Could not locate the removeImage() function');
 
+        // removeImage() is the last function in the file, so no later function marks its end.
         $nextFunctionStart = strpos($content, "\nfunction ", $functionStart + 1);
-        $this->assertIsInt($nextFunctionStart, 'Could not locate the end of the removeImage() function body');
-        $functionBody = substr($content, $functionStart, $nextFunctionStart - $functionStart);
+        $functionEnd       = $nextFunctionStart === false ? strlen($content) : $nextFunctionStart;
+        $functionBody      = substr($content, $functionStart, $functionEnd - $functionStart);
 
         $this->assertStringContainsString(
             '$isOwnerInitiated = (int) $car->data()->user_id === (int) $user->data()->id;',
