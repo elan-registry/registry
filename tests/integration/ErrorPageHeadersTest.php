@@ -156,14 +156,19 @@ class ErrorPageHeadersTest extends IntegrationTestCase
         ];
     }
 
+    /**
+     * Static-asset 404s write no row (#1477), except car photos under
+     * /userimages/ and /app/userimages/, which a member sees as broken (#1966).
+     */
     #[DataProvider('staticAssetPathProvider')]
-    public function test404StaticAssetPathWritesZeroRows(string $requestUri): void
+    public function test404StaticAssetPathLogsOnlyCarImages(string $requestUri, bool $expectLogged): void
     {
+        $this->logCleanupPatterns[] = "%{$requestUri}%";
         $before = $this->countMatchingLogs(LogCategories::LOG_CATEGORY_PAGE_NOT_FOUND, "%{$requestUri}%");
 
         $output = $this->renderErrorPage(404, $requestUri);
 
-        // Proves the page ran to completion, so "zero rows" is not a silent crash.
+        // Proves the page ran to completion, so a row count is not the result of a crash.
         $this->assertStringContainsString(
             '</html>',
             $output,
@@ -178,29 +183,41 @@ class ErrorPageHeadersTest extends IntegrationTestCase
         $after = $this->countMatchingLogs(LogCategories::LOG_CATEGORY_PAGE_NOT_FOUND, "%{$requestUri}%");
 
         $this->assertSame(
-            $before,
+            $before + ($expectLogged ? 1 : 0),
             $after,
-            "404 on static-asset path {$requestUri} should write zero log rows"
+            $expectLogged
+                ? "404 on car-image path {$requestUri} should write exactly one PageNotFound log row"
+                : "404 on static-asset path {$requestUri} should write zero log rows"
         );
     }
 
     /**
-     * @return array<string, array<string>>
+     * @return array<string, array{string, bool}>
      */
     public static function staticAssetPathProvider(): array
     {
         $uniqueSuffix = uniqid();
 
         return [
-            'jpg' => ["/missing-{$uniqueSuffix}.jpg"],
-            'css' => ["/missing-{$uniqueSuffix}.css"],
-            'js' => ["/missing-{$uniqueSuffix}.js"],
+            'jpg' => ["/missing-{$uniqueSuffix}.jpg", false],
+            'css' => ["/missing-{$uniqueSuffix}.css", false],
+            'js' => ["/missing-{$uniqueSuffix}.js", false],
+            'apple-touch-icon png' => ["/apple-touch-icon-{$uniqueSuffix}.png", false],
+            'js.map' => ["/missing-{$uniqueSuffix}.js.map", false],
+            'userimages jpg' => ["/userimages/909/x-{$uniqueSuffix}.jpg", true],
+            'userimages resized jpg' => ["/userimages/909/x-{$uniqueSuffix}-resized-100.jpg", true],
+            'app/userimages jpg' => ["/app/userimages/909/x-{$uniqueSuffix}.jpg", true],
+            'userimages png' => ["/userimages/909/x-{$uniqueSuffix}.png", true],
+            // The prefix match is anchored: a deeper or look-alike path stays suppressed.
+            'nested userimages dir' => ["/other/userimages/x-{$uniqueSuffix}.jpg", false],
+            'userimages look-alike dir' => ["/userimages-old/x-{$uniqueSuffix}.jpg", false],
         ];
     }
 
-    public function test403WritesOneAccessDeniedRow(): void
+    /** A 403 logs even on a path whose extension the 404 skip-list holds. */
+    #[DataProvider('accessDeniedPathProvider')]
+    public function test403WritesOneAccessDeniedRow(string $requestUri): void
     {
-        $requestUri = '/.git/config-' . uniqid();
         $this->logCleanupPatterns[] = "%{$requestUri}%";
 
         $before = $this->countMatchingLogs(LogCategories::LOG_CATEGORY_ACCESS_DENIED, "%{$requestUri}%");
@@ -214,5 +231,18 @@ class ErrorPageHeadersTest extends IntegrationTestCase
             $after,
             "403 on {$requestUri} should write exactly one AccessDenied log row"
         );
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function accessDeniedPathProvider(): array
+    {
+        $uniqueSuffix = uniqid();
+
+        return [
+            'no extension' => ["/.git/config-{$uniqueSuffix}"],
+            'skip-listed jpg extension' => ["/.git/config-{$uniqueSuffix}.jpg"],
+        ];
     }
 }

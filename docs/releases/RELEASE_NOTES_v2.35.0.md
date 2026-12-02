@@ -14,6 +14,10 @@ An owner or researcher sees correct chassis numbers, car photos that load, and t
 - The chassis error on the car form no longer shows the text `<strong>ERROR:</strong>`. ([#2665](https://github.com/elan-registry/registry/issues/2665))
 - A removed photo in a car's update history now shows a placeholder, not a broken image. ([#1817](https://github.com/elan-registry/registry/issues/1817))
 
+## Admin-Facing Changes
+
+- The system log now records a missing car photo as a `PageNotFound` entry. ([#1966](https://github.com/elan-registry/registry/issues/1966))
+
 ## Issues Resolved
 
 - [#2754](https://github.com/elan-registry/registry/issues/2754) — The verify link shows the confirm form for a car verified before the latest email,
@@ -24,5 +28,5 @@ An owner or researcher sees correct chassis numbers, car photos that load, and t
 - [#2665](https://github.com/elan-registry/registry/issues/2665) — A new photo keeps the place the owner gave it, even when its file name matches a stored photo.
 - [#1817](https://github.com/elan-registry/registry/issues/1817) — The car history panel shows a placeholder for a removed photo and does not request
   the missing file.
-- WIP: [#1966](https://github.com/elan-registry/registry/issues/1966) — fix: error/500.php's 404 skip-list drops every /userimages/ 404, so broken
-  car images leave no trace in logs
+- [#1966](https://github.com/elan-registry/registry/issues/1966) — A missing car photo under `/userimages/` now writes a
+  `PageNotFound` log row. Other static-asset 404s still write none.

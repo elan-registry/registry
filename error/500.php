@@ -114,13 +114,19 @@ $logMessage = sprintf(
 // 404s on static-asset paths (images, css, js, sourcemaps) are routine
 // noise — bots and stale links account for a large volume of these — and
 // would otherwise recreate the log-volume problem closed as won't-fix in
-// #1477. All other codes, including 404s on non-static paths, log normally.
+// #1477. Car photos under /userimages/ and /app/userimages/ still log
+// (#1966): a missing car photo is a defect a member sees, not noise. The
+// /app/ form is there because production 404s hit both paths.
+// All other codes, including 404s on non-static paths, log normally.
 $skipLogging = false;
 if ($statusCode === 404) {
     $staticExtensions = ['jpg', 'jpeg', 'png', 'gif', 'css', 'js', 'map'];
     $requestPath = parse_url($request_uri ?? '', PHP_URL_PATH) ?: '';
     $ext = strtolower(pathinfo($requestPath, PATHINFO_EXTENSION));
-    $skipLogging = in_array($ext, $staticExtensions, true);
+    // Same directory as ELAN_IMAGE_DIR, for a root install. The literal stays
+    // because the constant is not defined when init.php fails above.
+    $isCarImage = preg_match('#^/(app/)?userimages/#', $requestPath) === 1;
+    $skipLogging = in_array($ext, $staticExtensions, true) && !$isCarImage;
 }
 
 if (!$skipLogging && function_exists('logger')) {
