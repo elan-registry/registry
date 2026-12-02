@@ -101,6 +101,10 @@ after an item is written.
 - [ ] (test coverage) No automated test checks the oversize-body 413 status with `display_errors` Off (the test and production setting). Docker gives 200 with a warning prefix. Add an integration test that starts `php -S` with `-d display_errors=0` and a small `post_max_size`, and asserts 413, JSON, and the log row (found in #2627)
 - [ ] (test coverage) No endpoint or browser test shows that a too-long car field (~L333) returns its limit message. Only the `CarValidator` unit tests cover it (found in /flow:finish-milestone v2.34.0)
 
+### `app/assets/js/imagedisplay.js`
+
+- [ ] `placeholder_url()` strips `userimages/` from `img_root` with a `replace`. If `img_root` has another form, the `replace` does nothing and the placeholder URL is wrong. Say so in the comment, or log when the pattern does not match (found in /flow:finish-milestone v2.35.0)
+
 ### `app/assets/js/join-form-beacon.js`
 
 - [ ] The #2728 comments (~L164-169, ~L231-241) record an open investigation (36 reports in about 4 minutes, cause not proven, next case). Once the next case confirms or disproves the Turnstile theory, keep the durable why (the 5-report cap, the hint goes first) and cut the speculation (found in /flow:finish-milestone v2.34.0)
@@ -298,8 +302,13 @@ after an item is written.
 
 - [ ] Each consumer builds the `{root}{ELAN_IMAGE_DIR}{carId}/` path by hand (`Car.php` ~L76 and ~L179, `save.php` ~L41, ~L755 and ~L975, `24-Regenerate-Optimized-Thumbnails.php` ~L381, `CarPhotoRecovery.php` ~L79). `app/owner/cars/index.php` ~L117, `details.php` ~L481 and `statistics.php` ~L358 build the URL root the same way. Add one helper and call it from each (from #1943)
 
+### `usersc/classes/Car/CarHistoryImages.php` + `tests/unit/classes/Car/CarHistoryImagesTest.php`
+
+- [ ] `thumbnailName()` copies the file-name split of `load_picture()` in `imagedisplay.js`, and no comment or test links the two. Name the JS function in the docblock. Add a test case for a name with no dot (the fallback branch) (found in /flow:finish-milestone v2.35.0)
+
 ### `usersc/classes/Car/CarImageProcessor.php`
 
+- [ ] `UPLOAD_TOKEN_PREFIX` sits in the middle of the class, and the `upload:` prefix is also hard-coded in `car-edit.js`. Move the constant to the top constants block and name `car-edit.js` in its docblock (found in /flow:finish-milestone v2.35.0)
 - [ ] Three callers build the `{name}-resized-{size}.{ext}` file name themselves: `CarView` (srcset), `CarVerificationEmailComposer` (~L514) and `CarPhotoRecovery::thumbnailName()`. Add one `CarImageProcessor` helper next to `isResizedVariant()` and call it from all three (found in #2644 simplify pass)
 
 ### `usersc/classes/Car/CarRepository.php`
