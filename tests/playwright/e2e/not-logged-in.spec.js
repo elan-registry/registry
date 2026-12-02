@@ -125,6 +125,14 @@ test.describe('Elan Registry - All Pages (Not Logged In)', () => {
       expectedDescription: 'Workshop manuals, parts lists, and engine reference documents for maintaining and restoring the Lotus Elan and Elan Plus 2.',
     },
     {
+      path: 'docs/reference/bibliography.php',
+      name: 'Bibliography',
+      selector: 'h1',
+      expectedText: 'Bibliography',
+      expectedTitle: 'Lotus Elan Registry Bibliography',
+      expectedDescription: 'Books that the Lotus Elan Registry cites as sources for chassis numbers, production figures, and model details.',
+    },
+    {
       path: 'docs/car-stories.php',
       name: 'Car Stories',
       selector: 'h1',
@@ -419,6 +427,18 @@ test.describe('Redirect map — legacy and GSC-flagged URLs answer 301 to the ca
       to: '/docs/car-stories.php',
       label: '/stories/ bare directory (#2247)',
     },
+    // Old-site login and reset URLs (#2773)
+    {
+      from: 'forgotpass.php',
+      to: '/users/forgot_password.php',
+      label: '/forgotpass.php legacy password reset (#2773)',
+      followStatus: 200,
+    },
+    {
+      from: 'login.php',
+      to: '/users/login.php',
+      label: '/login.php legacy login (#2773)',
+    },
     // Bare-directory 403s (#1539)
     {
       from: 'app/owner/reports/',
@@ -549,6 +569,16 @@ test.describe('Redirect map — legacy and GSC-flagged URLs answer 301 to the ca
         expect(followed.status(), `Expected ${followStatus} for redirect target ${to}`).toBe(followStatus);
       }
     });
+  });
+
+  test('302: /users/login.php still sends the visitor to /usersc/login.php (#2773)', async ({ request, baseURL }) => {
+    // The /login.php row cannot use followStatus because its target is itself a redirect.
+    // This test pins the second hop to the project login page.
+    const response = await request.get('users/login.php', { maxRedirects: 0 });
+    expect(response.status(), 'Expected 302 for users/login.php').toBe(302);
+    const actual = new URL(response.headers()['location'] ?? '', baseURL);
+    const expected = new URL('usersc/login.php', baseURL);
+    expect(actual.pathname, 'Expected Location: usersc/login.php').toBe(expected.pathname);
   });
 });
 

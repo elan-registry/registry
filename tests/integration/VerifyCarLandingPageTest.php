@@ -24,6 +24,7 @@ final class VerifyCarLandingPageTest extends IntegrationTestCase
     private const MARKER_OPTOUT = 'Stop registry email';
     private const CONFIRM_MARKERS = [self::MARKER_VERIFY, self::MARKER_SOLD, self::MARKER_OPTOUT];
     private const MARKER_LANDING = 'registry entry still correct?';
+    private const VERIFIED_HEADING = 'record is confirmed';
 
     // #2497: the two texts of the 'sold' notice, as htmlspecialchars() renders them.
     private const SOLD_THANK_YOU = 'Thank you — we&#039;ve recorded the sale';
@@ -331,6 +332,98 @@ final class VerifyCarLandingPageTest extends IntegrationTestCase
             $this->historyCount('VERIFIED'),
             'Exactly one VERIFIED cars_hist row must be inserted'
         );
+    }
+
+    /**
+     * #2754: a car verified before the current send must get the confirm
+     * form, not the confirmed notice. The full owner path runs: GET form,
+     * POST, then the PRG landing.
+     */
+    public function testGetActionVerifyWithLastVerifiedBeforeSendShowsConfirmFormAndPostRecordsIt(): void
+    {
+        $this->db->query('UPDATE cars SET last_verified = ? WHERE id = ?', ['2020-06-16 12:00:00', $this->testCarId]);
+        $this->assertFalse($this->db->error(), 'Test setup: failed to seed last_verified');
+        $sentAt = date('Y-m-d H:i:s', strtotime('-10 days'));
+        $code = $this->issueVericode($sentAt);
+        $historyBefore = $this->historyCount('VERIFIED');
+
+        $form = $this->get('vericode=' . $code . '&action=verify');
+
+        $this->assertSame(200, $form['status']);
+        $this->assertStringContainsString(self::MARKER_VERIFY, $form['body']);
+        $this->assertStringNotContainsString(self::VERIFIED_HEADING, $form['body']);
+
+        $post = $this->post('vericode=' . $code . '&action=verify', ['vericode' => $code]);
+
+        $this->assertSame(303, $post['status']);
+        $this->assertGreaterThanOrEqual(
+            strtotime($sentAt),
+            strtotime((string) $this->carRow()['last_verified']),
+            'The POST must set last_verified to a time at or after the send'
+        );
+        $this->assertSame($historyBefore + 1, $this->historyCount('VERIFIED'));
+
+        $landing = $this->get('vericode=' . $code . '&action=verify');
+
+        $this->assertStringContainsString(self::VERIFIED_HEADING, $landing['body']);
+        $this->assertStringNotContainsString(self::MARKER_VERIFY, $landing['body']);
+    }
+
+    /**
+     * #2754: a car verified after the current send keeps the confirmed
+     * notice. This guards against an over-correction of the fix above.
+     */
+    public function testGetActionVerifyWithLastVerifiedAfterSendShowsConfirmedNotice(): void
+    {
+        $this->db->query(
+            'UPDATE cars SET last_verified = ? WHERE id = ?',
+            [date('Y-m-d H:i:s', strtotime('-5 days')), $this->testCarId]
+        );
+        $this->assertFalse($this->db->error(), 'Test setup: failed to seed last_verified');
+        $code = $this->issueVericode(date('Y-m-d H:i:s', strtotime('-10 days')));
+
+        $result = $this->get('vericode=' . $code . '&action=verify');
+
+        $this->assertSame(200, $result['status']);
+        $this->assertStringContainsString(self::VERIFIED_HEADING, $result['body']);
+        $this->assertStringNotContainsString(self::MARKER_VERIFY, $result['body']);
+    }
+
+    /**
+     * #2754: a `last_verified` equal to `vericode_sent_at` counts as confirmed.
+     * This pins the `>=` in verify_car.php. A change to `>` would show a
+     * second confirm form to an owner who verified in the same second.
+     */
+    public function testGetActionVerifyWithLastVerifiedEqualToSendShowsConfirmedNotice(): void
+    {
+        $sentAt = date('Y-m-d H:i:s', strtotime('-10 days'));
+        $this->db->query('UPDATE cars SET last_verified = ? WHERE id = ?', [$sentAt, $this->testCarId]);
+        $this->assertFalse($this->db->error(), 'Test setup: failed to seed last_verified');
+        $code = $this->issueVericode($sentAt);
+
+        $result = $this->get('vericode=' . $code . '&action=verify');
+
+        $this->assertSame(200, $result['status']);
+        $this->assertStringContainsString(self::VERIFIED_HEADING, $result['body']);
+        $this->assertStringNotContainsString(self::MARKER_VERIFY, $result['body']);
+    }
+
+    /**
+     * `new Car()` runs before the action dispatch with no guard (#2495), so a
+     * bad `image` value must not stop the verify POST.
+     */
+    public function testPostActionVerifyWithMalformedImageColumnStillRecordsVerification(): void
+    {
+        $this->db->query('UPDATE cars SET image = ? WHERE id = ?', ['{"broken": [', $this->testCarId]);
+        $this->assertFalse($this->db->error(), 'Test setup: failed to seed cars.image');
+        $code = $this->issueVericode();
+        $historyBefore = $this->historyCount('VERIFIED');
+
+        $result = $this->post('vericode=' . $code . '&action=verify', ['vericode' => $code]);
+
+        $this->assertSame(303, $result['status']);
+        $this->assertNotNull($this->carRow()['last_verified']);
+        $this->assertSame($historyBefore + 1, $this->historyCount('VERIFIED'));
     }
 
     // ------------------------------------------------------------------

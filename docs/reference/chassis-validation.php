@@ -430,7 +430,7 @@ $elanSuffixTypes = [
                                 <table class="table table-sm table-striped mb-0">
                                     <caption>
                                         Elan suffix letters. FHC = fixed-head coupé, DHC = drophead coupé.
-                                        Source: <a href="#ref-robinshaw-ross">Robinshaw and Ross</a>.
+                                        Source: <a href="bibliography.php#robinshaw-ross">Robinshaw and Ross</a>.
                                     </caption>
                                     <thead>
                                         <tr>
@@ -456,7 +456,7 @@ $elanSuffixTypes = [
 
                             <div class="alert alert-info mb-0">
                                 <strong>Sources:</strong> The Elan suffix letters A-K and the +2 letters L, M and N come from
-                                <a href="#ref-robinshaw-ross">Robinshaw and Ross</a>. The lotuselansprint.com "Number Made"
+                                <a href="bibliography.php#robinshaw-ross">Robinshaw and Ross</a>. The lotuselansprint.com "Number Made"
                                 page gives the same Elan letters. It does not cover the +2. The registry accepts A-K except I.
                             </div>
                         </div>
@@ -581,13 +581,13 @@ $elanSuffixTypes = [
                 </div>
             </div>
 
-            <!-- Reference Source Section -->
+            <!-- Sources Section -->
             <div class="row mb-4">
                 <div class="col-12">
                     <div class="card registry-card">
                         <div class="card-header card-header-er-primary">
                             <h4 class="mb-0 card-header-er-primary-text">
-                                <i class="fas fa-book"></i> Reference Source
+                                <i class="fas fa-book"></i> Sources
                             </h4>
                         </div>
                         <div class="card-body">
@@ -596,27 +596,10 @@ $elanSuffixTypes = [
                                 documentation found in:
                             </p>
                             
-                            <div class="card border-left-primary" id="ref-robinshaw-ross">
-                                <div class="card-body">
-                                    <h6 class="text-primary">
-                                        <i class="fas fa-book-open"></i> Source Reference
-                                    </h6>
-                                    <p class="mb-2">
-                                        Robinshaw, Paul, and Christopher Ross.
-                                        <cite>Authentic Lotus Elan &amp; Plus 2 1962-1974</cite>.
-                                        Motor Racing Publications, 1995. ISBN 0-947981-95-0.
-                                    </p>
-                                    <p class="mb-2">
-                                        <strong>Relevant Pages:</strong> Page 13 and Page 135
-                                    </p>
-                                    <p class="mb-0">
-                                        <a href="https://www.amazon.com/Authentic-Lotus-1962-1974-Marques-Models/dp/0947981950"
-                                           target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-info">
-                                            <i class="fas fa-external-link-alt"></i> View on Amazon
-                                        </a>
-                                    </p>
-                                </div>
-                            </div>
+                            <p class="mb-3">
+                                <a href="bibliography.php#robinshaw-ross">Robinshaw and Ross</a>,
+                                pages 13 and 135.
+                            </p>
 
                             <div class="card border-left-primary mt-3">
                                 <div class="card-body">

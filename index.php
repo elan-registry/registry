@@ -143,8 +143,8 @@ try {
 							</div>
 						</div>
 						<p class="mt-3 mb-0"><small>* - Number produced is from
-								<a href="https://www.amazon.com/Authentic-Lotus-1962-1974-Marques-Models/dp/0947981950">
-									Authentic Lotus Elan &amp; Plus 2 1962 - 1974 by Robinshaw and Ross</a>, page 22 and page 138.
+								<a href="<?= htmlspecialchars($us_url_root, ENT_QUOTES, 'UTF-8') ?>docs/reference/bibliography.php#robinshaw-ross">
+									Robinshaw and Ross</a>, page 22 and page 138.
 								In cases where there is a range of values, I took the lower.</small></p>
 					</div>
 				</div>

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use ElanRegistry\ApiResponse;
 use ElanRegistry\Car\Car;
+use ElanRegistry\Car\CarHistoryImages;
 use ElanRegistry\Exceptions\ElanRegistryException;
 use ElanRegistry\Input;
 use ElanRegistry\LogCategories;
@@ -83,6 +84,29 @@ try {
     }
 
     $carHist = $car->history();
+
+    // Tell the page which snapshot photos are gone, so it can show a
+    // placeholder in place of a broken image (#1817). `image` stays as stored.
+    // Check the first thumbnail size: the page requests ELAN_CONFIG.THUMBNAIL_SIZE,
+    // which elan-config-island.php takes from the first ELAN_IMAGE_THUMBNAIL_SIZES entry.
+    $imageDir = $abs_us_root . $us_url_root . ELAN_IMAGE_DIR;
+    $thumbnailSize = (int) trim(explode(',', ELAN_IMAGE_THUMBNAIL_SIZES)[0]);
+    // A bad size or image root would flag every photo as gone. Report that
+    // as a config fault and flag none. The page error listener still covers
+    // a photo that fails to load.
+    $canCheckImages = $thumbnailSize > 0 && is_dir($imageDir);
+    if (!$canCheckImages && !empty($carHist)) {
+        logger(
+            $userId,
+            LogCategories::LOG_CATEGORY_FILE_ERROR,
+            "Car history cannot check photos for car ID $carID: thumbnail size $thumbnailSize, image dir $imageDir"
+        );
+    }
+    foreach ($carHist as $row) {
+        $row->missing_images = $canCheckImages
+            ? CarHistoryImages::missingFilenames($row->image, $carID, $imageDir, $thumbnailSize)
+            : [];
+    }
     $count   = count($carHist);
 
     ApiResponse::success('Car history retrieved')

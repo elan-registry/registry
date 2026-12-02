@@ -194,7 +194,9 @@ Discover all constants: `grep "const LOG_CATEGORY" usersc/classes/LogCategories.
 - `LOG_CATEGORY_SECURE_PAGE` → `SecurePage` (Protected page access)
 - `LOG_CATEGORY_IP_LOGGING` → `IPLogging` (IP tracking)
 - `LOG_CATEGORY_BLACKLIST_CLEAR` → `BlacklistClear` (Blacklist clearing)
-- `LOG_CATEGORY_PAGE_NOT_FOUND` → `PageNotFound` (404 tracking)
+- `LOG_CATEGORY_PAGE_NOT_FOUND` → `PageNotFound` (404 tracking). 404s on
+  static assets (`jpg jpeg png gif css js map`) are not logged, except under
+  `/userimages/` and `/app/userimages/`.
 - `LOG_CATEGORY_DIAGNOSTICS` → `Diagnostics` (System diagnostics)
 
 ### Application-Specific Categories
