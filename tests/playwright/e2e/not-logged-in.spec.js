@@ -419,6 +419,18 @@ test.describe('Redirect map — legacy and GSC-flagged URLs answer 301 to the ca
       to: '/docs/car-stories.php',
       label: '/stories/ bare directory (#2247)',
     },
+    // Old-site login and reset URLs seen only in access logs (#2773)
+    {
+      from: 'forgotpass.php',
+      to: '/users/forgot_password.php',
+      label: '/forgotpass.php legacy password reset (#2773)',
+      followStatus: 200,
+    },
+    {
+      from: 'login.php',
+      to: '/users/login.php',
+      label: '/login.php legacy login (#2773)',
+    },
     // Bare-directory 403s (#1539)
     {
       from: 'app/owner/reports/',
@@ -549,6 +561,15 @@ test.describe('Redirect map — legacy and GSC-flagged URLs answer 301 to the ca
         expect(followed.status(), `Expected ${followStatus} for redirect target ${to}`).toBe(followStatus);
       }
     });
+  });
+
+  test('302: /users/login.php still sends the visitor to /usersc/login.php (#2773)', async ({ request, baseURL }) => {
+    // The legacy /login.php 301 relies on this second hop to reach the project login page.
+    const response = await request.get('users/login.php', { maxRedirects: 0 });
+    expect(response.status(), 'Expected 302 for users/login.php').toBe(302);
+    const actual = new URL(response.headers()['location'] ?? '', baseURL);
+    const expected = new URL('usersc/login.php', baseURL);
+    expect(actual.pathname, 'Expected Location: usersc/login.php').toBe(expected.pathname);
   });
 });
 
