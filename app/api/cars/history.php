@@ -95,7 +95,7 @@ try {
     // as a config fault and flag none. The page error listener still covers
     // a photo that fails to load.
     $canCheckImages = $thumbnailSize > 0 && is_dir($imageDir);
-    if (!$canCheckImages) {
+    if (!$canCheckImages && !empty($carHist)) {
         logger(
             $userId,
             LogCategories::LOG_CATEGORY_FILE_ERROR,
