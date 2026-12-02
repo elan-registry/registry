@@ -125,6 +125,14 @@ test.describe('Elan Registry - All Pages (Not Logged In)', () => {
       expectedDescription: 'Workshop manuals, parts lists, and engine reference documents for maintaining and restoring the Lotus Elan and Elan Plus 2.',
     },
     {
+      path: 'docs/reference/bibliography.php',
+      name: 'Bibliography',
+      selector: 'h1',
+      expectedText: 'Bibliography',
+      expectedTitle: 'Lotus Elan Registry Bibliography',
+      expectedDescription: 'Books that the Lotus Elan Registry cites as sources for chassis numbers, production figures, and model details.',
+    },
+    {
       path: 'docs/car-stories.php',
       name: 'Car Stories',
       selector: 'h1',

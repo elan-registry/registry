@@ -35,4 +35,12 @@ test.describe('UI Consistency After Style Refactoring', () => {
     await expect(page.locator('.card:has(#official-colors) table tbody tr')).toHaveCount(27);
     await expect(page.getByText('Laurel Green')).toBeVisible();
   });
+
+  test('docs/reference/bibliography.php has no console errors and renders the cited books', async ({ page }) => {
+    await assertNoConsoleErrors(page, 'docs/reference/bibliography.php', 'bibliography.php');
+    // The page renders one card with an id for each entry in $books. The
+    // Robinshaw and Ross entry is the anchor that other pages link to.
+    await expect(page.locator('#robinshaw-ross')).toBeVisible();
+    await expect(page.locator('#robinshaw-ross cite')).toHaveText('Authentic Lotus Elan & Plus 2 1962-1974');
+  });
 });

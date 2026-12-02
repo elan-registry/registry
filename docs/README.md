@@ -28,6 +28,7 @@ project, structured for different audiences and use cases.
 - **[Chassis Validation](reference/chassis-validation.php)** - Chassis number formats and validation rules
 - **[Paint Colors](reference/paint-colors.php)** - Factory paint color reference
 - **[Technical Articles](reference/technical-articles.php)** - Technical documentation
+- **[Bibliography](reference/bibliography.php)** - Books that the registry cites
 - **[Workshop](reference/workshop.php)** - Workshop and parts resources
 
 ### `/stories/` - Car Stories

@@ -106,7 +106,7 @@ researching a chassis number.
   charts across the whole registry.
 - **Reference library** (`docs/reference/`) — chassis-number validation rules,
   a variant identification guide, factory paint codes, technical articles,
-  workshop material, and a hardened PDF viewer for the Club Lotus documents.
+  workshop material, a bibliography, and a hardened PDF viewer for the Club Lotus documents.
 - **Car stories** (`docs/car-stories.php`, `docs/stories/`) — long-form
   histories of individual cars.
 - **Guides** (`docs/guides/`) — how-to material including the car-transfer FAQ.
