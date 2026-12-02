@@ -8,13 +8,13 @@ An owner or researcher sees correct chassis numbers, car photos that load, and t
 ## User-Facing Changes
 
 - An owner whose car was verified before the latest email can confirm it again from the link. ([#2754](https://github.com/elan-registry/registry/issues/2754))
+- Old bookmarks to `/login.php` and `/forgotpass.php` now open the login and password reset pages. ([#2773](https://github.com/elan-registry/registry/issues/2773))
 
 ## Issues Resolved
 
 - [#2754](https://github.com/elan-registry/registry/issues/2754) — The verify link shows the confirm form for a car verified before the latest email, and records the confirmation.
-- WIP: [#2637](https://github.com/elan-registry/registry/issues/2637) — fix: 8 stored chassis numbers fail validation only because of a format slip
+- [#2773](https://github.com/elan-registry/registry/issues/2773) — The legacy `/login.php` and `/forgotpass.php` URLs redirect to the current pages, not a 404.
 - WIP: [#2638](https://github.com/elan-registry/registry/issues/2638) — feat: add a bibliography page to Technical Reference and cite books from reference pages
 - WIP: [#2665](https://github.com/elan-registry/registry/issues/2665) — fix: a new photo with the same file name as a stored photo takes the stored photo's place
 - WIP: [#1817](https://github.com/elan-registry/registry/issues/1817) — fix: car-history panel renders carousels from cars_hist snapshots, 404ing on images that were since removed
 - WIP: [#1966](https://github.com/elan-registry/registry/issues/1966) — fix: error/500.php's 404 skip-list drops every /userimages/ 404, so broken car images leave no trace in logs
-- WIP: [#2773](https://github.com/elan-registry/registry/issues/2773) — fix: redirect legacy /forgotpass.php and /login.php, which return 404
