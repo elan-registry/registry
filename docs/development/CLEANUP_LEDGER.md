@@ -147,6 +147,10 @@ after an item is written.
 - [ ] The `$is_servable_doc` closure (sets `$pageCanonicalUrl` before the header renders) repeats the subdir allowlist, the doc checks and the extension list of the later validation block, and uses `is_file()` where the block uses `file_exists()`. Define the lists once above both and share the checks (found in #1960)
 - [ ] The comment above `$provisional_doc_metadata` says the legacy-alias 301 runs "before any title would be sent". The head renders first. Output buffering (`header1_must_include.php` `ob_start()`) is what lets the 301 work. Correct the comment (found in #1960)
 
+### `error/500.php`
+
+- [ ] The empty `catch (Throwable $e) {}` around the `logger()` call (~L138) hides a failed log write. Write the failure to `error_log()` in the catch, as the `init.php` failure path does (found in #1966)
+
 ### `package.json` + `scripts/build.js` + `app/assets/js/car-edit.js` (−1 dependency)
 
 - [ ] Drop `filepond-plugin-image-exif-orientation`: the package, its `<script>` tag (`app/owner/cars/edit.php` ~L671), its `registerPlugin()` argument (car-edit.js ~L67, and the `/* global */` at L1), its copy line (build.js ~L48), and the committed `usersc/js/filepond-plugin-image-exif-orientation.min.js`. Current browsers apply EXIF orientation natively. **First upload one rotated phone JPEG with the plugin removed, and confirm that the stored image and the resized variants are upright.** (found in the #2208 audit)
