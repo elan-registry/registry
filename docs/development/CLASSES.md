@@ -27,6 +27,7 @@ Use this table to choose the right class for your task:
 | Create database backups | BackupManager | SQL dump creation, verification, and retention cleanup | `$backup = new BackupManager(...)` |
 | Decode car images | CarImageProcessor | Decodes the `cars.image` JSON array into usable entries | `$processor->decodeAndProcessImages($car->image, ...)` |
 | Read the filenames stored in `cars.image` | CarImageProcessor | Static, no DB. Reads a JSON array first. Reads a comma-separated list if the value is not JSON (old rows). Keeps non-empty strings only. Returns `[]` for `null` or `''`. Does not check names. The caller checks each name with `isSafeFilename()` | `CarImageProcessor::storedImageFilenames($car->image)` |
+| Find history photos whose file is gone | CarHistoryImages | Static, no filesystem write. Takes a `cars_hist.image` value, the car ID, the image root and the thumbnail size. Returns the stored names whose `-resized-{size}` file is not in `userimages/{carId}/`. A name with `/`, `\`, a NUL byte, `.` or `..` counts as missing. `app/api/cars/history.php` sets the result as `missing_images` on each history row | `CarHistoryImages::missingFilenames($row->image, $carId, $imageDir, $size)` |
 | Decide which names a save keeps in `cars.image` | CarImageProcessor | Static, no DB. Keeps names this request generated (`isValidFilename()`) and names already stored for the car (`isSafeFilename()`), in the requested order. Returns the other names as `dropped` for the caller to log. Returns a stored name that fails `isSafeFilename()` as `storedUnsafe`, not as `dropped`. Result keys: `kept`, `dropped`, `storedUnsafe` | `CarImageProcessor::resolveUploadOrder($order, $newNames, $storedNames)` |
 | Build the order token for a new upload | CarImageProcessor | Static, no DB. Returns `upload:<key>`, where `<key>` is the index of the file in `$_FILES['file']`. The client sends this token in `filenames` in place of the browser file name | `CarImageProcessor::uploadToken($key)` |
 | Put the generated names into the requested order | CarImageProcessor | Static, no DB. Replaces each exact `upload:<key>` token with `$newNamesByKey[$key]`. A token with no entry stays, and `resolveUploadOrder()` then drops it. It never changes a stored name. Call it before `resolveUploadOrder()` | `CarImageProcessor::placeUploads($order, $newNamesByKey)` |
@@ -1279,6 +1280,33 @@ committed.
 - [ERROR_HANDLING.md](ERROR_HANDLING.md) - Exception patterns
 - `CarImageProcessor` - Filename validation and secure generation
 - [DATABASE.md](DATABASE.md) - `cars.image` JSON column
+
+---
+
+### CarHistoryImages
+
+**Location**: `/usersc/classes/Car/CarHistoryImages.php`
+
+**Namespace**: `ElanRegistry\Car`
+
+**Purpose**: Finds the photos in a `cars_hist.image` snapshot whose file no
+longer exists ([#1817](https://github.com/elan-registry/registry/issues/1817)).
+A snapshot keeps the names of photos that an owner removed later. Without
+this check, the History panel requests each file and gets a 404.
+
+**Method**: `missingFilenames(?string $imageData, int $carId, string $imageDir, int $thumbnailSize): list<string>`
+
+- Reads names with `CarImageProcessor::storedImageFilenames()`.
+- Checks the file that `imagedisplay.js` requests:
+  `<name>-resized-<size>.<ext>` in `<imageDir>/<carId>/`.
+- A name with `/`, `\`, a NUL byte, `.` or `..` is missing. The guard is not
+  `isSafeFilename()`. Legacy names such as `x(2).jpg` fail that check and
+  exist on disk.
+- Returns names as stored, in stored order. It never writes to `cars_hist`.
+
+**API field**: `app/api/cars/history.php` adds `missing_images` (list of
+base file names) to each history row. `image` stays unchanged. The client
+shows a placeholder for each listed name.
 
 ---
 

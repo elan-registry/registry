@@ -12,12 +12,17 @@ An owner or researcher sees correct chassis numbers, car photos that load, and t
 - A new Bibliography page in Technical Reference lists the books that the registry cites. ([#2638](https://github.com/elan-registry/registry/issues/2638))
 - A new photo that has the same file name as a stored photo no longer takes the stored photo's place. ([#2665](https://github.com/elan-registry/registry/issues/2665))
 - The chassis error on the car form no longer shows the text `<strong>ERROR:</strong>`. ([#2665](https://github.com/elan-registry/registry/issues/2665))
+- A removed photo in a car's update history now shows a placeholder, not a broken image. ([#1817](https://github.com/elan-registry/registry/issues/1817))
 
 ## Issues Resolved
 
-- [#2754](https://github.com/elan-registry/registry/issues/2754) — The verify link shows the confirm form for a car verified before the latest email, and records the confirmation.
+- [#2754](https://github.com/elan-registry/registry/issues/2754) — The verify link shows the confirm form for a car verified before the latest email,
+  and records the confirmation.
 - [#2773](https://github.com/elan-registry/registry/issues/2773) — The legacy `/login.php` and `/forgotpass.php` URLs redirect to the current pages, not a 404.
-- [#2638](https://github.com/elan-registry/registry/issues/2638) — A bibliography page lists each cited book once. The chassis validation page and the home page footnote link to it.
+- [#2638](https://github.com/elan-registry/registry/issues/2638) — A bibliography page lists each cited book once. The chassis validation page and
+  the home page footnote link to it.
 - [#2665](https://github.com/elan-registry/registry/issues/2665) — A new photo keeps the place the owner gave it, even when its file name matches a stored photo.
-- WIP: [#1817](https://github.com/elan-registry/registry/issues/1817) — fix: car-history panel renders carousels from cars_hist snapshots, 404ing on images that were since removed
-- WIP: [#1966](https://github.com/elan-registry/registry/issues/1966) — fix: error/500.php's 404 skip-list drops every /userimages/ 404, so broken car images leave no trace in logs
+- [#1817](https://github.com/elan-registry/registry/issues/1817) — The car history panel shows a placeholder for a removed photo and does not request
+  the missing file.
+- WIP: [#1966](https://github.com/elan-registry/registry/issues/1966) — fix: error/500.php's 404 skip-list drops every /userimages/ 404, so broken
+  car images leave no trace in logs
