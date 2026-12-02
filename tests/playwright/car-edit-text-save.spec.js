@@ -795,11 +795,29 @@ test.describe('Car edit form — text-only save (regression #796)', () => {
         await expect(page.locator('.filepond--item')).toHaveCount(1, { timeout: 15000 });
 
         // Each file must be at least CarImageProcessor::MIN_FILE_BYTES (#2660).
-        const photo = await makePhoto(page);
+        // FilePond re-encodes each photo, so identical or padded files end up
+        // with the same size. Stripes of different counts give each file its own
+        // encoded size, so the test can tell which file sits at which file[] index.
+        const makeStripedPhoto = async (stripes) => Buffer.from(await page.evaluate(async (count) => {
+            const canvas = document.createElement('canvas');
+            canvas.width = 320;
+            canvas.height = 240;
+            const ctx = canvas.getContext('2d');
+            for (let i = 0; i < count; i++) {
+                ctx.fillStyle = i % 2 === 0 ? '#1d4e89' : '#f6c85f';
+                ctx.fillRect(0, (240 / count) * i, 320, 240 / count);
+            }
+            const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+            const bytes = new Uint8Array(await blob.arrayBuffer());
+            let binary = '';
+            bytes.forEach((b) => { binary += String.fromCharCode(b); });
+            return btoa(binary);
+        }, stripes), 'base64');
+        const photos = [await makeStripedPhoto(2), await makeStripedPhoto(24), await makeStripedPhoto(120)];
         await page.locator('input.filepond--browser').setInputFiles([
-            { name: 'same.jpg', mimeType: 'image/jpeg', buffer: photo },
-            { name: 'same.jpg', mimeType: 'image/jpeg', buffer: photo },
-            { name: storedName, mimeType: 'image/jpeg', buffer: photo },
+            { name: 'same.jpg', mimeType: 'image/jpeg', buffer: photos[0] },
+            { name: 'same.jpg', mimeType: 'image/jpeg', buffer: photos[1] },
+            { name: storedName, mimeType: 'image/jpeg', buffer: photos[2] },
         ]);
 
         // Wait until all four items are idle: processFiles() never resolves for
@@ -840,6 +858,17 @@ test.describe('Car edit form — text-only save (regression #796)', () => {
 
         const fileEntries = fields.get('file[]') || [];
         expect(fileEntries.length, 'file[] must hold the three new files').toBe(3);
+        // The server maps token n to file[] index n, so file[] must follow
+        // the order of the new files in the pond.
+        // FilePond re-encodes each file, so compare the size rank, not the size.
+        const rank = (sizes) => sizes
+            .map((size, index) => ({ size, index }))
+            .sort((a, b) => a.size - b.size)
+            .map((item) => item.index);
+        expect(
+            rank(fileEntries.map((entry) => entry.size)),
+            'file[] index n must hold the file that token upload:<n> stands for'
+        ).toEqual(rank(photos.map((buffer) => buffer.length)));
     });
 
     // #2295: a slow models.php left #model empty in update mode. Delays

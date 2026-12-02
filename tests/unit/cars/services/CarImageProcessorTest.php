@@ -590,23 +590,46 @@ final class CarImageProcessorTest extends TestCase
 
     public function testCheckUploadOrderFailedNameIsNotRepeatedInMissing(): void
     {
-        $result = CarImageProcessor::resolveUploadOrder(['big.jpg', 'gone.jpg'], [], []);
+        $failed = CarImageProcessor::uploadToken(0);
+        $gone   = CarImageProcessor::uploadToken(1);
+        $result = CarImageProcessor::resolveUploadOrder([$failed, $gone], [], []);
 
-        $check = CarImageProcessor::checkUploadOrder($result, [], ['big.jpg']);
+        $check = CarImageProcessor::checkUploadOrder($result, [], [$failed]);
 
-        $this->assertSame(['gone.jpg'], $check['missing']);
+        $this->assertSame([$gone], $check['missing']);
         $this->assertCount(1, $check['errors']);
-        $this->assertStringNotContainsString('big.jpg', $check['errors'][0]);
-        $this->assertStringContainsString('gone.jpg', $check['errors'][0]);
+        $this->assertStringNotContainsString($failed, $check['errors'][0]);
+        $this->assertStringContainsString($gone, $check['errors'][0]);
     }
 
     public function testCheckUploadOrderOnlyFailedNamesGiveNoErrorHere(): void
     {
-        $result = CarImageProcessor::resolveUploadOrder(['big.jpg'], [], []);
+        $failed = CarImageProcessor::uploadToken(0);
+        $result = CarImageProcessor::resolveUploadOrder([$failed], [], []);
 
-        $check = CarImageProcessor::checkUploadOrder($result, [], ['big.jpg']);
+        $check = CarImageProcessor::checkUploadOrder($result, [], [$failed]);
 
         $this->assertSame([], $check['missing']);
+        $this->assertSame([], $check['errors']);
+    }
+
+    /**
+     * Mirrors the upload loop when upload 0 fails and upload 1 is stored: the
+     * failed token stays in the order, is dropped, and is not reported twice.
+     */
+    public function testFailedUploadTokenGivesNoSecondErrorAfterPlaceUploads(): void
+    {
+        $newName = CarImageProcessor::generateSecureFilename('jpg');
+        $order   = CarImageProcessor::placeUploads(
+            [CarImageProcessor::uploadToken(0), CarImageProcessor::uploadToken(1)],
+            [1 => $newName]
+        );
+        $result  = CarImageProcessor::resolveUploadOrder($order, [$newName], []);
+        $check   = CarImageProcessor::checkUploadOrder($result, [$newName], [CarImageProcessor::uploadToken(0)]);
+
+        $this->assertSame([$newName], $result['kept']);
+        $this->assertSame([], $check['missing']);
+        $this->assertSame([], $check['unplaced']);
         $this->assertSame([], $check['errors']);
     }
 

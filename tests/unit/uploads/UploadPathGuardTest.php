@@ -243,6 +243,16 @@ class UploadPathGuardTest extends TestCase
             $body,
             'uploadImages() must replace the upload tokens at function level, before resolveUploadOrder()'
         );
+        $this->assertStringContainsString(
+            '$newNamesByKey[$key] = $newFileName;',
+            $body,
+            'uploadImages() must key each generated name by its $_FILES index, which is the token index'
+        );
+        $this->assertSame(
+            2,
+            substr_count($body, '$failedNames[] = CarImageProcessor::uploadToken($key);'),
+            'uploadImages() must record a failed upload by its token on both failure paths'
+        );
         $this->assertLessThan(
             $resolve,
             strpos($body, 'CarImageProcessor::placeUploads('),

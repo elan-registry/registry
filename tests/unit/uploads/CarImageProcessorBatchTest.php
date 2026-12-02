@@ -272,6 +272,21 @@ class CarImageProcessorBatchTest extends TestCase
     }
 
     /**
+     * A string file key (file[abc]) must stop at the integer-key guard, not later.
+     */
+    public function testStringFileKeyIsRejectedByTheIntegerKeyGuard(): void
+    {
+        $this->expectException(ImageProcessingException::class);
+        $this->expectExceptionMessage('a file key is not an integer');
+        CarImageProcessor::validateUploadBatch([
+            'name' => ['abc' => 'a.jpg'],
+            'tmp_name' => ['abc' => '/tmp/phpabc'],
+            'error' => ['abc' => UPLOAD_ERR_OK],
+            'size' => ['abc' => 1024],
+        ]);
+    }
+
+    /**
      * Test that an empty batch gives an empty result
      */
     public function testEmptyBatchGivesEmptyResult(): void
