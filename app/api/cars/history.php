@@ -91,13 +91,21 @@ try {
     // which elan-config-island.php takes from the first ELAN_IMAGE_THUMBNAIL_SIZES entry.
     $imageDir = $abs_us_root . $us_url_root . ELAN_IMAGE_DIR;
     $thumbnailSize = (int) trim(explode(',', ELAN_IMAGE_THUMBNAIL_SIZES)[0]);
-    foreach ($carHist as $row) {
-        $row->missing_images = CarHistoryImages::missingFilenames(
-            $row->image,
-            $carID,
-            $imageDir,
-            $thumbnailSize
+    // A bad size or image root would flag every photo as gone. Report that
+    // as a config fault and flag none. The page error listener still covers
+    // a photo that fails to load.
+    $canCheckImages = $thumbnailSize > 0 && is_dir($imageDir);
+    if (!$canCheckImages) {
+        logger(
+            $userId,
+            LogCategories::LOG_CATEGORY_FILE_ERROR,
+            "Car history cannot check photos for car ID $carID: thumbnail size $thumbnailSize, image dir $imageDir"
         );
+    }
+    foreach ($carHist as $row) {
+        $row->missing_images = $canCheckImages
+            ? CarHistoryImages::missingFilenames($row->image, $carID, $imageDir, $thumbnailSize)
+            : [];
     }
     $count   = count($carHist);
 

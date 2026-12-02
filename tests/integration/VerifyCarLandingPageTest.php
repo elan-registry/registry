@@ -390,6 +390,49 @@ final class VerifyCarLandingPageTest extends IntegrationTestCase
     }
 
     /**
+     * #2754: a `last_verified` equal to `vericode_sent_at` counts as confirmed.
+     * This pins the `>=` in verify_car.php. A change to `>` would show a
+     * second confirm form to an owner who verified in the same second.
+     */
+    public function testGetActionVerifyWithLastVerifiedEqualToSendShowsConfirmedNotice(): void
+    {
+        $sentAt = date('Y-m-d H:i:s', strtotime('-10 days'));
+        $this->db->query('UPDATE cars SET last_verified = ? WHERE id = ?', [$sentAt, $this->testCarId]);
+        $this->assertFalse($this->db->error(), 'Test setup: failed to seed last_verified');
+        $code = $this->issueVericode($sentAt);
+
+        $result = $this->get('vericode=' . $code . '&action=verify');
+
+        $this->assertSame(200, $result['status']);
+        $this->assertStringContainsString(self::VERIFIED_HEADING, $result['body']);
+        $this->assertStringNotContainsString(self::MARKER_VERIFY, $result['body']);
+    }
+
+    /**
+     * #2754: a `last_verified` that strtotime() cannot parse shows the
+     * confirm form. It must not show a 1970 date or a PHP warning.
+     */
+    public function testGetActionVerifyWithUnparseableLastVerifiedShowsConfirmForm(): void
+    {
+        $this->db->query(
+            'UPDATE cars SET last_verified = ? WHERE id = ?',
+            ['0000-00-00 00:00:00', $this->testCarId]
+        );
+        if ($this->db->error()) {
+            $this->markTestSkipped('The database sql_mode rejects a zero date.');
+        }
+        $code = $this->issueVericode(date('Y-m-d H:i:s', strtotime('-10 days')));
+
+        $result = $this->get('vericode=' . $code . '&action=verify');
+
+        $this->assertSame(200, $result['status']);
+        $this->assertStringContainsString(self::MARKER_VERIFY, $result['body']);
+        $this->assertStringNotContainsString(self::VERIFIED_HEADING, $result['body']);
+        $this->assertStringNotContainsString('1 January 1970', $result['body']);
+        $this->assertStringNotContainsStringIgnoringCase('warning:', $result['body']);
+    }
+
+    /**
      * `new Car()` runs before the action dispatch with no guard (#2495), so a
      * bad `image` value must not stop the verify POST.
      */
