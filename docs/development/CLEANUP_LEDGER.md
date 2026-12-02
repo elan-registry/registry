@@ -92,6 +92,10 @@ after an item is written.
 
 - [ ] No test renders the notConfigured info notice or the manual-run log suffix. Run the script with the `plg_sendinblue` key cleared and assert the notice and no success alert (found in /flow:finish-milestone v2.31.0)
 
+### `app/api/cars/history.php` + `app/owner/cars/includes/elan-config-island.php`
+
+- [ ] Both files parse the first `ELAN_IMAGE_THUMBNAIL_SIZES` entry with their own code. Move the parse to one shared helper, so the API check and the page request cannot use different sizes (found in #1817)
+
 ### `app/api/cars/save.php`
 
 - [ ] (test coverage) No automated test checks the oversize-body 413 status with `display_errors` Off (the test and production setting). Docker gives 200 with a warning prefix. Add an integration test that starts `php -S` with `-d display_errors=0` and a small `post_max_size`, and asserts 413, JSON, and the log row (found in #2627)

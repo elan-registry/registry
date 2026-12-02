@@ -116,6 +116,31 @@ final class CarActionsHistoryAndValidationWiringTest extends TestCase
     }
 
     /**
+     * history.php adds `missing_images` to each row through CarHistoryImages
+     * and writes nothing to cars_hist (#1817).
+     */
+    public function testHistoryFlagsMissingImagesAndWritesNothing(): void
+    {
+        $content = $this->readEndpointSource(self::HISTORY_ENDPOINT);
+
+        $this->assertStringContainsString(
+            'CarHistoryImages::missingFilenames',
+            $content,
+            'history.php must ask CarHistoryImages which snapshot photos are gone'
+        );
+        $this->assertStringContainsString(
+            '->missing_images',
+            $content,
+            'history.php must set missing_images on each row'
+        );
+        $this->assertDoesNotMatchRegularExpression(
+            '/\b(UPDATE|INSERT|DELETE)\b/i',
+            $content,
+            'history.php must not write to cars_hist'
+        );
+    }
+
+    /**
      * history.php refuses an anonymous caller with a logged 401, before it
      * reads the car or its history.
      *
