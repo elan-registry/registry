@@ -8,13 +8,12 @@ paths:
 - Git ignores `docs/plans/` because the repository is public and these are
   private working notes. Never commit files from it. After you apply a plan
   to GitHub milestones or issues, delete it with `rm`, not `git rm`.
-- **`docs/plans/README.md`, if present in your checkout, is the authoritative
-  layout and lists files with sensitive data** (for example spike captures
-  with member email addresses). It is itself gitignored, so a fresh clone
-  does not have it — this file and `docs/plans/HANDOFF.md`, when either
-  exists locally, are the only planning docs meant to persist across
-  clones/sessions; everything else here is scratch space for the current
-  session or an in-progress plan.
+- **`docs/plans/README.md` is the authoritative layout, if your checkout has
+  it.** It also lists the files that hold sensitive data, for example spike
+  captures with member email addresses. Git ignores it, so a fresh clone does
+  not have it.
+- Only `README.md` and `HANDOFF.md` persist across sessions. All other files
+  are scratch space for the current session or an in-progress plan.
 - Layout summary for a fresh clone: `issues/issue-<NNN>-<slug>.md`,
   `features/<name>/`, `spikes/<issue>-<slug>/`, `analysis/`, `summaries/`,
   `releases/`. Only `README.md` and `HANDOFF.md`

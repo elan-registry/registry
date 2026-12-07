@@ -5,14 +5,11 @@ Read this file before you use `userspice-audit`, `userspice-helper-lookup`, or
 ElanRegistry diverges from stock UserSpice. **A project override always wins
 over a skill's default UserSpice guidance.**
 
-The full detail lives in two places. Read them when you need more than the
-one-line rule below:
-
-- `usersc/plugins/ai_prompts/custom_prompts/elanregistry_overrides.md.php`
-- The project's `CLAUDE.md` (repository root)
-
-Both files are markdown behind a `.md.php` security wrapper or a plain `.md`
-file. Read the whole file. Do not rely on headings alone.
+The full detail is in the `elanregistry_*` files in
+`usersc/plugins/ai_prompts/custom_prompts/` (overrides, classes, directories,
+database). Read them when you need more than the one-line rule below. Each
+file is markdown behind a `.md.php` security wrapper. Read the whole file. Do
+not rely on headings alone.
 
 ## Rules
 
