@@ -8,7 +8,7 @@
 #
 # PHP 8.5 matches test and production (8.5.x) and the composer.json floor
 # (>=8.5). The host sets the patch level, so the tag floats on the minor.
-FROM php:8.5-apache
+FROM php:8.6-apache
 
 ARG DEBIAN_FRONTEND=noninteractive
 
