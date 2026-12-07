@@ -30,11 +30,9 @@ Use this file for product scope, issues, milestones, and labels.
 
 ## Priorities
 
-- For a car registry that handles owner data, security and GDPR compliance are
-  non-negotiable.
-- In attack prevention, name CSRF and SQL injection.
-- Framework upgrades (UserSpice updates) are a dependency to track.
-- Strategic alignment example: historical accuracy.
+- The registry holds owner personal data. Security and GDPR compliance come
+  first.
+- Track UserSpice upgrades as a dependency.
 
 ## Planning and labels
 
@@ -45,17 +43,3 @@ Use this file for product scope, issues, milestones, and labels.
   - Type: `bug`, `enhancement`, `refactor`, `tech-debt`.
   - Area: `component: *` (for example `component: security`, `component: ui`).
   - Signal and status: `signal: *`, `status: *`, `triage`, `gate-critical`.
-
-## Registry examples
-
-Use these Registry examples in acceptance criteria, decomposition, and
-interview questions:
-
-- CSV export of a car's maintenance history.
-- Paint color FAQ page.
-- Transfer request form with chassis validation.
-- "All car models or specific ones".
-- "Archived/sold cars".
-- Invalid chassis number.
-- "Improve car search".
-- Overlap with the issue about paint colors.

@@ -14,6 +14,18 @@ These files are the source of truth for PHP rules:
 - `docs/development/CLASSES.md`: project classes in `usersc/classes/`.
 - `docs/development/DATABASE.md`: schema and `*_hist` audit tables.
 
+## UserSpice
+
+- Before you change UserSpice code, read the UserSpice context in `CLAUDE.md`.
+  Where a UserSpice rule and an ElanRegistry override conflict, the override
+  wins.
+- Check UserSpice before you write custom code. It provides authentication,
+  permissions, database operations (`$db`), the `Input` class, sessions, CSRF
+  protection, email, and validation. Do not duplicate these.
+- Find UserSpice helpers in `users/helpers/` and `users/classes/` with the
+  `userspice-helper-lookup` skill.
+- Use `ElanRegistry\Input`, `ApiResponse`, and `LogCategories` in new code.
+
 ## When you write code
 
 - Add `declare(strict_types=1)` to new PHP files. Add type hints and PHPDoc.
@@ -21,7 +33,9 @@ These files are the source of truth for PHP rules:
   `$is_https`, `$method`, `$content_length`, `$request_uri`, `$current_url`,
   `$current_origin`, `$php_self`, `$remote_addr`, `$referer`, and
   `$user_agent`.
-- Wrap database operations in `try` and `catch`.
+- Do not wrap `logger()`, `rollback()`, or database calls in `try` and
+  `catch`. Let the exception reach the caller. See `ERROR_HANDLING.md`,
+  "No guards around `logger()`, `rollback()` or database calls".
 - Do not call `getUserWithProfile()`. It was removed in v2.26.2. Use
   `(new Owner($userId))->data()`.
 - For schema changes, write a migration with the FIX script pattern. See
@@ -50,8 +64,8 @@ These files are the source of truth for PHP rules:
 - Flag each `catch` of `\Throwable` or bare `\Exception`. Exception: the
   last-resort fallback pattern in `docs/development/ERROR_HANDLING.md`.
 - Flag each use of the `@` error suppression operator.
-- Check PDO calls for error handling. The project uses prepared statements.
-  Verify each call anyway.
+- Check that each PDO call uses a prepared statement. Do not ask for a `try`
+  and `catch` guard around it.
 - Use `ApiResponse::error($message, $context)` for AJAX errors.
 - Each log line needs enough context to debug it six months later, such as
   IDs and the operation.
