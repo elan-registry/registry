@@ -27,6 +27,11 @@ updates:
       default-days: 7
     labels:
       - "javascript"
+    # FilePond 5 is a rewrite to web components, and the filepond-plugin-*
+    # packages need filepond < 5. Moving to 5 is a migration, not a bump.
+    ignore:
+      - dependency-name: "filepond"
+        versions: [">= 5"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
@@ -59,6 +64,11 @@ updates:
     cooldown:
       default-days: 7
     open-pull-requests-limit: 5
+    # The image must match the PHP minor on test and production (8.5).
+    # Remove this rule when the host moves to a later minor.
+    ignore:
+      - dependency-name: "php"
+        versions: [">= 8.6"]
     labels:
       - "dependencies"
     commit-message:
@@ -81,10 +91,11 @@ updates:
     cooldown:
       default-days: 7
     open-pull-requests-limit: 5
-    # Production runs MySQL 8.x on the host, so dev stays on the 8.x line.
+    # Production runs MySQL 8.0 on the host, so dev stays on 8.0.
+    # Remove this rule when the host moves to a later version.
     ignore:
       - dependency-name: "mysql"
-        update-types: ["version-update:semver-major"]
+        versions: [">= 8.1"]
     labels:
       - "dependencies"
     commit-message:
