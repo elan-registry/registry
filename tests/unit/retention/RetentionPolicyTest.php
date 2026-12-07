@@ -45,8 +45,13 @@ final class RetentionPolicyTest extends TestCase
      */
     public function testSendinblueWindowDoesNotExceedThePrivacyPromise(): void
     {
-        $this->assertLessThanOrEqual(90, RETENTION_SENDINBLUE_MESSAGES_DAYS);
-        $this->assertGreaterThanOrEqual(1, RETENTION_SENDINBLUE_MESSAGES_DAYS);
+        // constant() hides the value from PHPStan, which otherwise folds the
+        // comparison to always-true and rejects the test.
+        $days = constant('RETENTION_SENDINBLUE_MESSAGES_DAYS');
+
+        $this->assertIsInt($days);
+        $this->assertLessThanOrEqual(90, $days);
+        $this->assertGreaterThanOrEqual(1, $days);
     }
 
     public function testBootstrapAndConfigHoldTheSameValue(): void
