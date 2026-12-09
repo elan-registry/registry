@@ -4030,10 +4030,10 @@ holding cron runs open indefinitely.
   client checks the key and the SDK (see `readiness()`). It does not run the
   six-check readiness gate of `VerificationSettings::brevoReady()`
 - Idempotent SDK autoloader with `require_once` and `class_exists()` short-circuit
-- Rate-limit handling (#2834): Brevo allows 5 requests in about 10 seconds on
-  this endpoint. The client waits 2 seconds between requests. On a 429 it waits
-  for `x-sib-ratelimit-reset` plus 1 second (cap 15, fallback 10) and retries
-  once. A second 429 returns `null` and logs the failure
+- Rate-limit handling (#2834): Brevo allows 5 requests in 60 seconds on
+  this endpoint. The client waits 12 seconds between requests (a run takes
+  about 72 seconds). On a 429 it waits for `x-sib-ratelimit-reset` plus 1
+  second (cap 65, fallback 60) and retries once. A second 429 returns `null` and logs the failure
 
 **Constructor**:
 
