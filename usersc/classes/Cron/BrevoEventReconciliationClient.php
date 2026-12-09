@@ -89,6 +89,27 @@ class BrevoEventReconciliationClient
      */
     private const SDK_AUTOLOAD_RELATIVE_PATH = 'usersc/plugins/sendinblue/vendor/autoload.php';
 
+    /**
+     * Brevo allows 5 requests in a window of about 10 seconds on
+     * `GET /smtp/statistics/events` (response header `x-sib-ratelimit-limit`).
+     * The job sends one request for each event type, 7 in a row, so the last
+     * ones got a 429 (#2834). A gap of 2 seconds keeps a full run under the
+     * limit: 5 requests in 8 seconds is the worst case.
+     */
+    private const MIN_SECONDS_BETWEEN_REQUESTS = 2.0;
+
+    /**
+     * After a 429, wait for the window to reset, plus this margin.
+     * The cap keeps one rate-limited call from holding the cron run open.
+     * The fallback applies when Brevo sends no reset header.
+     */
+    private const RETRY_MARGIN_SECONDS = 1;
+    private const MAX_RETRY_WAIT_SECONDS = 15;
+    private const FALLBACK_RETRY_WAIT_SECONDS = 10;
+
+    /** Time of the last request to Brevo, from microtime(true). Null before the first. */
+    private ?float $lastRequestAt = null;
+
     public function __construct(private readonly DatabaseInterface $db)
     {
     }
@@ -171,7 +192,7 @@ class BrevoEventReconciliationClient
             // omitted because $sort's default ('desc') sits at the end of the
             // list and cannot be reached otherwise; 'desc' is kept, so paging
             // walks newest-first consistently across calls.
-            $report = $apiInstance->getEmailEventReport(
+            $report = $this->requestReport($apiInstance, [
                 $limit,
                 $offset,
                 $startDate->format('Y-m-d'),
@@ -182,8 +203,8 @@ class BrevoEventReconciliationClient
                 null,
                 null,
                 null,
-                'desc'
-            );
+                'desc',
+            ]);
 
             return $report->getEvents() ?? [];
         } catch (\Throwable $e) {
@@ -208,6 +229,95 @@ class BrevoEventReconciliationClient
             ));
             return null;
         }
+    }
+
+    /**
+     * Send one report request. Keep Brevo's rate limit, and retry once on a 429.
+     *
+     * The retry waits for the window reset that Brevo reports. A second 429,
+     * or any other error, goes to the caller.
+     *
+     * @param object $api The Brevo API client
+     * @param list<mixed> $args Positional arguments of getEmailEventReport()
+     * @return object The SDK report
+     * @throws \Throwable The error of the last attempt
+     */
+    private function requestReport(object $api, array $args): object
+    {
+        $this->waitForRequestSlot();
+        try {
+            return $this->sendRequest($api, $args);
+        } catch (\Throwable $e) {
+            if ($e->getCode() !== 429) {
+                throw $e;
+            }
+            $this->pause($this->retryWaitSeconds($e));
+            $this->waitForRequestSlot();
+            return $this->sendRequest($api, $args);
+        }
+    }
+
+    /**
+     * @param object $api The Brevo API client
+     * @param list<mixed> $args Positional arguments of getEmailEventReport()
+     */
+    private function sendRequest(object $api, array $args): object
+    {
+        $this->lastRequestAt = microtime(true);
+        return $api->getEmailEventReport(...$args);
+    }
+
+    /** Wait until the minimum gap since the last request has passed. */
+    private function waitForRequestSlot(): void
+    {
+        if ($this->lastRequestAt === null) {
+            return;
+        }
+        $remaining = self::MIN_SECONDS_BETWEEN_REQUESTS - (microtime(true) - $this->lastRequestAt);
+        if ($remaining > 0) {
+            $this->pause($remaining);
+        }
+    }
+
+    /**
+     * Seconds to wait after a 429.
+     *
+     * Reads `x-sib-ratelimit-reset` (seconds until the window resets), or
+     * `retry-after`, from the SDK exception's response headers.
+     */
+    private function retryWaitSeconds(\Throwable $e): int
+    {
+        $headers = method_exists($e, 'getResponseHeaders') ? $e->getResponseHeaders() : [];
+        $reset = null;
+        if (is_array($headers)) {
+            foreach ($headers as $name => $value) {
+                $name = strtolower((string) $name);
+                if ($name !== 'x-sib-ratelimit-reset' && $name !== 'retry-after') {
+                    continue;
+                }
+                $value = is_array($value) ? reset($value) : $value;
+                if (is_numeric($value) && (int) $value >= 0) {
+                    $reset = (int) $value;
+                    break;
+                }
+            }
+        }
+
+        if ($reset === null) {
+            return self::FALLBACK_RETRY_WAIT_SECONDS;
+        }
+
+        return min($reset + self::RETRY_MARGIN_SECONDS, self::MAX_RETRY_WAIT_SECONDS);
+    }
+
+    /**
+     * Sleep. A test seam: a subclass records the wait and does not sleep.
+     *
+     * @param float $seconds Time to wait
+     */
+    protected function pause(float $seconds): void
+    {
+        usleep((int) round($seconds * 1_000_000));
     }
 
     /**
