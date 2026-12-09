@@ -90,22 +90,25 @@ class BrevoEventReconciliationClient
     private const SDK_AUTOLOAD_RELATIVE_PATH = 'usersc/plugins/sendinblue/vendor/autoload.php';
 
     /**
-     * Brevo allows 5 requests in a window of about 10 seconds on
-     * `GET /smtp/statistics/events` (response header `x-sib-ratelimit-limit`).
-     * The job sends one request for each event type, 7 in a row, so the last
-     * ones got a 429 (#2834). A gap of 2 seconds keeps a full run under the
-     * limit: 5 requests in 8 seconds is the worst case.
+     * Brevo allows 5 requests in a window of 60 seconds on
+     * `GET /smtp/statistics/events` (response headers `x-sib-ratelimit-limit`
+     * and `x-sib-ratelimit-reset`). The job sends one request for each event
+     * type, 7 in a row, so the last ones got a 429 (#2834). A gap of 12
+     * seconds (60 / 5) never puts more than 5 requests in one window. A full
+     * run takes about 72 seconds.
      */
-    private const MIN_SECONDS_BETWEEN_REQUESTS = 2.0;
+    private const MIN_SECONDS_BETWEEN_REQUESTS = 12.0;
 
     /**
      * After a 429, wait for the window to reset, plus this margin.
-     * The cap keeps one rate-limited call from holding the cron run open.
-     * The fallback applies when Brevo sends no reset header.
+     * The cap is a little above the 60-second window, so a wait always
+     * reaches the reset. It keeps one rate-limited call from holding the cron
+     * run open. The fallback, one full window, applies when Brevo sends no
+     * reset header.
      */
     private const RETRY_MARGIN_SECONDS = 1;
-    private const MAX_RETRY_WAIT_SECONDS = 15;
-    private const FALLBACK_RETRY_WAIT_SECONDS = 10;
+    private const MAX_RETRY_WAIT_SECONDS = 65;
+    private const FALLBACK_RETRY_WAIT_SECONDS = 60;
 
     /** Time of the last request to Brevo, from microtime(true). Null before the first. */
     private ?float $lastRequestAt = null;

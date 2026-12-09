@@ -2824,12 +2824,14 @@ on 2026-01-06. A blocked IP returns 401, not 429.
 
 ### Brevo rate limit on the event report (429)
 
-`GET /smtp/statistics/events` allows 5 requests in a window of about 10
+`GET /smtp/statistics/events` allows 5 requests in a window of 60
 seconds. The response headers show the state: `x-sib-ratelimit-limit`,
 `x-sib-ratelimit-remaining`, and `x-sib-ratelimit-reset` (seconds until the
 window resets). The reconciliation job sends 7 requests for each run, one for
-each event type. `BrevoEventReconciliationClient` waits 2 seconds between
-requests. On a 429 it waits for the reset and retries once (#2834). If the log
+each event type. `BrevoEventReconciliationClient` waits 12 seconds between
+requests, so a run takes about 72 seconds. On a 429 it waits for the reset
+(up to 65 seconds) and retries once (#2834). Other jobs and sites that use the
+same Brevo API key share the quota. If the log
 shows "poll FAILED" with code 429, the retry also failed. Check whether
 another process uses the same Brevo account at the same time.
 

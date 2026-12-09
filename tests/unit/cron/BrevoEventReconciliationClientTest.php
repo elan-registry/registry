@@ -339,7 +339,7 @@ final class BrevoEventReconciliationClientTest extends TestCase
 
         $this->fetchDelivered($client);
 
-        $this->assertSame(15.0, (float) $client->pauses[0]);
+        $this->assertSame(65.0, (float) $client->pauses[0]);
     }
 
     /** #2834: with no reset header, wait for a full window. */
@@ -349,7 +349,7 @@ final class BrevoEventReconciliationClientTest extends TestCase
 
         $this->fetchDelivered($client);
 
-        $this->assertSame(10.0, (float) $client->pauses[0]);
+        $this->assertSame(60.0, (float) $client->pauses[0]);
     }
 
     /** #2834: a second 429 is a failure. It logs once and returns null. */
@@ -378,7 +378,7 @@ final class BrevoEventReconciliationClientTest extends TestCase
         $this->assertSame([], $client->pauses);
     }
 
-    /** #2834: back-to-back requests are spaced at least 2 seconds apart. */
+    /** #2834: back-to-back requests are spaced 12 seconds apart (5 requests in 60 seconds). */
     public function testRequestsAreSpacedApart(): void
     {
         $client = $this->scriptedClient([$this->emptyReport(), $this->emptyReport()]);
@@ -388,8 +388,8 @@ final class BrevoEventReconciliationClientTest extends TestCase
 
         $this->fetchDelivered($client);
         $this->assertCount(1, $client->pauses);
-        $this->assertGreaterThan(1.5, $client->pauses[0]);
-        $this->assertLessThanOrEqual(2.0, $client->pauses[0]);
+        $this->assertGreaterThan(11.5, $client->pauses[0]);
+        $this->assertLessThanOrEqual(12.0, $client->pauses[0]);
     }
 
     /**
