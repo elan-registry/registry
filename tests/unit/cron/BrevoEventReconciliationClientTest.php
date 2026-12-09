@@ -228,6 +228,171 @@ final class BrevoEventReconciliationClientTest extends TestCase
     }
 
     /**
+     * Build a client whose API double plays the scripted outcomes in order.
+     * An outcome is a report object or a \Throwable to throw. The client
+     * records each pause and does not sleep.
+     *
+     * @param list<object> $outcomes
+     */
+    private function scriptedClient(array $outcomes): object
+    {
+        return new class (new SendinblueSettingsFakeDatabase(key: 'test-api-key'), $outcomes) extends BrevoEventReconciliationClient {
+            /** @var list<float> */
+            public array $pauses = [];
+            public int $apiCalls = 0;
+
+            /** @param list<object> $outcomes */
+            public function __construct(SendinblueSettingsFakeDatabase $db, public array $outcomes)
+            {
+                parent::__construct($db);
+            }
+
+            protected function pause(float $seconds): void
+            {
+                $this->pauses[] = $seconds;
+            }
+
+            protected function createApi(string $apiKey): object
+            {
+                $client = $this;
+                // A test double stands in for the SDK class.
+                // @phpstan-ignore return.type
+                return new class ($client) {
+                    public function __construct(private object $client)
+                    {
+                    }
+
+                    public function getEmailEventReport(mixed ...$args): object
+                    {
+                        $outcome = array_shift($this->client->outcomes);
+                        $this->client->apiCalls++;
+                        if ($outcome instanceof \Throwable) {
+                            throw $outcome;
+                        }
+                        return $outcome;
+                    }
+                };
+            }
+        };
+    }
+
+    private function emptyReport(): object
+    {
+        return new class {
+            /** @return list<object> */
+            public function getEvents(): array
+            {
+                return [];
+            }
+        };
+    }
+
+    /** A 429 error shaped like the SDK's ApiException. */
+    private function rateLimitError(array $headers): \Throwable
+    {
+        return new class ('rate limit', 429, $headers) extends \RuntimeException {
+            /** @param array<string, mixed> $headers */
+            public function __construct(string $message, int $code, private array $headers)
+            {
+                parent::__construct($message, $code);
+            }
+
+            /** @return array<string, mixed> */
+            public function getResponseHeaders(): array
+            {
+                return $this->headers;
+            }
+        };
+    }
+
+    private function fetchDelivered(object $client): ?array
+    {
+        return $client->fetchEvents(
+            new DateTimeImmutable('2026-12-07'),
+            new DateTimeImmutable('2026-12-09'),
+            1000,
+            0,
+            'delivered'
+        );
+    }
+
+    /** #2834: a 429 waits for the reset that Brevo reports, plus 1 second, then retries once. */
+    public function testRateLimitedRequestWaitsForResetAndRetries(): void
+    {
+        $client = $this->scriptedClient([
+            $this->rateLimitError(['x-sib-ratelimit-reset' => ['8']]),
+            $this->emptyReport(),
+        ]);
+
+        $this->assertSame([], $this->fetchDelivered($client));
+        $this->assertSame(2, $client->apiCalls);
+        $this->assertSame(9.0, (float) $client->pauses[0]);
+    }
+
+    /** #2834: the wait is capped. */
+    public function testRetryWaitIsCapped(): void
+    {
+        $client = $this->scriptedClient([
+            $this->rateLimitError(['X-Sib-Ratelimit-Reset' => '600']),
+            $this->emptyReport(),
+        ]);
+
+        $this->fetchDelivered($client);
+
+        $this->assertSame(15.0, (float) $client->pauses[0]);
+    }
+
+    /** #2834: with no reset header, wait for a full window. */
+    public function testRetryWaitFallsBackWithoutResetHeader(): void
+    {
+        $client = $this->scriptedClient([$this->rateLimitError([]), $this->emptyReport()]);
+
+        $this->fetchDelivered($client);
+
+        $this->assertSame(10.0, (float) $client->pauses[0]);
+    }
+
+    /** #2834: a second 429 is a failure. It logs once and returns null. */
+    public function testSecondRateLimitFailsAndLogs(): void
+    {
+        global $mockLogEntries;
+        $mockLogEntries = [];
+        $client = $this->scriptedClient([
+            $this->rateLimitError(['x-sib-ratelimit-reset' => '1']),
+            $this->rateLimitError(['x-sib-ratelimit-reset' => '1']),
+        ]);
+
+        $this->assertNull($this->fetchDelivered($client));
+        $this->assertSame(2, $client->apiCalls);
+        $this->assertCount(1, $mockLogEntries);
+        $this->assertSame(LogCategories::LOG_CATEGORY_CRON_JOB_FAILURE, $mockLogEntries[0]['category']);
+    }
+
+    /** #2834: an error that is not a 429 is not retried. */
+    public function testOtherErrorIsNotRetried(): void
+    {
+        $client = $this->scriptedClient([new \RuntimeException('boom', 500), $this->emptyReport()]);
+
+        $this->assertNull($this->fetchDelivered($client));
+        $this->assertSame(1, $client->apiCalls);
+        $this->assertSame([], $client->pauses);
+    }
+
+    /** #2834: back-to-back requests are spaced at least 2 seconds apart. */
+    public function testRequestsAreSpacedApart(): void
+    {
+        $client = $this->scriptedClient([$this->emptyReport(), $this->emptyReport()]);
+
+        $this->fetchDelivered($client);
+        $this->assertSame([], $client->pauses, 'The first request does not wait.');
+
+        $this->fetchDelivered($client);
+        $this->assertCount(1, $client->pauses);
+        $this->assertGreaterThan(1.5, $client->pauses[0]);
+        $this->assertLessThanOrEqual(2.0, $client->pauses[0]);
+    }
+
+    /**
      * @return array<string, array{0: string|null, 1: string}>
      */
     public static function sdkLoadFailureProvider(): array

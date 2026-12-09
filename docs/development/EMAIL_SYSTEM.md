@@ -2819,7 +2819,19 @@ Brevo enables an IP whitelist by default. If API calls fail with authorization e
 3. Check IP Security settings
 4. Add the server IP to the whitelist or disable the whitelist
 
-This is not required for the current elanregistry.org or test.elanregistry.org deployments.
+A2 Hosting is on the allowlist as 106.0.62.0/24. Brevo added it automatically
+on 2026-01-06. A blocked IP returns 401, not 429.
+
+### Brevo rate limit on the event report (429)
+
+`GET /smtp/statistics/events` allows 5 requests in a window of about 10
+seconds. The response headers show the state: `x-sib-ratelimit-limit`,
+`x-sib-ratelimit-remaining`, and `x-sib-ratelimit-reset` (seconds until the
+window resets). The reconciliation job sends 7 requests for each run, one for
+each event type. `BrevoEventReconciliationClient` waits 2 seconds between
+requests. On a 429 it waits for the reset and retries once (#2834). If the log
+shows "poll FAILED" with code 429, the retry also failed. Check whether
+another process uses the same Brevo account at the same time.
 
 ### "Forgot Password" Link Hidden on Login Page
 
