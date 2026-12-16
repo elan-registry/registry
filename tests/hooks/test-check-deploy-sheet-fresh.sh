@@ -69,7 +69,7 @@ expect_status 0 "Case 1: stamp equals branch tip -> exit 0" "still the branch ti
 
 # --- Case 2: later commits change only notes, docs and code -> 0 ---------
 stamp
-commit_file docs/releases/RELEASE_NOTES_${VERSION}.md "notes"
+commit_file docs/releases/${VERSION}.md "notes"
 commit_file CLAUDE.md "claude"
 commit_file usersc/classes/NewClass.php "<?php class NewClass {}"
 commit_file app/owner/old_page.php "<?php securePage(\$php_self); // review fix"
