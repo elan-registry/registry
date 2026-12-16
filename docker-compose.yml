@@ -207,7 +207,7 @@ services:
     # The cron request sends the Host header the browser sends (#2228).
     # Apache then reports the published port, so links in emails that a job
     # sends point at http://localhost:$APP_HOST_PORT, not http://127.0.0.1.
-    image: curlimages/curl:8.23.0
+    image: curlimages/curl:8.24.0
     restart: "no"
     profiles: [cron]
     depends_on: [app]
