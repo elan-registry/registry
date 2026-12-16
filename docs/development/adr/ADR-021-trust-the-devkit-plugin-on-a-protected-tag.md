@@ -40,8 +40,10 @@ Facts:
    therefore points at one commit for its full life.
 3. A pin bump is a Registry PR at a milestone boundary. Before the merge, a
    maintainer reads the devkit diff between the old tag and the new tag.
-4. Dependabot ignores `unibrain1/devkit`, so a bump never arrives at a random
-   time.
+4. Dependabot opens the bump PR for the CI callers in its own group, with no
+   cooldown. A person merges it only at a milestone boundary, as in item 3.
+   (Changed 2026-12-16. Before, Dependabot ignored `unibrain1/devkit`. See
+   [unibrain1/devkit#188](https://github.com/unibrain1/devkit/issues/188).)
 5. The private-path guard stays in Registry too
    (`.claude/hooks/guard-private-paths.sh`). flow ships the same guard, but a
    session without the plugin must still block a forced `git add` of

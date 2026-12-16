@@ -42,14 +42,16 @@ updates:
       timezone: "America/Los_Angeles"
     cooldown:
       default-days: 7
+      exclude: ["unibrain1/*"]
     labels:
       - "github_actions"
-    # The devkit pin moves only by hand, at a milestone boundary (ADR-021).
-    ignore:
-      - dependency-name: "unibrain1/devkit"
-    # CodeQL fails when its init, autobuild, and analyze steps use different
-    # versions. One group moves all three steps in one PR.
     groups:
+      # A PR that moves the devkit pin merges only at a milestone boundary
+      # (ADR-021), so it gets its own group.
+      devkit:
+        patterns: ["unibrain1/devkit*"]
+      # CodeQL fails when its init, autobuild, and analyze steps use different
+      # versions. One group moves all three steps in one PR.
       codeql-action:
         patterns:
           - "github/codeql-action*"
