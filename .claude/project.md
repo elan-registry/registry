@@ -12,7 +12,7 @@ backticks. The keys are in
 - deploy: see `docs/development/DEPLOYMENT.md`
 - standards: `docs/development/CODING_STANDARDS.md`
 - plans: `docs/plans`
-- release_notes: `docs/releases/RELEASE_NOTES_{version}.md`
+- release_notes: `docs/releases/{version}.md`
 - ledger: `docs/development/CLEANUP_LEDGER.md`
 - private_paths: `docs/plans _noupload`
 - issue_checks: `scripts/check-baseline-hygiene.sh`
