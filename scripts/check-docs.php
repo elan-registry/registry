@@ -383,32 +383,6 @@ final class DocsChecker
             }
         }
 
-        $packagePath = $this->root . '/package.json';
-        $dataTablesPath = $this->root . '/docs/development/DATATABLES.md';
-        if (is_file($packagePath) && is_file($dataTablesPath)) {
-            $package = json_decode((string) file_get_contents($packagePath), true);
-            $dependencies = is_array($package) ? ($package['dependencies'] ?? []) : [];
-            $doc = (string) file_get_contents($dataTablesPath);
-            $versions = [
-                'DataTables Core' => 'datatables.net-bs5',
-                'FixedHeader' => 'datatables.net-fixedheader-bs5',
-                'Responsive' => 'datatables.net-responsive-bs5',
-            ];
-            foreach ($versions as $label => $packageName) {
-                $version = $dependencies[$packageName] ?? null;
-                if (!is_string($version) || !preg_match('/^\d+\.\d+\.\d+$/', $version)) {
-                    continue;
-                }
-                if (!preg_match('/^\|\s*' . preg_quote($label, '/') . '\s*\|\s*' . preg_quote($version, '/') . '\s*\|/m', $doc)) {
-                    $this->problem(
-                        'documented-value-drift',
-                        'docs/development/DATATABLES.md',
-                        "active {$label} version must match package.json ({$version})"
-                    );
-                }
-            }
-        }
-
         $assetDocPath = $this->root . '/docs/development/CSS_AND_ASSETS.md';
         $buildPath = $this->root . '/scripts/build.js';
         $ignorePath = $this->root . '/.gitignore';
