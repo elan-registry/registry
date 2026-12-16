@@ -31,6 +31,7 @@
       "Bash(flow-repo:*)",
       "Bash(flow-resolve-base-branch:*)",
       "Bash(flow-review-fingerprint:*)",
+      "Bash(flow-run-key:*)",
       "Bash(gh issue list:*)",
       "Bash(gh issue view:*)",
       "Bash(gh pr checks:*)",
@@ -97,7 +98,7 @@
       "source": {
         "source": "github",
         "repo": "unibrain1/devkit",
-        "ref": "v1.6.0"
+        "ref": "v1.7.1"
       },
       "autoUpdate": true
     }
