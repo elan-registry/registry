@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+**Superseded** by [ADR-022](ADR-022-install-the-devkit-plugin-at-user-level.md)
 
 ## Date
 

@@ -47,7 +47,7 @@ updates:
       - "github_actions"
     groups:
       # A PR that moves the devkit pin merges only at a milestone boundary
-      # (ADR-021), so it gets its own group.
+      # (ADR-022), so it gets its own group.
       devkit:
         patterns: ["unibrain1/devkit*"]
       # CodeQL fails when its init, autobuild, and analyze steps use different
