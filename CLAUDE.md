@@ -108,7 +108,7 @@ These notes add to the flow block at the end of this file.
   ([install guide](https://github.com/unibrain1/devkit/blob/main/docs/install.md),
   ADR-022). This repo has no devkit entry in `.claude/settings.json`.
 - `/commit` is the plugin skill `commit-commands:commit`. `.claude/settings.json`
-  denies `commit-commands:commit-push-pr`, so use `/flow:commit-push-pr`.
+  denies `commit-commands:commit-push-pr`, so use `/flow:ship-issue`.
 - Cleanup finds (no change in behavior) go in the committed
   `docs/development/CLEANUP_LEDGER.md`. Fix an item and delete its line in
   the same PR. `composer check:docs` fails when a ledger heading names a file
@@ -147,7 +147,7 @@ missing). Never clone it anywhere else. Edit `master-upload`, commit, then
 run `/publish-wiki` from the wiki clone. Never edit or push `master`
 directly. If `git merge master-upload --ff-only` fails, stop — do not force it.
 
-<!-- flow:begin rev 3 -->
+<!-- flow:begin rev 4 -->
 ## Developer workflow (flow)
 
 Branches: `main` ← `milestone/vX.Y.Z` ← `issue/NNN-slug`. One PR for each
@@ -156,8 +156,7 @@ issue, to the milestone branch. A hotfix branches from `main` (the
 
 ```text
 /flow:plan-milestone → /flow:start-milestone
-  per issue: /flow:start-issue → /flow:execute-plan → /commit → /flow:review-pr
-             → /flow:commit-push-pr → /flow:address-pr-comments → /flow:finish-issue
+  per issue: /flow:start-issue → /flow:execute-plan → /flow:review-pr → /flow:ship-issue
 /flow:finish-milestone → /flow:review-milestone → /flow:release-milestone
 ```
 
