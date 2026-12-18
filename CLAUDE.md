@@ -157,7 +157,7 @@ issue, to the milestone branch. A hotfix branches from `main` (the
 ```text
 /flow:plan-milestone → /flow:start-milestone
   per issue: /flow:start-issue → /flow:execute-plan → /flow:review-pr → /flow:ship-issue
-/flow:finish-milestone → /flow:review-milestone → /flow:release-milestone
+/flow:finish-milestone → /flow:ship-milestone
 ```
 
 Hand-offs: start the next command through the Skill tool only when both
