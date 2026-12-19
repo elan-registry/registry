@@ -147,7 +147,7 @@ missing). Never clone it anywhere else. Edit `master-upload`, commit, then
 run `/publish-wiki` from the wiki clone. Never edit or push `master`
 directly. If `git merge master-upload --ff-only` fails, stop — do not force it.
 
-<!-- flow:begin rev 4 -->
+<!-- flow:begin rev 5 -->
 ## Developer workflow (flow)
 
 Branches: `main` ← `milestone/vX.Y.Z` ← `issue/NNN-slug`. One PR for each
