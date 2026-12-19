@@ -19,3 +19,4 @@ backticks. The keys are in
 - milestone_checks: `scripts/check-deploy-sheet-for-branch.sh`
 - release_checks: `scripts/check-deploy-sheet-for-branch.sh`
 - release: `draft`
+- deploy_on: `push`
