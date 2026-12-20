@@ -20,3 +20,4 @@ backticks. The keys are in
 - release_checks: `scripts/check-deploy-sheet-for-branch.sh`
 - release: `draft`
 - deploy_on: `push`
+- family: `web-app`
