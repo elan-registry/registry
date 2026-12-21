@@ -24,7 +24,7 @@ jobs:
       pull-requests: write
       issues: read
       id-token: write
-    uses: unibrain1/devkit/.github/workflows/claude-review.yml@a407c4892db18bccd1714e98665b9893bb9db410 # v1.9.0
+    uses: unibrain1/devkit/.github/workflows/claude-review.yml@2fa74c4450260d47b471b26607ab09401e22672c # v1.9.1
     with:
       pr_number: ${{ inputs.pr_number }}
       extra_allowed_tools: "Bash(php -l *),Bash(npm run lint)"
