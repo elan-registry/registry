@@ -19,8 +19,8 @@ jobs:
       issues: write
       id-token: write
       actions: read
-    uses: unibrain1/devkit/.github/workflows/claude.yml@748041233bcc219478948be29b730b0bf2b04696 # v1.10.0
+    uses: unibrain1/devkit/.github/workflows/claude.yml@e4b9310e97a0cc666f23dbc5f279efe99f9f6f45 # v1.11.0
     with:
-      extra_allowed_tools: "Bash(php -l *),Bash(npm run lint)"
+      extra_allowed_tools: "Bash(php -l *)"
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
