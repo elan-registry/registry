@@ -81,8 +81,7 @@ test.describe('Anti-clickjacking Security Headers', () => {
     expect(headers).toBeDefined();
 
     const xFrameOptions = headers?.['x-frame-options'];
-    expect(xFrameOptions).toBeDefined();
-    expect(['SAMEORIGIN', 'DENY']).toContain(xFrameOptions);
+    expect(xFrameOptions).toBe('SAMEORIGIN');
   });
 
   test('custom join page should use SAMEORIGIN policy', async ({ page }) => {

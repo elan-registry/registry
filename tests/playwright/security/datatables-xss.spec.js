@@ -186,12 +186,14 @@ test.describe('DataTables XSS render guard — car history table', () => {
             throw new Error(`Car history XSS tests require a disposable car fixture; could not read #csrf on ${CAR_EDIT_FORM_PAGE}`);
         }
 
+        // Parallel workers each create a fixture, so time alone can collide.
+        const randomDigits = String(Math.floor(Math.random() * 1000)).padStart(3, '0');
         const response = await page.request.post(ADD_CAR_ENDPOINT, {
             form: {
                 action: 'addCar',
                 year: '1966',
                 model: 'S3|FHC|36',
-                chassis: `TEST-${Date.now()}`,
+                chassis: `E2E${String(Date.now()).slice(-9)}${randomDigits}`,
                 chassis_override: '1',
                 csrf,
             },
@@ -213,16 +215,18 @@ test.describe('DataTables XSS render guard — car history table', () => {
     test.afterAll(async ({ browser }) => {
         if (!carId) return;
         const context = await browser.newContext();
-        const page    = await context.newPage();
-        await ensureLoggedIn(page);
+        try {
+            const page = await context.newPage();
+            await ensureLoggedIn(page);
 
-        const csrf = await getCsrfFromAdminDeleteForm(page);
-        if (!csrf) {
-            console.error(
-                `[datatables-xss.spec.js] Could not fetch CSRF token to delete fixture car ${carId} — ` +
-                'it was NOT cleaned up and remains in the database. Delete manually if needed.'
-            );
-        } else {
+            const csrf = await getCsrfFromAdminDeleteForm(page);
+            if (!csrf) {
+                throw new Error(
+                    `[datatables-xss.spec.js] Could not fetch CSRF token to delete fixture car ${carId} — ` +
+                    'it was NOT cleaned up and remains in the database. Delete manually if needed.'
+                );
+            }
+
             const response = await page.request.post(ADMIN_DELETE_ENDPOINT, {
                 form: {
                     command: 'delete',
@@ -232,19 +236,20 @@ test.describe('DataTables XSS render guard — car history table', () => {
                     csrf,
                 },
             });
-            // app/admin/index.php returns 200 on failure and renders the error as
-            // userSpiceMessage("<message>",'danger'). The quoted-literal form
-            // differs from the helper definition present on every page.
-            const body = await response.text().catch(() => '');
-            const hasErrorToast = /userSpiceMessage\(\s*"[^"]*"\s*,\s*'danger'\s*\)/.test(body);
-            if (response.status() !== 200 || hasErrorToast) {
-                console.error(
+            // app/admin/index.php returns 200 on failure too, and a rejected
+            // token or a lost session shows no error toast. Only the success
+            // message proves that the car is gone.
+            const body = await response.text();
+            const deleted = new RegExp(`Car ID ${carId} \\([^)]*\\) has been permanently deleted`);
+            if (!deleted.test(body)) {
+                throw new Error(
                     `[datatables-xss.spec.js] Delete request for fixture car ${carId} did not ` +
-                    `confirm success (HTTP ${response.status()}${hasErrorToast ? ', error toast present in response' : ''}) — cleanup may have failed; verify manually.`
+                    `confirm success (HTTP ${response.status()}) — cleanup may have failed; verify manually.`
                 );
             }
+        } finally {
+            await context.close();
         }
-        await context.close();
     });
 
     test('car history DataTable initialises on details page', async ({ page }) => {

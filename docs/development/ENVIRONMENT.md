@@ -511,6 +511,17 @@ connections) uses the server zone, as on the server. See `DATABASE.md`,
 A running `db` container keeps its old command. After you pull this change,
 recreate it: `docker compose up -d --force-recreate db`.
 
+**The local Apache drops four duplicate security headers.** PHP and the root
+`.htaccess` both set `X-Frame-Options`, `X-Content-Type-Options`,
+`Referrer-Policy`, and `Permissions-Policy`. Apache with mod_php sends both
+copies. LiteSpeed on test and production sends only the `.htaccess` value.
+`docker/Dockerfile` removes the PHP copy, so local sends the same values as
+production (#2722).
+
+A running `app` container keeps its old image. After you pull this change,
+rebuild it: `docker compose up -d --build app`. Until then,
+`SecurityHeaderCountTest` and `clickjacking.spec.js` fail.
+
 ### Brevo Plugin Local Setup
 
 Git does not track the sendinblue plugin. A fresh clone does not have it. Do

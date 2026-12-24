@@ -54,11 +54,31 @@ async function attemptRegistration(page, csrf, overrides = {}) {
   });
 }
 
+// A page load drains the session's flash message, so each failure needs its own
+// session and must be read before anything else loads a page in it.
+async function failRegistrationInOwnSession(browser, email) {
+  const context = await browser.newContext();
+  try {
+    const page = await context.newPage();
+    const csrf = await getCsrfFromJoinForm(page);
+    const response = await attemptRegistration(page, csrf, {
+      email,
+      confirm: 'DoesNotMatchThePassword1!',
+    });
+    const status = response.status();
+    const location = response.headers()['location'];
+    const rendered = await context.request.get(new URL(location, page.url()).toString());
+    return { status, location, body: await rendered.text() };
+  } finally {
+    await context.close();
+  }
+}
+
 test.describe('Registration account enumeration (#1406)', () => {
-  test('failed registration response is identical for an existing vs. a new email', async ({ page }) => {
+  test('failed registration response is identical for an existing vs. a new email', async ({ page, browser }) => {
     // 1. Create a real account with a unique, throwaway email.
     const existingEmail = uniqueEmail('existing');
-    let csrf = await getCsrfFromJoinForm(page);
+    const csrf = await getCsrfFromJoinForm(page);
     const signupResponse = await attemptRegistration(page, csrf, { email: existingEmail });
 
     // Successful registration redirects to users/complete.php; a FAILED
@@ -75,36 +95,21 @@ test.describe('Registration account enumeration (#1406)', () => {
     // 2. Attempt registration again with the SAME (now-existing) email, but
     //    an intentionally invalid field — exercises the failure branch with
     //    an email that DOES exist.
-    csrf = await getCsrfFromJoinForm(page);
-    const existingEmailFailure = await attemptRegistration(page, csrf, {
-      email: existingEmail,
-      confirm: 'DoesNotMatchThePassword1!',
-    });
+    const existingEmailFailure = await failRegistrationInOwnSession(browser, existingEmail);
 
     // 3. Attempt registration with a fresh, definitely-unused email and the
     //    same invalid field — exercises the failure branch with an email
     //    that does NOT exist.
-    csrf = await getCsrfFromJoinForm(page);
-    const newEmailFailure = await attemptRegistration(page, csrf, {
-      email: uniqueEmail('fresh'),
-      confirm: 'DoesNotMatchThePassword1!',
-    });
+    const newEmailFailure = await failRegistrationInOwnSession(browser, uniqueEmail('fresh'));
 
     // Both failures must be indistinguishable: same status, same redirect target.
-    expect(existingEmailFailure.status()).toBe(newEmailFailure.status());
-    expect(existingEmailFailure.headers()['location']).toBe(newEmailFailure.headers()['location']);
+    expect(existingEmailFailure.status).toBe(newEmailFailure.status);
+    expect(existingEmailFailure.location).toBe(newEmailFailure.location);
 
-    // Follow both redirects and confirm the rendered flash-message text is
-    // byte-identical — the actual enumeration vector this issue closes.
-    const existingEmailPage = await page.request.get(
-      new URL(existingEmailFailure.headers()['location'], page.url()).toString()
-    );
-    const newEmailPage = await page.request.get(
-      new URL(newEmailFailure.headers()['location'], page.url()).toString()
-    );
-
-    const existingEmailBody = await existingEmailPage.text();
-    const newEmailBody = await newEmailPage.text();
+    // Confirm the rendered flash-message text is byte-identical — the actual
+    // enumeration vector this issue closes.
+    const existingEmailBody = existingEmailFailure.body;
+    const newEmailBody = newEmailFailure.body;
 
     // Extract just the flash-message text rather than comparing full pages
     // byte-for-byte (session-specific tokens/timestamps elsewhere in the
@@ -118,6 +123,9 @@ test.describe('Registration account enumeration (#1406)', () => {
     const newEmailMessage = newEmailBody.match(flashMessageRegex)?.[1];
 
     expect(existingEmailMessage, 'Existing-email failure must render a flash message').toBeTruthy();
+    expect(newEmailMessage, 'New-email failure must render a flash message').toBeTruthy();
+    // A rate-limit message is also identical for both, so pin the generic text.
+    expect(existingEmailMessage).toContain('Check your inbox');
     expect(existingEmailMessage).toBe(newEmailMessage);
   });
 
