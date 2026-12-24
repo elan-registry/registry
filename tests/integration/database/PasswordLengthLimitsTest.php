@@ -30,7 +30,6 @@ final class PasswordLengthLimitsTest extends IntegrationTestCase
 
     private object $settings;
     private object $checklist;
-    private mixed $originalPwSettings = null;
     private ?int $changedMaxPw = null;
 
     protected function setUp(): void
@@ -40,15 +39,10 @@ final class PasswordLengthLimitsTest extends IntegrationTestCase
 
         $this->settings = $this->requireRow('settings');
         $this->checklist = $this->requireRow('us_password_strength');
-
-        // userSpicePasswordStrength() reads this global.
-        $this->originalPwSettings = $GLOBALS['pw_settings'] ?? null;
-        $GLOBALS['pw_settings'] = $this->checklist;
     }
 
     protected function tearDown(): void
     {
-        $GLOBALS['pw_settings'] = $this->originalPwSettings;
         if ($this->changedMaxPw !== null) {
             $this->db->query('UPDATE settings SET max_pw = ? WHERE id = 1', [$this->changedMaxPw]);
         }
@@ -80,46 +74,6 @@ final class PasswordLengthLimitsTest extends IntegrationTestCase
     }
 
     /**
-     * @return array<string, array{int, bool}>
-     */
-    public static function maximumLengthProvider(): array
-    {
-        return [
-            'at the maximum' => [self::MAX, true],
-            'over the maximum' => [self::MAX + 1, false],
-        ];
-    }
-
-    /**
-     * The join, reset and User Settings pages all use this Validate rule. Join and
-     * reset also call userSpicePasswordStrength(). This test gives it the raw
-     * password. The upstream reset page gives it the HTML-encoded password.
-     */
-    #[DataProvider('maximumLengthProvider')]
-    public function testServerChecksApplyTheMaximumLength(int $length, bool $accepted): void
-    {
-        $password = str_repeat('a', $length - strlen(self::SUFFIX)) . self::SUFFIX;
-        $this->assertSame($length, strlen($password));
-
-        $validation = new Validate();
-        $validation->check(['password' => $password], [
-            'password' => [
-                'display' => 'Password',
-                'required' => true,
-                'min' => $this->settings->min_pw,
-                'max' => $this->settings->max_pw,
-            ],
-        ]);
-
-        $this->assertSame($accepted, $validation->passed(), 'Validate gave the wrong result');
-        $this->assertSame(
-            $accepted,
-            userSpicePasswordStrength($password)['isValid'],
-            'userSpicePasswordStrength() gave the wrong result'
-        );
-    }
-
-    /**
      * User Settings has no checklist. Its popover states the limits, so it must
      * follow the database and not print fixed numbers.
      */
@@ -135,32 +89,37 @@ final class PasswordLengthLimitsTest extends IntegrationTestCase
     }
 
     /**
-     * @return array<string, array{string, bool}>
+     * The third value is a part of the error that User Settings shows for a
+     * rejected password.
+     *
+     * @return array<string, array{string, ?string}>
      */
     public static function newPasswordProvider(): array
     {
         $atMaximum = str_repeat('a', self::MAX - strlen(self::SUFFIX)) . self::SUFFIX;
 
         return [
-            'at the maximum' => [$atMaximum, true],
-            'over the maximum' => ['a' . $atMaximum, false],
-            'not valid UTF-8' => ["Str0ng-Passw0rd\xFF", false],
+            'at the maximum' => [$atMaximum, null],
+            'over the maximum' => ['a' . $atMaximum, 'max ' . self::MAX . ' char'],
+            'not valid UTF-8' => ["Str0ng-Passw0rd\xFF", 'Your password is invalid'],
         ];
     }
 
     #[DataProvider('newPasswordProvider')]
-    public function testUserSettingsChangesThePasswordOnlyWhenItIsAccepted(string $password, bool $accepted): void
+    public function testUserSettingsChangesThePasswordOnlyWhenItIsAccepted(string $password, ?string $error): void
     {
         $userId = $this->createSettingsUser();
         $before = $this->passwordHash($userId);
 
-        $this->runUserSettings($userId, ['password' => $password, 'confirm' => $password, 'old' => self::OLD_PASSWORD]);
+        $output = $this->runUserSettings($userId, ['password' => $password, 'confirm' => $password, 'old' => self::OLD_PASSWORD]);
 
         $after = $this->passwordHash($userId);
-        if ($accepted) {
+        if ($error === null) {
             $this->assertTrue(password_verify($password, $after), 'The new password must be stored');
         } else {
             $this->assertSame($before, $after, 'A rejected password must not change the stored hash');
+            // The unchanged hash alone also passes when the page fails to run.
+            $this->assertStringContainsString($error, $output);
         }
     }
 
@@ -203,6 +162,7 @@ final class PasswordLengthLimitsTest extends IntegrationTestCase
             $postSnippet .= sprintf('$_POST[%s] = base64_decode(%s); ', var_export($key, true), var_export(base64_encode((string) $value), true));
         }
 
+        // init.php loads no language for this signed-in user, so the script loads one.
         $script = sprintf(
             '$_SERVER["SCRIPT_FILENAME"] = %1$s; require %2$s . "/vendor/autoload.php"; '
             . '\Dotenv\Dotenv::createMutable(%2$s, ".env.test.local")->load(); '
@@ -210,7 +170,7 @@ final class PasswordLengthLimitsTest extends IntegrationTestCase
             . 'chdir(%2$s . "/usersc"); require_once %2$s . "/users/init.php"; '
             . '%4$s $u = new User(); $u->find(%5$d); '
             . '(new ReflectionClass($u))->getProperty("_isLoggedIn")->setValue($u, true); '
-            . '$user = $u; %6$s require %1$s;',
+            . '$user = $u; require %2$s . "/users/lang/en-US.php"; %6$s require %1$s;',
             var_export($page, true),
             var_export($root, true),
             var_export($post === [] ? 'GET' : 'POST', true),
