@@ -14,7 +14,11 @@ use PHPUnit\Framework\Attributes\Group;
 #[Group('migration')]
 final class UpdateSettingsBaselineDefaultsMigrationTest extends IntegrationTestCase
 {
-    /** Column => expected value; mirrors the migration's UPDATE statement. */
+    /**
+     * Column => expected value; mirrors the migration's UPDATE statement.
+     * `min_pw` and `max_pw` are absent, because a later migration changes them
+     * (see PasswordLengthLimitsTest).
+     */
     private const EXPECTED = [
         'site_name' => 'Lotus Elan Registry',
         'template' => 'customizer',
@@ -28,8 +32,6 @@ final class UpdateSettingsBaselineDefaultsMigrationTest extends IntegrationTestC
         'req_cap' => 1,
         'req_num' => 1,
         'email_login' => 2,
-        'min_pw' => 5,
-        'max_pw' => 32,
         'min_un' => 5,
         'max_un' => 30,
         'pwl_length' => 5,

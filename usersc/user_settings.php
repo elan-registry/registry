@@ -541,6 +541,11 @@ if (!empty($_POST)) {
                     foreach ($validation->errors() as $error) {
                         $errors[] = $error;
                     }
+                    // get() returns '' for a value that is not valid UTF-8, so the
+                    // account would get the hash of an empty password.
+                    if (!mb_check_encoding((string) Input::raw('password'), 'UTF-8')) {
+                        $errors[] = lang('JOIN_INVALID_PW');
+                    }
                     if (empty($errors) && Input::get('old') != Input::get('password')) {
                         //process
                         $new_password_hash = password_hash(Input::get('password'), PASSWORD_BCRYPT, ['cost' => 12]);

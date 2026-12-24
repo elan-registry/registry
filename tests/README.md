@@ -332,9 +332,11 @@ The `settings` row's ElanRegistry default values are applied by the
 layered over UserSpice's own column defaults. Those values come from the real
 ElanRegistry production configuration (`site_name`, `permission_restriction`,
 `session_manager`, `req_cap`/`req_num`, `email_login`, etc.), plus a few
-standard UserSpice defaults (`min_pw`/`max_pw`/`min_un`/`max_un`) not tied to
+standard UserSpice defaults (`min_un`/`max_un`) not tied to
 any ElanRegistry-specific value. Don't assume a setting *not* covered by that
-migration matches production — set it explicitly in your test if it does.
+migration matches production — set it explicitly in your test if it does. A
+later migration, `AlignPasswordLengthLimits`, sets the password lengths
+(`min_pw`/`max_pw`) and inserts the `us_password_strength` row if it is missing.
 
 Every test must create the fixtures it depends on and must never assume
 pre-existing data exists. Tests that relied on ambient data in the old shared
