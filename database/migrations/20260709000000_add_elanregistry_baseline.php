@@ -6,20 +6,20 @@ use Phinx\Migration\AbstractMigration;
 use Phinx\Migration\IrreversibleMigrationException;
 
 /**
- * Turns a stock UserSpice 6.1.4 schema into the ElanRegistry schema.
+ * Turns a stock UserSpice schema into the ElanRegistry schema.
  *
  * This is the first migration in the chain and the schema-of-record for every
  * new environment. Provisioning is a two-step process:
  *
- *   1. `mysql < database/vendor/userspice-6.1.7-base.sql` — the vendored,
- *      unmodified stock UserSpice 6.1.4 structure (58 tables), which is
- *      unchanged through 6.1.7. Applied directly, not through Phinx,
+ *   1. `mysql < database/vendor/userspice-6.2.1-base.sql` — the vendored,
+ *      unmodified stock UserSpice 6.2.1 structure (58 tables). This
+ *      migration was written against 6.1.4. Applied directly, not through Phinx,
  *      because it is third-party schema this project did not author.
  *   2. `composer migrate` — this migration, then the deltas that follow it.
  *
  * Scope — 13 new tables, 3 audit triggers, and updates on 55 of the 58 stock
  * tables (50 charset/collation conversions, 16 with structural drift beyond
- * collation). 
+ * collation). The counts are measured against stock 6.1.4.
  *
  * DDL note: MySQL issues an implicit commit on every DDL statement, so none of
  * this can be wrapped in a transaction. A failure part-way through leaves the

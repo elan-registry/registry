@@ -40,7 +40,7 @@ Elanegistry.sublime-project
 .user.ini
 USER.INI
 usersc/vericode_secret.php
-# UserSpice 6.1.7 per-host trusted proxy list (each host sets its own)
+# UserSpice per-host trusted proxy list (each host sets its own)
 usersc/includes/trusted_proxies.php
 # UserSpice updater temp file (spiceUpdateBegins writes it, the update deletes it)
 usersc/scripts/langFiles.json
@@ -84,6 +84,8 @@ userimages.hidden-*/
 users/**
 !users/cron/
 !users/cron/**
+# Upstream UserSpice 6.2 file; the project does not track it
+users/cron/refresh_cloudflare_ips.php
 !users/images/logo.png
 users/updates/
 # Exclude usersc plugins except specific ones
@@ -92,6 +94,8 @@ usersc/plugins/*
 usersc/plugins/hooker/*
 !usersc/plugins/hooker/hooks/
 !usersc/plugins/hooker/hooks/*
+# hooker 2.1.2 upstream samples; these samples are not tracked
+usersc/plugins/hooker/hooks/hooker_sample_*.php
 !usersc/plugins/ai_prompts/
 usersc/plugins/ai_prompts/*
 !usersc/plugins/ai_prompts/custom_prompts/

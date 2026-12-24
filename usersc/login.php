@@ -240,6 +240,9 @@ if (!empty($_POST)) {
             $totpCode = Input::get('totp_code'); // ER: inline TOTP code (optional, submitted with credentials)
 
             includeHook($hooks, 'post');
+            if (isset($hookData['validation'])) {
+                $validation = $hookData['validation'];
+            }
 
             // Re-check validation after hooks (fixes reCAPTCHA bypass bug) // ER: prevents reCAPTCHA bypass
             $validated = $validation->passed();
@@ -393,8 +396,6 @@ if (!empty($_POST)) {
     sessionValMessages($errors, $successes, NULL);
 }
 
-$dest = $_SESSION[$currentSessionName . '_login_dest'] ?? '';
-
 ?>
 <style media="screen" nonce="<?=htmlspecialchars($userspice_nonce ?? '')?>">
     .img-responsive {
@@ -504,9 +505,9 @@ $dest = $_SESSION[$currentSessionName . '_login_dest'] ?? '';
                                 <div class="input-group">
                                     <input type="password" id="password" name="password" class="form-control form-control-lg"
                                         value="" autocomplete="current-password">
-                                    <span class="input-group-text see-pw" id="togglePassword">
-                                        <i class="fa fa-eye" id="togglePasswordIcon"></i>
-                                    </span>
+                                    <button type="button" class="input-group-text see-pw" id="togglePassword" aria-label="<?= lang('PW_SHOW') ?>" aria-controls="password" aria-pressed="false">
+                                        <i class="fa fa-eye" id="togglePasswordIcon" aria-hidden="true"></i>
+                                    </button>
                                 </div>
                             </div>
 
@@ -596,6 +597,7 @@ $dest = $_SESSION[$currentSessionName . '_login_dest'] ?? '';
                 togglePassword.addEventListener('click', function(e) {
                     const type = password.getAttribute('type') === 'password' ? 'text' : 'password';
                     password.setAttribute('type', type);
+                    togglePassword.setAttribute('aria-pressed', type === 'text' ? 'true' : 'false');
 
                     if (type == "password") {
                         togglePasswordIcon.classList.add('fa-eye');
@@ -605,6 +607,14 @@ $dest = $_SESSION[$currentSessionName . '_login_dest'] ?? '';
                         togglePasswordIcon.classList.remove('fa-eye');
                     }
                 });
+                // never submit the password as plain text
+                if (password.form) {
+                    password.form.addEventListener('submit', function() {
+                        if (password.getAttribute('type') !== 'password') {
+                            togglePassword.click();
+                        }
+                    });
+                }
             }
         <?php endif; ?>
 
@@ -700,8 +710,6 @@ $dest = $_SESSION[$currentSessionName . '_login_dest'] ?? '';
 async function authenticatePasskeyLogin() {
     showPasskeyStatus('Requesting authentication challenge...');
     try {
-        const dest = <?= safeJsonEncodeForJs($dest) ?>;
-        
         // First request - get challenge using POST
         const challengeData = {
             action: 'auth',
@@ -753,8 +761,7 @@ async function authenticatePasskeyLogin() {
             credentialId: arrayBufferToBase64(credential.rawId),
             authenticatorData: arrayBufferToBase64(credential.response.authenticatorData),
             signature: arrayBufferToBase64(credential.response.signature),
-            clientDataJSON: new TextDecoder().decode(credential.response.clientDataJSON),
-            dest: dest
+            clientDataJSON: new TextDecoder().decode(credential.response.clientDataJSON)
         };
 
         const verifyResponse = await fetch('auth/parsers/passkey_parser.php', {
@@ -769,18 +776,9 @@ async function authenticatePasskeyLogin() {
 
         if (result.success) {
             showPasskeyStatus('Login successful! Redirecting...', 'success');
-            if (result.redirect) {
-                try {
-                    const redirectUrl = new URL(result.redirect, window.location.origin);
-                    window.location.href = redirectUrl.origin === window.location.origin
-                        ? redirectUrl.pathname + redirectUrl.search
-                        : '<?= $us_url_root . $settings->redirect_uri_after_login ?>';
-                } catch (e) {
-                    window.location.href = '<?= $us_url_root . $settings->redirect_uri_after_login ?>';
-                }
-            } else {
-                window.location.href = '<?= $us_url_root . $settings->redirect_uri_after_login ?>';
-            }
+            // One passkey finisher: it runs custom_login_script.php and sends
+            // the user to the page captured before login (held in the session).
+            window.location.href = <?= safeJsonEncodeForJs($us_url_root . 'users/passkeys.php?passkeySuccess=true') ?>;
         } else {
             showPasskeyStatus('Login failed: ' + (result.error || 'No matching passkey found or verification failed.'), 'error');
         }

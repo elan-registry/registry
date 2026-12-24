@@ -346,11 +346,24 @@ final class UserSettingsWiringTest extends TestCase
     // =========================================================================
 
     /**
+     * With passwords disabled, a new address must be confirmed by email even
+     * when email_act is 0, so the direct change also requires that passwords
+     * are allowed. Source pin: the page cannot be included in a unit test.
+     */
+    public function testDirectEmailChangeRequiresPasswordsAllowed(): void
+    {
+        $this->assertStringContainsString(
+            'if ($emailR->email_act == 0 && $allowPasswords) {',
+            $this->readEndpointSource('usersc/user_settings.php')
+        );
+    }
+
+    /**
      * The unconfirmed-email guard (#1873).
      *
      * `cars.email` is the owner's address copied onto each car. When
-     * `email_act == 1`, user_settings.php writes only `email_new` — `users.email`
-     * is unchanged until the owner confirms via users/verify.php. Setting
+     * `email_act == 1`, or passwords are disabled, user_settings.php writes only `email_new` — `users.email`
+     * is unchanged until the owner confirms via users/verify.php.
      * Queuing $ownerFields['email'] in that branch would push an UNCONFIRMED address onto
      * every car the owner has.
      *
@@ -364,11 +377,10 @@ final class UserSettingsWiringTest extends TestCase
     {
         $content = $this->readEndpointSource('usersc/user_settings.php');
 
-        // Anchor on the `if` statement itself, not a bare 'email_act == 1'
-        // substring — the comment above the email_act == 0 branch mentions
-        // 'email_act == 1' by name, and matching that would extract the wrong
-        // branch entirely (and pass for the wrong reason).
-        $marker = 'if ($emailR->email_act == 1) {';
+        // Anchor on the full `if` statement, not on a bare 'email_act == 1'
+        // substring. The same text also appears elsewhere in the file, for
+        // example at the log guard inside the branch.
+        $marker = 'if ($emailR->email_act == 1 || !$allowPasswords) {';
         $branchStart = strpos($content, $marker);
         $this->assertNotFalse($branchStart, 'user_settings.php must still branch on email_act == 1');
 

@@ -8,8 +8,7 @@
  * - Manual show/hide instead of bootstrap.Toast API
  * - BS4 class names (close, ml-2, mr-2 instead of btn-close, ms-2, me-2)
  * - sanitizeAndFormat() escapes the decoded text before innerHTML (#2439).
- *   Upstream has the same double decode. If this override is deleted, the
- *   upstream file needs the same escape first.
+ *   Upstream does the same from UserSpice 6.2.1.
  *
  * Issue #536: Toast notifications overlap page heading
  *
@@ -19,8 +18,8 @@
  *       - JS: bootstrap.Toast API, btn-close class, data-bs-dismiss,
  *             ms-2/me-2 utility classes
  *       All of these work natively with Bootstrap 5. After migration:
- *       1. Confirm upstream sanitizeAndFormat() escapes the text after
- *          textContent (#2439). If not, report it upstream and keep this file
+ *       1. Confirm upstream sanitizeAndFormat() still escapes the text after
+ *          textContent (US_TOAST_ESCAPE_V1)
  *       2. Delete this file (upstream will be used automatically)
  *       3. Run tests/playwright/security/toast-xss.spec.js
  *       4. Verify toast colors render (var(--bs-*) CSS variables resolve)
@@ -228,6 +227,8 @@ $usGetMsg = !empty($_GET['msg']) ? (string)$_GET['msg'] : null;
     });
 
     var doc = new DOMParser().parseFromString(temp, 'text/html');
+    // US_TOAST_ESCAPE_V1: textContent has decoded entities, so escape the text
+    // back before anything reaches innerHTML.
     // Tokens hold only letters, digits, "_" and "-", so escaping leaves them intact.
     var safeText = escapeHtml(doc.body.textContent || "");
 
@@ -244,6 +245,10 @@ $usGetMsg = !empty($_GET['msg']) ? (string)$_GET['msg'] : null;
     var safeText = sanitizeAndFormat(String(message == null ? '' : message));
     bodyElement.innerHTML = safeText;
   }
+
+  // Shared with users/js/messages.js (usMessage) so every message sink uses
+  // the same allowlist sanitizer.
+  window.usSanitizeMessage = function(msg){ return sanitizeAndFormat(String(msg == null ? '' : msg)); };
 
   // Shorthand helpers
   window.usSuccess = function(msg){ userSpiceMessage(msg,'success'); };

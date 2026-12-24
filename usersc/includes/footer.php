@@ -61,7 +61,9 @@ $er_footer_version_tag = ApplicationVersion::tagOnly();
      throwing TypeError. Fix: in capture phase (before offClick fires), remove the .open class
      so that e.target.closest(".dropdown.open") inside offClick returns null, bypassing the
      broken firstChild.click() path entirely.
-     Tracked in: https://github.com/unibrain1/elanregistry/issues/729 -->
+     Tracked in: https://github.com/unibrain1/elanregistry/issues/729
+     Keep this after UserSpice 6.2.1 too. That menu.js is fixed, but the server
+     lets browsers and Cloudflare hold the old file for up to one year. -->
 <script nonce="<?=htmlspecialchars($userspice_nonce ?? '')?>">
 (function () {
     document.addEventListener('click', function (evt) {
