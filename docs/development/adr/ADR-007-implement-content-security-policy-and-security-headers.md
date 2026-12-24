@@ -242,17 +242,12 @@ viewers).
 #### 4. X-XSS-Protection
 
 ```text
-X-XSS-Protection: 1; mode=block
+X-XSS-Protection: 0
 ```
 
-Enables and enforces the browser's built-in XSS filter for older browsers (Internet
-Explorer, older Chrome/Safari). Modern browsers have deprecated this header in
-favor of CSP, but it provides a defense layer for legacy clients. `mode=block`
-prevents partial page rendering on XSS detection.
-
-Note: This header has no effect in current versions of Firefox, Chrome 78+, or
-Safari. It is retained for defense-in-depth coverage of any legacy browsers in
-the registry's user base.
+Turns off the legacy XSS filter in old browsers (Internet Explorer, older
+Chrome and Safari). The filter itself can create vulnerabilities, so current
+guidance is to disable it and rely on CSP. The root `.htaccess` sets this value.
 
 #### 5. X-Content-Type-Options
 

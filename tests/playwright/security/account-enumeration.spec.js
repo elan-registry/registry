@@ -129,20 +129,20 @@ test.describe('Registration account enumeration (#1406)', () => {
     expect(existingEmailMessage).toBe(newEmailMessage);
   });
 
-  test('registering with an already-used email does not disclose existence via response text', async ({ page }) => {
+  test('registering with an already-used email does not disclose existence via response text', async ({ page, browser }) => {
     const existingEmail = uniqueEmail('existing2');
-    let csrf = await getCsrfFromJoinForm(page);
-    await attemptRegistration(page, csrf, { email: existingEmail });
+    const csrf = await getCsrfFromJoinForm(page);
+    const signupResponse = await attemptRegistration(page, csrf, { email: existingEmail });
+    expect(
+      signupResponse.headers()['location'],
+      'Initial signup must succeed, or the email below does not exist yet'
+    ).toContain('users/complete.php');
 
-    csrf = await getCsrfFromJoinForm(page);
-    const failureResponse = await attemptRegistration(page, csrf, {
-      email: existingEmail,
-      confirm: 'DoesNotMatchThePassword1!',
-    });
+    const failure = await failRegistrationInOwnSession(browser, existingEmail);
+    const body = failure.body.toLowerCase();
 
-    const redirectTarget = new URL(failureResponse.headers()['location'], page.url()).toString();
-    const renderedPage = await page.request.get(redirectTarget);
-    const body = (await renderedPage.text()).toLowerCase();
+    // An error page also has none of the terms below, so require the real message.
+    expect(body, 'The failure must render the generic message').toContain('check your inbox');
 
     const disclosureTerms = ['already exists', 'already registered', 'already in use', 'already taken'];
     for (const term of disclosureTerms) {
