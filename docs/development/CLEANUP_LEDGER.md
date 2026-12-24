@@ -270,6 +270,10 @@ after an item is written.
 
 - [ ] The regex needs the exact `email(...['tags'=>...]+$replyOpts)` text, and the constant test is a tautology. Assert `sendinblueTagFromFile(<endpoint path>) === OWNER_CONTACT_EMAIL_TAG`, and add a mock-Brevo send in `SendOwnerEmailSendPolicyTest` that checks the plugin row `tags` (found in /finish-milestone v2.30.9)
 
+### `tests/unit/regression/Issue2490RegressionTest.php` (test quality)
+
+- [ ] `testVersionFilesNameTheSamePhpMinor` also checks that the Dockerfile and `config.platform.php` name the same patch. Rename it, for example to `testVersionFilesAgree` (found in #2786)
+
 ### `tests/unit/security/AdminAjaxGuardTest.php`
 
 - [ ] Move `significantTokens()` / `tokensCallFunction()` into one `tests/Support/` helper, shared with the sibling pins from #2161 (from #2169)
