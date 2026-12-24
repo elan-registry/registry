@@ -716,7 +716,7 @@ async function authenticatePasskeyLogin() {
             csrf: '<?= Token::generate(); ?>'
         };
         
-        const response = await fetch('auth/parsers/passkey_parser.php', {
+        const response = await fetch(<?= safeJsonEncodeForJs($us_url_root . 'users/auth/parsers/passkey_parser.php') ?>, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -764,7 +764,7 @@ async function authenticatePasskeyLogin() {
             clientDataJSON: new TextDecoder().decode(credential.response.clientDataJSON)
         };
 
-        const verifyResponse = await fetch('auth/parsers/passkey_parser.php', {
+        const verifyResponse = await fetch(<?= safeJsonEncodeForJs($us_url_root . 'users/auth/parsers/passkey_parser.php') ?>, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'

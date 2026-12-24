@@ -7,8 +7,9 @@
  * - Hardcoded color values instead of var(--bs-*) references
  * - Manual show/hide instead of bootstrap.Toast API
  * - BS4 class names (close, ml-2, mr-2 instead of btn-close, ms-2, me-2)
- * - sanitizeAndFormat() escapes the decoded text before innerHTML (#2439).
- *   Upstream does the same from UserSpice 6.2.1.
+ *
+ * Same as upstream from UserSpice 6.2.1: sanitizeAndFormat() escapes the
+ * decoded text before innerHTML (#2439).
  *
  * Issue #536: Toast notifications overlap page heading
  *

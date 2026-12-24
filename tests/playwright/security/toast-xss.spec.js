@@ -92,7 +92,7 @@ test.describe('usMessage() uses the toast allowlist sanitizer', () => {
     test('keeps <strong> and creates no element from other markup', async ({ page }) => {
         await page.goto(PUBLIC_PAGE, { waitUntil: 'load' });
         await page.evaluate(() => {
-            // No page template has this container, so add the one usMessage() writes to.
+            // The public page has no such container, so add the one usMessage() writes to.
             document.body.insertAdjacentHTML(
                 'beforeend',
                 '<div id="msgUserSpiceMessages"><span id="msgUserSpiceMessage"></span></div>'

@@ -12,14 +12,15 @@ use Phinx\Migration\IrreversibleMigrationException;
  * new environment. Provisioning is a two-step process:
  *
  *   1. `mysql < database/vendor/userspice-6.2.1-base.sql` — the vendored,
- *      unmodified stock UserSpice 6.2.1 structure (58 tables). This
- *      migration was written against 6.1.4. Applied directly, not through Phinx,
- *      because it is third-party schema this project did not author.
+ *      unmodified stock UserSpice 6.2.1 structure (58 tables). Applied
+ *      directly, not through Phinx, because it is third-party schema this
+ *      project did not author.
  *   2. `composer migrate` — this migration, then the deltas that follow it.
  *
- * Scope — 13 new tables, 3 audit triggers, and updates on 55 of the 58 stock
- * tables (50 charset/collation conversions, 16 with structural drift beyond
- * collation). The counts are measured against stock 6.1.4.
+ * Scope — 9 new tables, 3 audit triggers, and structural updates to 8 stock
+ * tables. A charset/collation pass for 37 stock tables also exists
+ * (convertSharedTableCollations()), but up() does not call it now. This
+ * migration was written against stock 6.1.4.
  *
  * DDL note: MySQL issues an implicit commit on every DDL statement, so none of
  * this can be wrapped in a transaction. A failure part-way through leaves the
@@ -34,7 +35,7 @@ final class AddElanregistryBaseline extends AbstractMigration
      *
      * `CONVERT TO CHARACTER SET` rewrites the table default and every text
      * column in one statement, which is why several hundred per-column
-     * differences collapse into 50 lines here.
+     * differences collapse into 37 table names here.
      *
      * Same REVIEW bucket: `cars.chassis` is `utf8mb4_unicode_ci` while
      * `car_transfer_requests` (and `plg_sendinblue`) end up `utf8mb4_0900_ai_ci`
@@ -132,7 +133,7 @@ final class AddElanregistryBaseline extends AbstractMigration
     }
 
     /**
-     * The 13 tables ElanRegistry adds on top of stock UserSpice.
+     * The 9 tables ElanRegistry adds on top of stock UserSpice.
      *
      * DDL is verbatim `SHOW CREATE TABLE` output from dev with the
      * AUTO_INCREMENT counters removed, so a fresh environment starts every
@@ -581,11 +582,11 @@ final class AddElanregistryBaseline extends AbstractMigration
     }
 
     /**
-     * Structural drift on stock tables: added columns, widened types, changed
-     * nullability, and two engine changes.
+     * Structural drift on stock tables: added columns, widened types and changed
+     * nullability.
      *
-     * Runs after the collation pass so the explicit per-column
-     * CHARACTER SET/COLLATE clauses below land on already-converted tables.
+     * The collation pass does not run now (see up()), so the explicit per-column
+     * CHARACTER SET/COLLATE clauses below apply to tables with stock collation.
      */
     private function alignSharedTableStructure(): void
     {
@@ -683,9 +684,9 @@ final class AddElanregistryBaseline extends AbstractMigration
      * doesn't carry at all — the commented-out entries below) are left
      * exactly where stock puts them.
      *
-     * No column carries an explicit CHARACTER SET/COLLATE: the collation pass
-     * has already converted the table to utf8mb4_unicode_ci, which every
-     * unqualified text column inherits.
+     * No column carries an explicit CHARACTER SET/COLLATE, because
+     * alignUsersTable() expects the collation pass to convert the table to utf8mb4_unicode_ci
+     * first. Neither that method nor that pass runs now.
      *
      * @var array<string, string>
      */

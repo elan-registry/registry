@@ -216,7 +216,7 @@ document.addEventListener('DOMContentLoaded', function() {
                       <span class="input-group-text"><i class="fas fa-key"></i></span>
                       <input type="password" class="form-control" id="password" name="password" 
                              placeholder="Enter secure password" required autocomplete="new-password" <?= ($pw_settings->meter_active == 1) ? 'aria-describedby="passwordhelp"' : '' ?>>
-                      <button type="button" class="btn btn-outline-secondary password-toggle" data-target="password" aria-label="<?= htmlspecialchars(lang('PW_SHOW'), ENT_QUOTES, 'UTF-8') ?>" aria-controls="password" aria-pressed="false">
+                      <button type="button" class="btn btn-outline-secondary password-toggle" data-target="password" aria-label="<?= htmlspecialchars(lang('PW_SHOW') . ': ' . lang('GEN_PASS'), ENT_QUOTES, 'UTF-8') ?>" aria-controls="password" aria-pressed="false">
                         <i class="fas fa-eye" aria-hidden="true"></i>
                       </button>
                       <span class="input-group-text field-status-icon d-none" id="password-status-icon" aria-hidden="true">
@@ -232,7 +232,7 @@ document.addEventListener('DOMContentLoaded', function() {
                       <span class="input-group-text"><i class="fas fa-key"></i></span>
                       <input type="password" class="form-control" id="confirm" name="confirm" 
                              placeholder="Confirm password" required autocomplete="new-password">
-                      <button type="button" class="btn btn-outline-secondary password-toggle" data-target="confirm" aria-label="<?= htmlspecialchars(lang('PW_SHOW'), ENT_QUOTES, 'UTF-8') ?>" aria-controls="confirm" aria-pressed="false">
+                      <button type="button" class="btn btn-outline-secondary password-toggle" data-target="confirm" aria-label="<?= htmlspecialchars(lang('PW_SHOW') . ': ' . lang('PW_CONF'), ENT_QUOTES, 'UTF-8') ?>" aria-controls="confirm" aria-pressed="false">
                         <i class="fas fa-eye" aria-hidden="true"></i>
                       </button>
                       <span class="input-group-text field-status-icon d-none" id="confirm-status-icon" aria-hidden="true">
