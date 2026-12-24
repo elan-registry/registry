@@ -80,9 +80,10 @@ test.describe('Anti-clickjacking Security Headers', () => {
     const headers = response?.headers();
     expect(headers).toBeDefined();
 
+    // users/join.php sets DENY in PHP, but its redirect to usersc/join.php goes
+    // out with SAMEORIGIN. So DENY is not an allowed value here (#2722).
     const xFrameOptions = headers?.['x-frame-options'];
-    expect(xFrameOptions).toBeDefined();
-    expect(['SAMEORIGIN', 'DENY']).toContain(xFrameOptions);
+    expect(xFrameOptions).toBe('SAMEORIGIN');
   });
 
   test('custom join page should use SAMEORIGIN policy', async ({ page }) => {

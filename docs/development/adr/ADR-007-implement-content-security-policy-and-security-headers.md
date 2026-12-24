@@ -242,17 +242,12 @@ viewers).
 #### 4. X-XSS-Protection
 
 ```text
-X-XSS-Protection: 1; mode=block
+X-XSS-Protection: 0
 ```
 
-Enables and enforces the browser's built-in XSS filter for older browsers (Internet
-Explorer, older Chrome/Safari). Modern browsers have deprecated this header in
-favor of CSP, but it provides a defense layer for legacy clients. `mode=block`
-prevents partial page rendering on XSS detection.
-
-Note: This header has no effect in current versions of Firefox, Chrome 78+, or
-Safari. It is retained for defense-in-depth coverage of any legacy browsers in
-the registry's user base.
+Turns off the legacy XSS filter in old browsers (Internet Explorer, older
+Chrome and Safari). The filter itself can create vulnerabilities, so current
+guidance is to disable it and rely on CSP. The root `.htaccess` sets this value.
 
 #### 5. X-Content-Type-Options
 
@@ -270,14 +265,9 @@ attacks where a server serves a JavaScript file with an image MIME type.
 Referrer-Policy: no-referrer-when-downgrade
 ```
 
-Sends the full `Referer` header on same-origin and HTTPS-to-HTTPS requests, but
-omits it on HTTPS-to-HTTP (protocol downgrade) requests. This balances:
-
-- Usability: analytics and navigation logic that reads the referer still function
-- Privacy: registry URLs are not leaked to insecure external sites
-
-Note: A discrepancy exists between this value and the `.htaccess` value. See
-the Known Issues section.
+This is the PHP value. Browsers do not receive it from the site. They receive
+the `.htaccess` value, `strict-origin-when-cross-origin`. See
+"Referrer-Policy Discrepancy" under Known Issues.
 
 #### 7. Remove X-Powered-By
 
@@ -290,7 +280,7 @@ fingerprinting the application for known PHP CVE exploitation.
 
 ### Layer 2: Apache-Level Headers (.htaccess Baseline)
 
-The root `.htaccess` sets three headers at the Apache level as a defense-in-depth
+The root `.htaccess` sets these headers, among others, at the Apache level as a defense-in-depth
 baseline. These headers are emitted for any response Apache serves, including
 static assets, responses to requests that never reach PHP, and scenarios where
 PHP fails before `security_headers.php` loads:
@@ -299,22 +289,20 @@ PHP fails before `security_headers.php` loads:
 Header always set X-Frame-Options "SAMEORIGIN"
 Header always set X-Content-Type-Options "nosniff"
 Header always set Referrer-Policy "strict-origin-when-cross-origin"
+Header always set Permissions-Policy "geolocation=(self), camera=(), microphone=(), payment=()"
 ```
 
-Apache headers are emitted in addition to PHP `header()` calls. When both are
-present, the browser receives both values. RFC 7230 permits multiple values for
-the same header name (browsers use the last value or concatenate, behavior varies
-by header and browser). In practice:
+PHP also sets these headers, but the browser gets one value for each header,
+the `.htaccess` value:
 
-- `X-Frame-Options`with duplicate`SAMEORIGIN` values is harmless; browsers
+- **Test and production** run LiteSpeed with `lsphp`. LiteSpeed sends only the
+  `.htaccess` value (checked with `curl` on 2026-12-24).
+- **Local Docker** runs Apache with mod_php, which sends both copies. The local
+  image drops the PHP copy, so local matches production
+  (`docker/Dockerfile`, #2722).
+  `tests/integration/SecurityHeaderCountTest.php` checks this.
 
-  honor `SAMEORIGIN`
-
-- `X-Content-Type-Options`with duplicate`nosniff` is harmless
-- `Referrer-Policy`with conflicting values (PHP:`no-referrer-when-downgrade`;
-
-  Apache: `strict-origin-when-cross-origin`) may result in browser-specific
-  behavior
+The same applies to `Permissions-Policy`, which both files also set.
 
 ### Layer 3: Error Page Fallback Headers
 
@@ -347,16 +335,15 @@ if (!isset($request_uri)) {
 
 ### Layer 4: Scripts Directory Hardening
 
-The `scripts/.htaccess` sets stricter headers for the administrative scripts
+`scripts/.htaccess` denies all web access to the administrative scripts
 directory:
 
 ```apache
-Header always set X-Frame-Options DENY
+Require all denied
 ```
 
-`DENY`(instead of`SAMEORIGIN`) is used for the scripts directory because
-administrative scripts should never be framed by any page, including same-origin
-pages.
+A script that the web server does not serve cannot be framed, so the directory
+sets no header of its own.
 
 ### CSP Violation Monitoring
 
@@ -375,7 +362,7 @@ monitoring is handled entirely via Playwright end-to-end tests
 PHPUnit unit tests (`tests/unit/security/SecurityHeadersTest.php`) and integration
 tests (`tests/integration/ErrorPageHeadersTest.php`) verify static correctness of
 the header configuration in code, and Playwright E2E tests
-(`tests/playwright/security/clickjacking.spec.ts`) verify runtime header values
+(`tests/playwright/security/clickjacking.spec.js`) verify runtime header values
 via HTTP response inspection.
 
 ## Revision History
@@ -388,6 +375,7 @@ via HTTP response inspection.
 | 2026-07-13 | Add `form-action 'self'` directive; remove `'unsafe-eval'` from `script-src` (grep-verified: no `eval()` or `new Function()` in first-party JS under `app/assets/js/`, `app/admin/assets/`, `usersc/js/`, or inline `<script>` blocks in customizer templates) | #1326 |
 | 2026-07-15 | Remove `'unsafe-inline'` from `script-src`; add per-request nonce (`'nonce-{$userspice_nonce}'`) generated in `security_headers.php`; add SHA-256 hashes for 5 static upstream scripts as belt-and-suspenders; wire nonce attributes to all data-island `<script>` blocks introduced in #1328 | #1328 |
 | 2026-09-06 | Correct stale "Cloudflare proxy is not in use" claim in WAF Alternatives section — the application is in fact proxied through Cloudflare (confirmed via DNS/header inspection) | #1543 |
+| 2026-12-24 | Correct the duplicate-header description: the browser gets only the `.htaccess` value on every host; local Docker now drops the PHP copy | #2722 |
 
 > **2026-04-27 (#405):** Removed the following domains from the CSP allowlist:
 >
@@ -441,10 +429,11 @@ These are different policies:
   origin (no path) on HTTPS-to-HTTPS cross-origin requests, omits on HTTP-to-HTTPS
 
 `strict-origin-when-cross-origin` is the more privacy-preserving policy (MDN
-recommends it as the default) and prevents registry car/owner URL paths from
-leaking to CDN analytics and tracking endpoints. The PHP value should be updated
-to match the Apache value, or the Apache value should be removed to eliminate
-the duplicate header entirely.
+recommends it as the default). It prevents registry car and owner URL paths
+from leaking to CDN analytics and tracking endpoints.
+
+Browsers receive only this `.htaccess` value (see Layer 2). The PHP value has
+an effect only where `.htaccess` headers do not apply.
 
 ### CSP Migration Plan — Completed (v2.27.0)
 
@@ -559,11 +548,11 @@ hybrid nonce + hash approach:
   to be loaded in Apache. On shared hosting, this is typically available but not
   guaranteed. Missing `mod_headers` silently removes the baseline Apache headers.
 
-- **Duplicate headers for `X-Frame-Options`and`X-Content-Type-Options`.** PHP
+- **Two places set the same headers.** PHP and `.htaccess` both set
 
-  and Apache both set these headers. While currently harmless, any future change
-  to the PHP values requires coordinated changes to `.htaccess` or the duplicate
-  Apache value will persist.
+  `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` and
+  `Permissions-Policy`. The `.htaccess` value wins. A change to only the PHP
+  value has no effect on responses from the site.
 
 ### Risks
 
@@ -757,7 +746,7 @@ future change to one source doesn't silently diverge from the other.
 
 - **Unit Tests:** [tests/unit/security/SecurityHeadersTest.php](../../tests/unit/security/SecurityHeadersTest.php)
 - **Integration Tests:** [tests/integration/ErrorPageHeadersTest.php](../../tests/integration/ErrorPageHeadersTest.php)
-- **Playwright Clickjacking Tests:** [tests/playwright/security/clickjacking.spec.ts](../../tests/playwright/security/clickjacking.spec.ts)
+- **Playwright Clickjacking Tests:** [tests/playwright/security/clickjacking.spec.js](../../tests/playwright/security/clickjacking.spec.js)
 - **Playwright CSP Validation Tests:** [tests/playwright/csp-validation.spec.js](../../tests/playwright/csp-validation.spec.js)
 
 **Related Documentation:**

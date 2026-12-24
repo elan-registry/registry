@@ -96,6 +96,17 @@ RUN { \
     } > /etc/apache2/conf-available/registry2-allow-override.conf \
  && a2enconf registry2-allow-override
 
+# mod_php puts header() output in Apache's "onsuccess" table. .htaccess uses
+# "always", so both copies are sent. Production runs LiteSpeed with lsphp and
+# sends only the .htaccess value, so drop the PHP copy here.
+RUN { \
+      echo 'Header onsuccess unset X-Frame-Options'; \
+      echo 'Header onsuccess unset X-Content-Type-Options'; \
+      echo 'Header onsuccess unset Referrer-Policy'; \
+      echo 'Header onsuccess unset Permissions-Policy'; \
+    } > /etc/apache2/conf-available/registry2-single-headers.conf \
+ && a2enconf registry2-single-headers
+
 # Dev php.ini. The php:apache image intentionally installs no php.ini, but it
 # does read every *.ini in conf.d — this is the supported drop-in point.
 COPY php.ini-overrides.ini /usr/local/etc/php/conf.d/zz-elanregistry-dev.ini
