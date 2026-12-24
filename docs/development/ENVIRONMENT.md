@@ -546,8 +546,9 @@ call `IntegrationTestCase::saveBrevoTestKey()` to make a real send
 ### PHP Version
 
 - **Local development, CI, test, and production**: These environments use
-  PHP 8.5.x. Production uses PHP 8.5.11. The host sets the patch level, so the
-  Docker image uses the floating `php:8.5-apache` tag. Issue #1968
+  PHP 8.5.x. Production uses PHP 8.5.14. The host sets the patch level. The
+  Docker image and `config.platform.php` in `composer.json` pin that patch.
+  CI tracks the newest 8.5 patch. Issue #1968
   tracked an earlier hold on PHP 8.2 for test and production. That hold ended
   when production moved to PHP 8.4.25. This statement does not say whether
   anyone should close #1968.
@@ -557,9 +558,27 @@ call `IntegrationTestCase::saveBrevoTestKey()` to make a real send
   (#2490). Code uses `Pdo\Mysql` constants and
   `http_get_last_response_headers()` (both PHP 8.4), which replace forms that
   PHP 8.5 deprecates. `Issue2490RegressionTest` fails if
-  the Dockerfile, CI, Composer and PHPStan versions do not agree.
+  the Dockerfile, CI, Composer and PHPStan name different minor versions. It
+  also fails if the Dockerfile, `config.platform.php` and `composer.lock` name
+  different patch versions.
+- **After a host PHP update**: Do these steps with the Docker stack running.
+  1. Check the host version with `ssh a2hosting php -v`. This is the CLI
+     version. Make sure that the PHP Selector shows the same version for web
+     requests.
+  2. Change both pins to that version. The pins are the `FROM` line in
+     `docker/Dockerfile` and `config.platform.php` in `composer.json`.
+  3. Change the production version in this section.
+  4. Run `docker compose exec -u www-data app composer update --lock`.
+  5. Rebuild with `docker compose build --pull app`.
+  6. Restart with `docker compose up -d app`. If the local `cron` service runs,
+     also run `docker compose --profile cron up -d`.
+  7. Run `docker compose exec -u www-data app composer test:full`.
+
+  Dependabot can open a PR for a new PHP patch before the host has it. That PR
+  changes only the Dockerfile, so its tests fail. After the host has the patch,
+  add the changes from steps 2 to 4 to the PR.
 - **CLI PHP (Homebrew)**: The shell finds `php` and `composer` through PATH.
-  These commands use Homebrew's linked PHP. Keep it on the same version as
+  These commands use Homebrew's linked PHP. Keep it on the same minor version as
   the Docker app container with `brew install php@8.5`, then
   `brew link php@8.5 --force --overwrite` and `hash -r`. The shell runs unit
   tests (`composer test:quick`, `test:unit`) and static analysis

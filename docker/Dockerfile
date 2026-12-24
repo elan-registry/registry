@@ -6,9 +6,9 @@
 # a baked-in copy would only be shadowed by the mount while making the image
 # huge and the build dependent on a clean tree.
 #
-# PHP 8.5 matches test and production (8.5.x) and the composer.json floor
-# (>=8.5). The host sets the patch level, so the tag floats on the minor.
-FROM php:8.5-apache
+# The pin matches production, because the host sets the patch level.
+# After a host update, change this tag and composer.json together.
+FROM php:8.5.14-apache
 
 ARG DEBIAN_FRONTEND=noninteractive
 
