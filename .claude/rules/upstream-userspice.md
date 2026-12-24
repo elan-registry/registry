@@ -5,6 +5,7 @@ paths:
   - "usersc/plugins/**"
   - "usersc/includes/**"
   - "usersc/user_settings.php"
+  - "usersc/views/**"
 ---
 
 # Upstream UserSpice files
@@ -32,6 +33,11 @@ files, except for the project-owned files listed below.
   `users/` page does not reach the site. On each UserSpice upgrade, diff
   each of these upstream pages between the old and the new version. Then
   port each change into the `usersc/` copy by hand.
+  These files in `usersc/views/` also override the file with the same name in
+  `users/views/`, so diff them in the same way: `_join.php`,
+  `_forgot_password.php`, `_forgot_password_sent.php`,
+  `_email_template_forgot_password.php`, `_email_template_verify.php`, and
+  `_email_template_verify_new.php`.
 - Diff these other `usersc/` copies of upstream files on each upgrade too:
   `usersc/includes/system_messages_header.php`,
   `usersc/includes/system_messages_footer.php`,
@@ -39,6 +45,19 @@ files, except for the project-owned files listed below.
   `usersc/templates/customizer/navigation.php`, and
   `usersc/oauth_server/login_forms/default_login.php`. For the last two,
   take the upstream version.
+- Update the core on a host before you deploy code that you ported to the new
+  core. The ported code can depend on the new core.
+- The admin updater overwrites files that Git tracks. On 6.2.1, it
+  overwrote `users/cron/cron.php` and `users/cron/sample.php`. After each
+  update, run `git status` and `git diff`, and restore these files. On a
+  host, the deploy checkout restores them. Verify them against the deployed
+  tag.
+- Do not add `users/cron/refresh_cloudflare_ips.php` as a job in Cron
+  Manager. `cron.php` does not define `US_CRON_RUNNER`, so the gate in that
+  file can stop all later cron jobs.
+- Do not use the SpiceShaker "Reload" button on the Customizer template. The
+  store copy (3.1.1) was older than the installed copy (3.1.2). A reload
+  removes the `child_theme` path guard in `customize.php`.
 - `users/init.php` also has one project line outside the config array:
   `ini_set('session.use_strict_mode', '1')`. Upstream sets it in
   `init.example.php`, not in an existing `init.php`. Keep it after each

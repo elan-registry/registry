@@ -128,7 +128,7 @@ To test `up()` and `down()`, write a sandbox test in
 `tests/integration/database/`. Extend `MigrationSandboxTestCase`. Before the
 first test of the class, the base class creates a throwaway schema
 (`elanregi_migtest_<unixtime>_<rand>`), loads
-`database/vendor/userspice-6.1.7-base.sql`, and runs the Phinx migrations in
+`database/vendor/userspice-6.2.1-base.sql`, and runs the Phinx migrations in
 the test process up to `targetVersion()`. After the last test, it drops the schema.
 
 Rules:

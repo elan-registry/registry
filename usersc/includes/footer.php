@@ -56,12 +56,15 @@ $er_footer_version_tag = ApplicationVersion::tagOnly();
 <!-- ElanRegistry API Client - Pattern A standardized AJAX -->
 <script nonce="<?=htmlspecialchars($userspice_nonce ?? '')?>" src="<?=$us_url_root?>app/assets/js/api-client.min.js?v=<?= ASSET_VERSION ?>"></script>
 
-<!-- Patch: users/js/menu.js offClick handler (line 100) calls open.firstChild.click() where
-     firstChild is a whitespace text node in indented HTML. Text nodes have no .click() method,
-     throwing TypeError. Fix: in capture phase (before offClick fires), remove the .open class
-     so that e.target.closest(".dropdown.open") inside offClick returns null, bypassing the
-     broken firstChild.click() path entirely.
-     Tracked in: https://github.com/unibrain1/elanregistry/issues/729 -->
+<!-- Patch for menu.js before UserSpice 6.2.1. Its offClick handler called
+     open.firstChild.click(), but firstChild was a whitespace text node with no
+     .click() method, so it threw TypeError. In the capture phase (before
+     offClick runs) this removes the .open class, so offClick finds no open
+     dropdown and does not reach that call.
+     Tracked in: https://github.com/unibrain1/elanregistry/issues/729
+     6.2.1 fixes menu.js, but the server lets browsers and Cloudflare hold the
+     old file for up to one year. Remove this patch one year after the last
+     host moves to 6.2.1. -->
 <script nonce="<?=htmlspecialchars($userspice_nonce ?? '')?>">
 (function () {
     document.addEventListener('click', function (evt) {

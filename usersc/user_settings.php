@@ -68,6 +68,7 @@ $verifier = new CarVerificationManager($repo);
 
 $validation = new Validate();
 $userdetails = $user->data();
+$allowPasswords = passwordsAllowed($settings->no_passwords);
 // Get the profile ID for the direct website-clear write further down.
 $profileQ = $db->query("SELECT id FROM profiles WHERE user_id = ?", [$userId]);
 $profileId = (int)$profileQ->results()[0]->id;
@@ -458,10 +459,10 @@ if (!empty($_POST)) {
                     ]);
                     if ($validation->passed()) {
                         if ($confemail == $email) {
-                            if ($emailR->email_act == 0) {
+                            if ($emailR->email_act == 0 && $allowPasswords) {
                                 // users.email changes now, so the new address must
                                 // reach the cars: queue it with the other owner
-                                // fields. The email_act == 1 branch below only
+                                // fields. The verification branch below only
                                 // stages email_new — users.email is unchanged until
                                 // the user confirms via users/verify.php, so it must
                                 // NOT queue the address. Input::raw(), not $email:
@@ -470,7 +471,7 @@ if (!empty($_POST)) {
                                 $ownerSuccesses[] = 'Email updated.';
                                 $ownerLogLines[] = "Changed email for user {$userId}.";
                             }
-                            if ($emailR->email_act == 1) {
+                            if ($emailR->email_act == 1 || !$allowPasswords) {
                                 $vericode = randomstring(15);
                                 $vericode_expiry = date("Y-m-d H:i:s", strtotime("+$settings->join_vericode_expiry hours", strtotime(date("Y-m-d H:i:s"))));
                                 $db->update('users', $userId, ['email_new' => $email, 'vericode' => hashVericode($vericode), 'vericode_expiry' => $vericode_expiry]);
@@ -939,7 +940,7 @@ if ($emailSuppressed) {
                         <div class="mb-3">
                             <label for="password">New Password</label>
                             <div class="input-group" data-container="body">
-                                <span class="input-group-text password_view_control" id="addon1"><span class="glyphicon glyphicon-eye-open"></span></span>
+                                <button type="button" class="btn btn-secondary password_view_control" id="addon1" aria-label="<?= lang('PW_SHOWS') ?>" aria-controls="password confirm"><span class="fa fa-eye" aria-hidden="true"></span></button>
                                 <input class="form-control" type="password" autocomplete="off" name="password" id="password">
                                 <span class="input-group-text pwpopover" id="addon2" data-bs-container="body" data-bs-toggle="popover" data-bs-placement="top" data-bs-content="<?= $settings->min_pw ?> char min, <?= $settings->max_pw ?> max.">?</span>
                             </div>
@@ -948,8 +949,9 @@ if ($emailSuppressed) {
                         <div class="mb-3">
                             <label for="confirm">Confirm Password</label>
                             <div class="input-group" data-container="body">
-                                <span class="input-group-text password_view_control" id="addon3"><span class="glyphicon glyphicon-eye-open"></span></span>
-                                <input type="password" autocomplete="off" id="confirm" name="confirm" class="form-control">
+                                <button type="button" class="btn btn-secondary password_view_control" id="addon3" aria-label="<?= lang('PW_SHOWS') ?>" aria-controls="password confirm"><span class="fa fa-eye" aria-hidden="true"></span></button>
+                                <input type="password" autocomplete="off" id="confirm" name="confirm" class="form-control" aria-describedby="confirm-help">
+                                        <span id="confirm-help" class="visually-hidden"><?= lang('SET_PW_MATCH') ?></span>
                                 <span class="input-group-text pwpopover" id="addon4" data-bs-container="body" data-bs-toggle="popover" data-bs-placement="top" data-bs-content="Must match the New Password">?</span>
                             </div>
                         </div>
@@ -968,7 +970,7 @@ if ($emailSuppressed) {
                                                 ?>, required for changing password, email, or resetting PIN<?php
                                                                                                         } ?></label>
                             <div class="input-group" data-container="body">
-                                <span class="input-group-text password_view_control" id="addon6"><span class="glyphicon glyphicon-eye-open"></span></span>
+                                <button type="button" class="btn btn-secondary old_password_view_control" id="addon6" aria-label="Show old password" aria-controls="old" aria-pressed="false"><span class="fa fa-eye" aria-hidden="true"></span></button>
                                 <input class='form-control' type='password' id="old" name='old' <?php if (is_null($userdetails->password)) {
                                                                                                 ?>disabled<?php
                                                                                                         } ?> />
@@ -1048,16 +1050,6 @@ require_once $abs_us_root . $us_url_root . 'users/includes/html_footer.php'; //c
                 }
             }
         }
-
-        $('.password_view_control').hover(function() {
-            $('#old').attr('type', 'text');
-            $('#password').attr('type', 'text');
-            $('#confirm').attr('type', 'text');
-        }, function() {
-            $('#old').attr('type', 'password');
-            $('#password').attr('type', 'password');
-            $('#confirm').attr('type', 'password');
-        });
     });
     document.querySelectorAll('[data-bs-toggle="popover"]').forEach(function(el) {
         new bootstrap.Popover(el);
@@ -1077,4 +1069,35 @@ require_once $abs_us_root . $us_url_root . 'users/includes/html_footer.php'; //c
             });
         });
     });
+
+    // users/js/password-view.js covers #password and #confirm only, so #old
+    // has its own control with the same hover-peek and click-toggle behavior.
+    (function() {
+        const control = document.querySelector('.old_password_view_control');
+        const field = document.getElementById('old');
+        if (!control || !field) {
+            return;
+        }
+        const icon = control.querySelector('.fa');
+        let shown = false;
+
+        function render(peek) {
+            field.type = shown || peek ? 'text' : 'password';
+            control.setAttribute('aria-pressed', shown ? 'true' : 'false');
+            icon.classList.toggle('fa-eye', !shown);
+            icon.classList.toggle('fa-eye-slash', shown);
+        }
+
+        control.addEventListener('mouseenter', function() { render(true); });
+        control.addEventListener('mouseleave', function() { render(false); });
+        control.addEventListener('click', function() {
+            shown = !shown;
+            render(false);
+        });
+        field.form.addEventListener('submit', function() {
+            shown = false;
+            render(false);
+        });
+    })();
 </script>
+<script nonce="<?= htmlspecialchars($userspice_nonce ?? '', ENT_QUOTES, 'UTF-8') ?>" src="<?= $us_url_root ?>users/js/password-view.js?v=<?= filemtime($abs_us_root . $us_url_root . 'users/js/password-view.js') ?>"></script>

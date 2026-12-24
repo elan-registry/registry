@@ -8,8 +8,8 @@ use Phinx\Migration\AbstractMigration;
  * Establish the three baseline `permissions` rows every ElanRegistry install
  * depends on: `1 = User`, `2 = Administrator`, `3 = Editor`.
  *
- * The vendored structure dump (`database/vendor/userspice-6.1.7-base.sql`,
- * the 6.1.4 structure, unchanged through 6.1.7) is DDL only — it creates the
+ * The vendored structure dump (`database/vendor/userspice-6.2.1-base.sql`)
+ * is DDL only — it creates the
  * `permissions` table but inserts no rows, so a freshly provisioned schema
  * starts with none of them. On dev/prod, rows 1 and 2 were created by
  * UserSpice's install wizard and row 3 ("Editor", an ElanRegistry-specific

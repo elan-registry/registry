@@ -444,14 +444,6 @@ includeHook($hooks, 'bottom');
                 }
             });
         }
-
-        $('.password_view_control').hover(function () {
-            $('#password').attr('type', 'text');
-            $('#confirm').attr('type', 'text');
-        }, function () {
-            $('#password').attr('type', 'password');
-            $('#confirm').attr('type', 'password');
-        });
     });
 </script>
 

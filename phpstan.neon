@@ -125,6 +125,11 @@ parameters:
             # _TEMPLATE_Fix-Script.php exclusion above. Only the real job
             # files and cron.php are project-owned here.
             - users/cron/sample.php
+            # Upstream UserSpice 6.2 and hooker 2.1.2 files that sit inside
+            # project-owned paths. Git ignores them, so CI does not have them:
+            # the (?) marks each path as optional.
+            - users/cron/refresh_cloudflare_ips.php (?)
+            - usersc/plugins/hooker/hooks/hooker_sample_*.php (?)
             # Excluded because its placeholder code generates errors that can never be fixed;
             # keeping it out of scope prevents those errors from entering the baseline.
             - app/admin/scripts/fix/_TEMPLATE_Fix-Script.php

@@ -148,7 +148,7 @@ Grep the helpers folder for a function declaration. Also grep the project file
 
 `users/helpers/helpers.php` loads `custom_functions.php` before the core helper
 files. Most core helpers have an `if (!function_exists(...))` guard, but not all
-of them. In UserSpice 6.1.7, about 70 of 240 top-level helpers have no guard. Examples:
+of them. In UserSpice 6.2.1, about 64 of 250 top-level helpers have no guard. Examples:
 all of `backup_util.php` and `rate_limit_helpers.php`, and `randomString` and
 `safeCurl` in `us_helpers.php`. A project function can replace a core helper
 only if the core helper has a guard. If it has no guard, a function with the

@@ -11,6 +11,7 @@ declare(strict_types=1);
  * @var string $email
  * @var string $fname
  * @var string $lname
+ * @var object{meter_active: int|string} $pw_settings
  */
 
 /*
@@ -214,9 +215,9 @@ document.addEventListener('DOMContentLoaded', function() {
                     <div class="input-group">
                       <span class="input-group-text"><i class="fas fa-key"></i></span>
                       <input type="password" class="form-control" id="password" name="password" 
-                             placeholder="Enter secure password" required autocomplete="new-password" tabindex="1">
-                      <button type="button" class="btn btn-outline-secondary password-toggle" data-target="password" tabindex="-1">
-                        <i class="fas fa-eye"></i>
+                             placeholder="Enter secure password" required autocomplete="new-password" <?= ($pw_settings->meter_active == 1) ? 'aria-describedby="passwordhelp"' : '' ?>>
+                      <button type="button" class="btn btn-outline-secondary password-toggle" data-target="password" aria-label="<?= htmlspecialchars(lang('PW_SHOW') . ': ' . lang('GEN_PASS'), ENT_QUOTES, 'UTF-8') ?>" aria-controls="password" aria-pressed="false">
+                        <i class="fas fa-eye" aria-hidden="true"></i>
                       </button>
                       <span class="input-group-text field-status-icon d-none" id="password-status-icon" aria-hidden="true">
                         <i class="fas"></i>
@@ -230,9 +231,9 @@ document.addEventListener('DOMContentLoaded', function() {
                     <div class="input-group">
                       <span class="input-group-text"><i class="fas fa-key"></i></span>
                       <input type="password" class="form-control" id="confirm" name="confirm" 
-                             placeholder="Confirm password" required autocomplete="new-password" tabindex="2">
-                      <button type="button" class="btn btn-outline-secondary password-toggle" data-target="confirm" tabindex="-1">
-                        <i class="fas fa-eye"></i>
+                             placeholder="Confirm password" required autocomplete="new-password">
+                      <button type="button" class="btn btn-outline-secondary password-toggle" data-target="confirm" aria-label="<?= htmlspecialchars(lang('PW_SHOW') . ': ' . lang('PW_CONF'), ENT_QUOTES, 'UTF-8') ?>" aria-controls="confirm" aria-pressed="false">
+                        <i class="fas fa-eye" aria-hidden="true"></i>
                       </button>
                       <span class="input-group-text field-status-icon d-none" id="confirm-status-icon" aria-hidden="true">
                         <i class="fas"></i>
@@ -361,7 +362,18 @@ document.addEventListener('DOMContentLoaded', function() {
         icon.classList.remove('fa-eye-slash');
         icon.classList.add('fa-eye');
       }
+      this.setAttribute('aria-pressed', targetInput.type === 'text' ? 'true' : 'false');
     });
+
+    // never submit the password as plain text
+    const input = document.getElementById(button.dataset.target);
+    if (input && input.form) {
+      input.form.addEventListener('submit', function() {
+        if (input.type !== 'password') {
+          button.click();
+        }
+      });
+    }
   });
 
   // Form validation feedback
