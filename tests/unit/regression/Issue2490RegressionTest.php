@@ -16,7 +16,8 @@ use PHPUnit\Framework\TestCase;
  *
  * Part 1 scans project-owned PHP code (comments and inline HTML excluded) for
  * the three deprecated forms. Part 2 fails when the version files name different minor
- * versions, so a partial version change fails the unit suite.
+ * versions, so a partial version change fails the unit suite. It also fails
+ * when the Dockerfile and config.platform.php name different patch versions.
  *
  * @issue 2490
  * @link https://github.com/elan-registry/registry/issues/2490
@@ -110,8 +111,8 @@ final class Issue2490RegressionTest extends TestCase
     public function testVersionFilesNameTheSamePhpMinor(): void
     {
         $dockerfile = (string) file_get_contents(self::ROOT . '/docker/Dockerfile');
-        $this->assertSame(1, preg_match('/^FROM php:(\d+\.\d+)-apache$/m', $dockerfile, $m), 'Dockerfile FROM');
-        $versions = ['docker/Dockerfile FROM' => $m[1]];
+        $this->assertSame(1, preg_match('/^FROM php:((\d+\.\d+)\.\d+)-apache$/m', $dockerfile, $m), 'Dockerfile FROM must name an exact patch');
+        $versions = ['docker/Dockerfile FROM' => $m[2]];
 
         foreach (['tests.yml', 'static-analysis.yml'] as $workflow) {
             $yaml = (string) file_get_contents(self::ROOT . '/.github/workflows/' . $workflow);
@@ -126,6 +127,7 @@ final class Issue2490RegressionTest extends TestCase
         $this->assertIsArray($composer);
         $platform = (string) ($composer['config']['platform']['php'] ?? '');
         $this->assertMatchesRegularExpression('/^\d+\.\d+\.\d+$/', $platform, 'config.platform.php');
+        $this->assertSame($platform, $m[1], 'Dockerfile and config.platform.php differ. Check the host with `ssh a2hosting php -v`. Then change both pins.');
         $versions['composer.json config.platform.php'] = implode('.', array_slice(explode('.', $platform), 0, 2));
 
         $lock = json_decode((string) file_get_contents(self::ROOT . '/composer.lock'), true, 512, JSON_THROW_ON_ERROR);
