@@ -148,8 +148,16 @@ if (Input::existsPost() && $settings->registration == 1) {
         includeHook($eventhooks, 'body');
     }
 
+    // get() returns '' for a value that is not valid UTF-8, so the account would
+    // get the hash of an empty password.
+    if (!mb_check_encoding((string) Input::raw('password'), 'UTF-8')) {
+        $validation->addError([lang("JOIN_INVALID_PW"), 'password']);
+    }
+
     if($pw_settings->meter_active == 1 && $pw_settings->enforce_rules == 1){
-        $doubleCheckPassword = userSpicePasswordStrength(Input::get('password'));
+        // raw(), not get(): get() encodes & to 5 characters, so the length check
+        // rejects passwords that the checklist accepts.
+        $doubleCheckPassword = userSpicePasswordStrength(Input::raw('password'));
         if($doubleCheckPassword['isValid'] == false){
             //inject error before processing
             $validation->addError([lang("JOIN_INVALID_PW"), 'password']);
