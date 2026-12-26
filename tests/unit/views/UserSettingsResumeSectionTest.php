@@ -31,12 +31,18 @@ use PHPUnit\Framework\TestCase;
 #[Group('fast')]
 #[Group('unit')]
 #[Group('owner-account')]
+#[Group('restore-2853-pr2')]
 final class UserSettingsResumeSectionTest extends TestCase
 {
     private const START_MARKER = "<?php if (\$emailSuppressed): ?>";
 
     /** A template-syntax open (`<?php if (...): ?>`) or close (`<?php endif; ?>`) tag. */
     private const IF_TAG_PATTERN = '/<\?php\s+(?:(if)\s*\((?:(?!\?>).)*\)\s*:|(endif)\s*;?)\s*\?>/s';
+
+    protected function setUp(): void
+    {
+        $this->markTestSkipped('Restored in #2853 PR 2');
+    }
 
     /**
      * Extract the "if ($emailSuppressed) ... endif" fragment by tag

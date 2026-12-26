@@ -13,8 +13,8 @@ use PHPUnit\Framework\Attributes\Group;
  *
  * A missing row or an unapplied migration is a failure, not a skip.
  *
- * The User Settings tests run the page in a `php -r` subprocess with a signed-in
- * user, because the page can call exit().
+ * The User Settings test posts to the page with invokeEndpoint(), because the
+ * page calls exit().
  */
 #[Group('integration')]
 #[Group('migration')]
@@ -30,7 +30,8 @@ final class PasswordLengthLimitsTest extends IntegrationTestCase
 
     private object $settings;
     private object $checklist;
-    private ?int $changedMaxPw = null;
+    /** @var array<string, int> us_password_strength column => value before the test */
+    private array $originalStrength = [];
 
     protected function setUp(): void
     {
@@ -43,8 +44,12 @@ final class PasswordLengthLimitsTest extends IntegrationTestCase
 
     protected function tearDown(): void
     {
-        if ($this->changedMaxPw !== null) {
-            $this->db->query('UPDATE settings SET max_pw = ? WHERE id = 1', [$this->changedMaxPw]);
+        foreach ($this->originalStrength as $column => $value) {
+            $this->db->query("UPDATE us_password_strength SET {$column} = ?", [$value]);
+            // Report, do not assert: this runs in tearDown(), after the test result.
+            if ($this->db->error()) {
+                fwrite(STDERR, "NOTE: tearDown() could not restore us_password_strength.{$column}: {$this->db->errorString()}\n");
+            }
         }
 
         parent::tearDown();
@@ -74,22 +79,7 @@ final class PasswordLengthLimitsTest extends IntegrationTestCase
     }
 
     /**
-     * User Settings has no checklist. Its popover states the limits, so it must
-     * follow the database and not print fixed numbers.
-     */
-    public function testUserSettingsPopoverPrintsTheLimitsFromTheDatabase(): void
-    {
-        $userId = $this->createSettingsUser();
-        $this->changedMaxPw = (int) $this->settings->max_pw;
-        $this->db->query('UPDATE settings SET max_pw = 63 WHERE id = 1');
-
-        $page = $this->runUserSettings($userId, []);
-
-        $this->assertStringContainsString('data-bs-content="' . self::MIN . ' char min, 63 max."', $page);
-    }
-
-    /**
-     * The third value is a part of the error that User Settings shows for a
+     * The second value is a part of the error that User Settings shows for a
      * rejected password.
      *
      * @return array<string, array{string, ?string}>
@@ -101,7 +91,6 @@ final class PasswordLengthLimitsTest extends IntegrationTestCase
         return [
             'at the maximum' => [$atMaximum, null],
             'over the maximum' => ['a' . $atMaximum, 'max ' . self::MAX . ' char'],
-            'not valid UTF-8' => ["Str0ng-Passw0rd\xFF", 'Your password is invalid'],
         ];
     }
 
@@ -111,7 +100,14 @@ final class PasswordLengthLimitsTest extends IntegrationTestCase
         $userId = $this->createSettingsUser();
         $before = $this->passwordHash($userId);
 
-        $output = $this->runUserSettings($userId, ['password' => $password, 'confirm' => $password, 'old' => self::OLD_PASSWORD]);
+        $user = $this->db->query('SELECT username, fname, lname, email FROM users WHERE id = ?', [$userId])->first(true);
+        $result = $this->invokeEndpoint(
+            'usersc/user_settings.php',
+            ['password' => $password, 'confirm' => $password] + $user,
+            $userId,
+            options: ['reauthAgeMinutes' => 0, 'language' => true]
+        );
+        $this->assertSame(0, $result['exitCode'], $result['raw']);
 
         $after = $this->passwordHash($userId);
         if ($error === null) {
@@ -119,11 +115,40 @@ final class PasswordLengthLimitsTest extends IntegrationTestCase
         } else {
             $this->assertSame($before, $after, 'A rejected password must not change the stored hash');
             // The unchanged hash alone also passes when the page fails to run.
-            $this->assertStringContainsString($error, $output);
+            $this->assertStringContainsString($error, implode(' ', $result['flash']['error']));
         }
     }
 
-    /** A signed-in Member with a profiles row and a known password. */
+    /**
+     * Only with the strength rules on: with them off, the upstream page stores
+     * the hash of an empty password for this input.
+     */
+    public function testUserSettingsRejectsAPasswordThatIsNotValidUtf8(): void
+    {
+        foreach (['meter_active', 'enforce_rules'] as $column) {
+            $this->originalStrength[$column] = (int) $this->checklist->{$column};
+            $this->db->query("UPDATE us_password_strength SET {$column} = 1");
+            $this->assertFalse($this->db->error(), $this->db->errorString());
+        }
+        $userId = $this->createSettingsUser();
+        $before = $this->passwordHash($userId);
+        // Passes the strength rules without the last byte.
+        $password = "Str0ng!Passw0rd-xyz\xFF";
+
+        $result = $this->invokeEndpoint(
+            'usersc/user_settings.php',
+            ['password' => $password, 'confirm' => $password]
+                + $this->db->query('SELECT username, fname, lname, email FROM users WHERE id = ?', [$userId])->first(true),
+            $userId,
+            options: ['reauthAgeMinutes' => 0, 'language' => true]
+        );
+
+        $this->assertSame(0, $result['exitCode'], $result['raw']);
+        $this->assertSame($before, $this->passwordHash($userId), 'A rejected password must not change the stored hash');
+        $this->assertStringContainsString('Your password is invalid', implode(' ', $result['flash']['error']));
+    }
+
+    /** Create a Member with a profiles row and a known password. It does not sign in. */
     private function createSettingsUser(): int
     {
         $userId = $this->createTestUser([
@@ -138,60 +163,5 @@ final class PasswordLengthLimitsTest extends IntegrationTestCase
     private function passwordHash(int $userId): string
     {
         return (string) $this->db->query('SELECT password FROM users WHERE id = ?', [$userId])->first()->password;
-    }
-
-    /**
-     * Runs usersc/user_settings.php as $userId and returns its output. An empty
-     * $post is a GET. Values travel as base64, because escapeshellarg() drops
-     * bytes that are not valid UTF-8.
-     *
-     * @param array<string, string> $post
-     */
-    private function runUserSettings(int $userId, array $post): string
-    {
-        $root = dirname(__DIR__, 3);
-        $page = $root . '/usersc/user_settings.php';
-
-        if ($post !== []) {
-            $user = $this->db->query('SELECT username, fname, lname, email FROM users WHERE id = ?', [$userId])->first(true);
-            $post += $user;
-        }
-
-        $postSnippet = '';
-        foreach ($post as $key => $value) {
-            $postSnippet .= sprintf('$_POST[%s] = base64_decode(%s); ', var_export($key, true), var_export(base64_encode((string) $value), true));
-        }
-
-        // init.php loads no language for this signed-in user, so the script loads one.
-        $script = sprintf(
-            '$_SERVER["SCRIPT_FILENAME"] = %1$s; require %2$s . "/vendor/autoload.php"; '
-            . '\Dotenv\Dotenv::createMutable(%2$s, ".env.test.local")->load(); '
-            . '$_SERVER["DOCUMENT_ROOT"] = %2$s; $_SERVER["REQUEST_METHOD"] = %3$s; '
-            . 'chdir(%2$s . "/usersc"); require_once %2$s . "/users/init.php"; '
-            . '%4$s $u = new User(); $u->find(%5$d); '
-            . '(new ReflectionClass($u))->getProperty("_isLoggedIn")->setValue($u, true); '
-            . '$user = $u; require %2$s . "/users/lang/en-US.php"; %6$s require %1$s;',
-            var_export($page, true),
-            var_export($root, true),
-            var_export($post === [] ? 'GET' : 'POST', true),
-            $post === [] ? '' : '$_POST["csrf"] = \Token::generate();',
-            $userId,
-            $postSnippet
-        );
-
-        foreach (['DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER', 'DB_PASS'] as $var) {
-            $value = $_ENV[$var] ?? getenv($var);
-            if ($value !== false && $value !== '') {
-                putenv("{$var}={$value}");
-            }
-        }
-
-        try {
-            return (string) shell_exec('php -r ' . escapeshellarg($script) . ' 2>&1');
-        } finally {
-            foreach (['DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER', 'DB_PASS'] as $var) {
-                putenv($var);
-            }
-        }
     }
 }

@@ -117,35 +117,19 @@ test.describe('User Settings password controls', () => {
     test.beforeEach(async ({ page }) => {
         await login(page);
         await page.goto('usersc/user_settings.php', { waitUntil: 'load' });
-        await expect(page.locator('#addon1')).toBeVisible();
+        // Without this count, a missing button would leave nth() untested.
+        await expect(page.locator('.password_view_control')).toHaveCount(2);
     });
 
-    // #addon1 and #addon3 each control both new-password fields.
-    for (const controlId of ['addon1', 'addon3']) {
-        test(`#${controlId} toggles both new-password fields and leaves #old hidden`, async ({ page }) => {
-            const control = page.locator(`#${controlId}`);
+    // Each of the two buttons controls both password fields.
+    for (const [index, field] of ['password', 'confirm'].entries()) {
+        test(`the button beside #${field} toggles both password fields`, async ({ page }) => {
+            const control = page.locator('.password_view_control').nth(index);
             await expectKeyboardToggle(page, control, ['password', 'confirm']);
-
-            await control.press('Enter');
-            await expectShown(page, control, ['password', 'confirm']);
-            await expectHidden(page, page.locator('#addon6'), ['old']);
         });
     }
 
-    test('the #old control toggles the old password alone', async ({ page }) => {
-        const control = page.locator('#addon6');
-        await expectKeyboardToggle(page, control, ['old']);
-
-        await control.press('Enter');
-        await expectShown(page, control, ['old']);
-        await expectHidden(page, page.locator('#addon1'), ['password', 'confirm']);
-    });
-
-    test('hides the new passwords again when the form submits', async ({ page }) => {
-        await expectResetOnSubmit(page, page.locator('#addon1'), ['password', 'confirm']);
-    });
-
-    test('hides the old password again when the form submits', async ({ page }) => {
-        await expectResetOnSubmit(page, page.locator('#addon6'), ['old']);
+    test('hides the passwords again when the form submits', async ({ page }) => {
+        await expectResetOnSubmit(page, page.locator('.password_view_control').first(), ['password', 'confirm']);
     });
 });

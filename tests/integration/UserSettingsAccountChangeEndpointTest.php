@@ -1,0 +1,417 @@
+<?php
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/IntegrationTestCase.php';
+
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+
+/**
+ * #2853, #2376, #2368: the account change POST of usersc/user_settings.php,
+ * which is a copy of the upstream UserSpice page.
+ *
+ * Each request runs in a subprocess (Redirect::to() calls exit()), and the
+ * tests assert on the database and the session flash messages.
+ */
+#[Group('integration')]
+final class UserSettingsAccountChangeEndpointTest extends IntegrationTestCase
+{
+    private const PAGE = 'usersc/user_settings.php';
+
+    private const OLD_PASSWORD = 'Old-Passw0rd-xyz';
+
+    /** Passes each character rule and the min_score of the default strength rules. */
+    private const STRONG_PASSWORD = 'Str0ng!Passw0rd-xyz';
+
+    /** Of legal length, but fails the default character rules and min_score. */
+    private const WEAK_PASSWORD = 'abcdefgh';
+
+    /** @var array<string, int> "table.column" => value before the test */
+    private array $originalSettings = [];
+
+    private bool $insertedEmailRow = false;
+
+    /** @var list<string> */
+    private array $tempFiles = [];
+
+    /** @var list<int> Users that may own a users_session row */
+    private array $sessionUserIds = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->requireDatabase();
+
+        $this->originalSettings = [];
+        $this->insertedEmailRow = false;
+        $this->tempFiles = [];
+        $this->sessionUserIds = [];
+
+        $this->ensureEmailRow();
+        $this->changeSetting('email', 'email_act', 1);
+        $this->changeSetting('us_password_strength', 'meter_active', 1);
+        $this->changeSetting('us_password_strength', 'enforce_rules', 1);
+        // The 16-minute case needs the default grace window.
+        $this->changeSetting('settings', 'reauth_timeout', 15);
+    }
+
+    protected function tearDown(): void
+    {
+        foreach ($this->originalSettings as $name => $value) {
+            [$table, $column] = explode('.', $name);
+            $this->db->query("UPDATE {$table} SET {$column} = ?", [$value]);
+            // Report, do not assert: this runs in tearDown(), after the test result.
+            if ($this->db->error()) {
+                fwrite(STDERR, "NOTE: tearDown() could not restore {$name}: {$this->db->errorString()}\n");
+            }
+        }
+        if ($this->insertedEmailRow) {
+            $this->db->query('DELETE FROM email');
+        }
+        foreach ($this->sessionUserIds as $userId) {
+            $this->db->query('DELETE FROM users_session WHERE user_id = ?', [$userId]);
+        }
+        foreach ($this->tempFiles as $file) {
+            if (file_exists($file)) {
+                unlink($file);
+            }
+        }
+
+        parent::tearDown();
+    }
+
+    /** @return array<string, array{?int}> */
+    public static function staleReauthProvider(): array
+    {
+        return [
+            'no stamp' => [null],
+            'a 16 minute old stamp' => [16],
+        ];
+    }
+
+    #[DataProvider('staleReauthProvider')]
+    public function testPostWithoutFreshReauthChangesNothing(?int $ageMinutes): void
+    {
+        $this->changeSetting('email', 'email_act', 0);
+        $userId = $this->createSettingsUser();
+        $changes = [
+            'fname' => 'Changed',
+            'lname' => 'Person',
+            'email' => "changed_{$userId}@example.invalid",
+            'password' => self::STRONG_PASSWORD,
+            'confirm' => self::STRONG_PASSWORD,
+        ];
+        $before = $this->userRow($userId);
+
+        $this->postSettings($userId, $changes, $ageMinutes === null ? [] : ['reauthAgeMinutes' => $ageMinutes]);
+
+        $this->assertSame($before, $this->userRow($userId), 'A POST without a fresh reauth must not write');
+
+        // The same POST works with a fresh stamp, so the refusal above is the reauth.
+        $this->postSettings($userId, $changes, ['reauthAgeMinutes' => 0]);
+
+        $after = $this->userRow($userId);
+        $this->assertSame(
+            ['Changed', 'Person', "changed_{$userId}@example.invalid"],
+            [$after['fname'], $after['lname'], $after['email']]
+        );
+        $this->assertTrue(password_verify(self::STRONG_PASSWORD, (string) $after['password']));
+    }
+
+    public function testPostWithABadCsrfTokenChangesNothing(): void
+    {
+        $this->changeSetting('email', 'email_act', 0);
+        $userId = $this->createSettingsUser();
+        $changes = ['fname' => 'Changed', 'email' => "changed_{$userId}@example.invalid"]
+            + $this->newPassword(self::STRONG_PASSWORD);
+        $before = $this->userRow($userId);
+
+        $this->postSettings($userId, $changes, csrfMode: 'invalid');
+
+        $this->assertSame($before, $this->userRow($userId), 'A POST with a bad CSRF token must not write');
+
+        // The same POST works with a valid token, so the refusal above is the token.
+        $this->postSettings($userId, $changes);
+
+        $this->assertSame('Changed', $this->userRow($userId)['fname']);
+    }
+
+    public function testEmailChangeWithEmailActAndNoFreshReauthStagesNothing(): void
+    {
+        // Let the send of the positive control succeed against mock-brevo.
+        $this->saveBrevoTestKey();
+        $userId = $this->createSettingsUser();
+        $changes = ['email' => "new_{$userId}@example.invalid"];
+        // The env keeps a send away from the real API.
+        $env = ['US_ENVIRONMENT' => 'development', 'BREVO_API_HOST' => 'http://mock-brevo:8080/v3'];
+        $before = $this->userRow($userId);
+
+        $this->postSettings($userId, $changes, ['env' => $env]);
+
+        $after = $this->userRow($userId);
+        $this->assertSame(
+            [$before['email'], $before['email_new'], $before['vericode']],
+            [$after['email'], $after['email_new'], $after['vericode']]
+        );
+
+        // The same POST works with a fresh stamp, so the refusal above is the reauth.
+        $this->postSettings($userId, $changes, ['reauthAgeMinutes' => 0, 'env' => $env]);
+
+        $this->assertSame($changes['email'], $this->userRow($userId)['email_new']);
+    }
+
+    public function testCloakedPostWithoutReauthChangesThePassword(): void
+    {
+        $userId = $this->createSettingsUser();
+
+        $this->postSettings($userId, $this->newPassword(self::STRONG_PASSWORD), ['cloaked' => true]);
+
+        $this->assertTrue(password_verify(self::STRONG_PASSWORD, $this->passwordHash($userId)));
+    }
+
+    public function testPasswordChangeUsesTheUpstreamBcryptCost(): void
+    {
+        // Read the upstream page, so the test follows a core upgrade.
+        $upstream = (string) file_get_contents(dirname(__DIR__, 2) . '/users/user_settings.php');
+        $this->assertSame(
+            1,
+            preg_match('/PASSWORD_BCRYPT,\s*\[\s*\'cost\'\s*=>\s*(\d+)/', $upstream, $match),
+            'The bcrypt cost was not found in users/user_settings.php'
+        );
+        $userId = $this->createSettingsUser();
+
+        $this->postSettings($userId, $this->newPassword(self::STRONG_PASSWORD));
+
+        $hash = $this->passwordHash($userId);
+        $this->assertTrue(password_verify(self::STRONG_PASSWORD, $hash));
+        $this->assertSame((int) $match[1], password_get_info($hash)['options']['cost'] ?? null);
+    }
+
+    public function testStrengthRulesOnRejectAWeakPasswordWithAnError(): void
+    {
+        $userId = $this->createSettingsUser();
+        $before = $this->passwordHash($userId);
+
+        $result = $this->postSettings($userId, $this->newPassword(self::WEAK_PASSWORD));
+
+        $this->assertSame($before, $this->passwordHash($userId));
+        $this->assertStringContainsString('Your password is invalid', implode(' ', $result['flash']['error']));
+    }
+
+    public function testStrengthRulesOnStoreAStrongPassword(): void
+    {
+        $userId = $this->createSettingsUser();
+
+        $result = $this->postSettings($userId, $this->newPassword(self::STRONG_PASSWORD));
+
+        $this->assertSame([], $result['flash']['error']);
+        $this->assertTrue(password_verify(self::STRONG_PASSWORD, $this->passwordHash($userId)));
+    }
+
+    /** @return array<string, array{string}> */
+    public static function disabledRuleProvider(): array
+    {
+        return [
+            'meter_active off' => ['meter_active'],
+            'enforce_rules off' => ['enforce_rules'],
+        ];
+    }
+
+    #[DataProvider('disabledRuleProvider')]
+    public function testStrengthRulesOffAcceptAWeakPassword(string $setting): void
+    {
+        $this->changeSetting('us_password_strength', $setting, 0);
+        $userId = $this->createSettingsUser();
+
+        $result = $this->postSettings($userId, $this->newPassword(self::WEAK_PASSWORD));
+
+        $this->assertSame([], $result['flash']['error']);
+        $this->assertTrue(password_verify(self::WEAK_PASSWORD, $this->passwordHash($userId)));
+    }
+
+    /**
+     * The limits are 6 and 64 (#2814).
+     *
+     * @return array<string, array{string, string, string, string}>
+     */
+    public static function invalidPasswordProvider(): array
+    {
+        $cases = [];
+        foreach (['meter_active', 'enforce_rules'] as $setting) {
+            $cases["{$setting} off, too short"] = [$setting, 'abcde', 'abcde', 'min 6 char'];
+            $cases["{$setting} off, too long"] = [$setting, str_repeat('a', 65), str_repeat('a', 65), 'max 64 char'];
+            $cases["{$setting} off, unequal"] = [$setting, 'abcdefgh', 'abcdefgi', 'must be the same'];
+        }
+
+        return $cases;
+    }
+
+    #[DataProvider('invalidPasswordProvider')]
+    public function testStrengthRulesOffStillRejectAnInvalidPassword(string $setting, string $password, string $confirm, string $error): void
+    {
+        $this->changeSetting('us_password_strength', $setting, 0);
+        $userId = $this->createSettingsUser();
+        $before = $this->passwordHash($userId);
+
+        $result = $this->postSettings($userId, ['password' => $password, 'confirm' => $confirm]);
+
+        $this->assertSame($before, $this->passwordHash($userId));
+        $this->assertStringContainsString($error, implode(' ', $result['flash']['error']));
+    }
+
+    public function testPasswordChangeDeletesTheRememberMeSession(): void
+    {
+        $userId = $this->createSettingsUser();
+        $otherUserId = $this->createSettingsUser();
+        foreach ([$userId, $otherUserId] as $id) {
+            $this->sessionUserIds[] = $id;
+            $this->db->insert('users_session', ['user_id' => $id, 'hash' => bin2hex(random_bytes(32)), 'uagent' => 'test']);
+            $this->assertSame(1, $this->rememberMeRows($id), 'Test setup: no users_session row');
+        }
+
+        $this->postSettings($userId, $this->newPassword(self::STRONG_PASSWORD));
+
+        $this->assertSame(0, $this->rememberMeRows($userId));
+        $this->assertSame(1, $this->rememberMeRows($otherUserId), 'Another user keeps the session');
+    }
+
+    public function testEmailOnlyChangeWithEmailActStagesTheAddressAndTheHashedCode(): void
+    {
+        // The send must succeed against mock-brevo, or the page reports an error.
+        $this->saveBrevoTestKey();
+        $userId = $this->createSettingsUser();
+        $oldEmail = (string) $this->userRow($userId)['email'];
+        $newEmail = "new_{$userId}@example.invalid";
+        $capture = $this->tempFile();
+        $preload = $this->tempFile();
+        // UserSpice defines email_body() only when it is absent. This one records the emailed code.
+        file_put_contents($preload, sprintf(
+            '<?php function email_body(string $template, array $options = [], bool $security_override = false): string '
+            . '{ file_put_contents(%s, json_encode($options)); return "Verification test body"; }',
+            var_export($capture, true)
+        ));
+
+        $result = $this->postSettings($userId, ['email' => $newEmail], [
+            'reauthAgeMinutes' => 0,
+            'preload' => $preload,
+            'env' => ['US_ENVIRONMENT' => 'development', 'BREVO_API_HOST' => 'http://mock-brevo:8080/v3'],
+        ]);
+
+        $this->assertSame([], $result['flash']['error'], 'The send to mock-brevo must succeed');
+        $this->assertStringContainsString('Email request received', implode(' ', $result['flash']['success']));
+        $options = json_decode((string) file_get_contents($capture), true);
+        $this->assertIsArray($options, 'The page did not build the email body');
+        $this->assertNotEmpty($options['vericode'] ?? null);
+
+        $row = $this->userRow($userId);
+        $this->assertSame($newEmail, $row['email_new']);
+        $this->assertSame($oldEmail, $row['email']);
+        $this->assertSame(hashVericode((string) $options['vericode']), $row['vericode']);
+    }
+
+    /** The test schema can lack the `email` row that the page reads email_act from. */
+    private function ensureEmailRow(): void
+    {
+        if ($this->db->query('SELECT id FROM email')->count() > 0) {
+            return;
+        }
+
+        $fields = [];
+        foreach ($this->db->query('SHOW COLUMNS FROM email')->results(true) as $column) {
+            if ($column['Field'] !== 'id' && $column['Null'] === 'NO' && $column['Default'] === null) {
+                $fields[$column['Field']] = str_contains($column['Type'], 'int') ? 0 : '';
+            }
+        }
+        $this->db->insert('email', $fields);
+        $this->assertFalse($this->db->error(), $this->db->errorString());
+        $this->insertedEmailRow = true;
+    }
+
+    /** $table and $column are fixed literals from this class. Each table has one row. */
+    private function changeSetting(string $table, string $column, int $value): void
+    {
+        $name = "{$table}.{$column}";
+        if (!array_key_exists($name, $this->originalSettings)) {
+            $row = $this->db->query("SELECT {$column} AS v FROM {$table}")->first();
+            $this->assertIsObject($row, "{$table} has no row. Run: composer migrate");
+            $this->originalSettings[$name] = (int) $row->v;
+        }
+        $this->db->query("UPDATE {$table} SET {$column} = ?", [$value]);
+        $this->assertFalse($this->db->error(), $this->db->errorString());
+    }
+
+    /** Create a Member with a profiles row and a known password. It does not sign in. */
+    private function createSettingsUser(): int
+    {
+        $userId = $this->createTestUser([
+            'permissions' => 1,
+            'password' => password_hash(self::OLD_PASSWORD, PASSWORD_BCRYPT, ['cost' => 4]),
+        ], true);
+        $this->grantTestPermission($userId, 1);
+
+        return $userId;
+    }
+
+    /** @return array{password: string, confirm: string} */
+    private function newPassword(string $password): array
+    {
+        return ['password' => $password, 'confirm' => $password];
+    }
+
+    /**
+     * Post every field that the page reads, with the stored value for each one
+     * that $changes does not name.
+     *
+     * @param array<string, string> $changes
+     * @param array{reauthAgeMinutes?: int, cloaked?: bool, env?: array<string, string>, preload?: string} $options
+     * @param string $csrfMode See invokeEndpoint()
+     * @return array{exitCode: int, raw: string, flash: array{error: list<string>, success: list<string>, message: list<string>}}
+     */
+    private function postSettings(int $userId, array $changes, array $options = ['reauthAgeMinutes' => 0], string $csrfMode = 'valid'): array
+    {
+        $row = $this->userRow($userId);
+        $post = $changes + [
+            'username' => (string) $row['username'],
+            'fname' => (string) $row['fname'],
+            'lname' => (string) $row['lname'],
+            'email' => (string) $row['email'],
+            'password' => '',
+            'confirm' => '',
+        ];
+
+        $result = $this->invokeEndpoint(self::PAGE, $post, $userId, $csrfMode, options: $options + ['language' => true]);
+
+        $this->assertSame(0, $result['exitCode'], $result['raw']);
+        $this->assertNoPhpErrorText($result['raw']);
+
+        return $result;
+    }
+
+    /** @return array<string, mixed> */
+    private function userRow(int $userId): array
+    {
+        $row = $this->db->query('SELECT * FROM users WHERE id = ?', [$userId])->first();
+        $this->assertIsObject($row, "Test setup: no users row {$userId}");
+
+        return (array) $row;
+    }
+
+    private function passwordHash(int $userId): string
+    {
+        return (string) $this->userRow($userId)['password'];
+    }
+
+    private function rememberMeRows(int $userId): int
+    {
+        return (int) $this->db->query('SELECT COUNT(*) AS c FROM users_session WHERE user_id = ?', [$userId])->first()->c;
+    }
+
+    private function tempFile(): string
+    {
+        $file = (string) tempnam(sys_get_temp_dir(), 'user-settings-');
+        $this->tempFiles[] = $file;
+
+        return $file;
+    }
+}

@@ -191,7 +191,8 @@ final class AddExampleColumnSandboxTest extends MigrationSandboxTestCase
 The sandbox tests run with the integration tests: `composer test:integration`,
 `composer test:medium` (the unit tests plus `tests/integration/database`), and the pre-push hook
 when the push changes PHP under `app/`, `usersc/classes/`, `tests/integration/`,
-or `database/migrations/`. They do not run in CI.
+or `database/migrations/`, or changes `usersc/user_settings.php`. They do not run
+in CI.
 
 ## Recovery from a Failed Migration
 

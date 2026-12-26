@@ -47,6 +47,15 @@ final class UserSettingsWiringTest extends TestCase
     // =========================================================================
 
     /**
+     * Skips a check of code that #2853 PR 2 adds again. The void return keeps
+     * PHPStan from reporting the kept test body as unreachable.
+     */
+    private function skipUntilRestored(): void
+    {
+        $this->markTestSkipped('Restored in #2853 PR 2');
+    }
+
+    /**
      * Read an endpoint's source text for wiring assertions.
      *
      * @param string $relativePath Path relative to the repository root
@@ -83,8 +92,11 @@ final class UserSettingsWiringTest extends TestCase
      * $errors[] unpopulated in the catch body would each fail a specific
      * assertion rather than passing on a loose substring match.
      */
+    #[Group('restore-2853-pr2')]
     public function testCarLocationSyncDbFailureIsCaughtLoggedAndDegradesGracefully(): void
     {
+        $this->skipUntilRestored();
+
         $content = $this->readEndpointSource(self::USER_SETTINGS_ENDPOINT);
 
         $this->assertStringContainsString(
@@ -170,8 +182,11 @@ final class UserSettingsWiringTest extends TestCase
      * process or a real HTTP request (same constraint as this file's other
      * DB-failure test above).
      */
+    #[Group('restore-2853-pr2')]
     public function testOwnerConstructionHasItsOwnTryBlockSeparateFromTheWriteAndSync(): void
     {
+        $this->skipUntilRestored();
+
         $content = $this->readEndpointSource(self::USER_SETTINGS_ENDPOINT);
 
         $constructPos = strpos($content, '$owner = new Owner($userId);');
@@ -242,8 +257,11 @@ final class UserSettingsWiringTest extends TestCase
      * removing the log call, or removing/reordering the `exit` relative to
      * the log call, would each fail a specific assertion.
      */
+    #[Group('restore-2853-pr2')]
     public function testMissingProfileRowIsLoggedAndStopsExecution(): void
     {
+        $this->skipUntilRestored();
+
         $content = $this->readEndpointSource(self::USER_SETTINGS_ENDPOINT);
 
         $this->assertStringContainsString(
@@ -373,8 +391,11 @@ final class UserSettingsWiringTest extends TestCase
      * UserSpice globals), which is why this file already inspects source text
      * elsewhere.
      */
+    #[Group('restore-2853-pr2')]
     public function testUnconfirmedEmailBranchDoesNotTriggerCarSync(): void
     {
+        $this->skipUntilRestored();
+
         $content = $this->readEndpointSource('usersc/user_settings.php');
 
         // Anchor on the full `if` statement, not on a bare 'email_act == 1'
@@ -445,8 +466,11 @@ final class UserSettingsWiringTest extends TestCase
      * drops empty values), so it cannot queue into $ownerFields the way the
      * other fields do — $websiteCleared covers that case in the gate.
      */
+    #[Group('restore-2853-pr2')]
     public function testSyncIsGatedOnOwnerFieldsBeingNonEmpty(): void
     {
+        $this->skipUntilRestored();
+
         $content = $this->readEndpointSource('usersc/user_settings.php');
 
         $this->assertMatchesRegularExpression(
@@ -498,8 +522,11 @@ final class UserSettingsWiringTest extends TestCase
      * $websiteCleared, a website-only clear sets no $ownerFields key, the
      * sync gate sees an empty array, and the cars keep the stale URL forever.
      */
+    #[Group('restore-2853-pr2')]
     public function testWebsiteClearSetsTheFlagThatKeepsTheSyncGateOpen(): void
     {
+        $this->skipUntilRestored();
+
         $content = $this->readEndpointSource(self::USER_SETTINGS_ENDPOINT);
 
         $clearPos = strpos($content, "\$websiteUrl === ''");
@@ -528,8 +555,11 @@ final class UserSettingsWiringTest extends TestCase
      * the clear itself failed and may resubmit indefinitely with no visible
      * effect (resubmitting the same empty value trips no change-detection).
      */
+    #[Group('restore-2853-pr2')]
     public function testOwnerLoadFailureAfterWebsiteClearReportsTheCommitAccurately(): void
     {
+        $this->skipUntilRestored();
+
         $content = $this->readEndpointSource(self::USER_SETTINGS_ENDPOINT);
 
         $constructPos = strpos($content, '$owner = new Owner($userId);');
@@ -592,8 +622,11 @@ final class UserSettingsWiringTest extends TestCase
      * cars here — otherwise it stays stale until some unrelated field
      * happens to change in a later submit.
      */
+    #[Group('restore-2853-pr2')]
     public function testValidationFailureCatchStillSyncsAnAlreadyCommittedWebsiteClear(): void
     {
+        $this->skipUntilRestored();
+
         $content = $this->readEndpointSource(self::USER_SETTINGS_ENDPOINT);
 
         $catchPos = strpos($content, 'catch (OwnerValidationException | OwnerUpdateException $e) {');
@@ -714,8 +747,11 @@ final class UserSettingsWiringTest extends TestCase
      * assertions are scoped by construction: only this if/else pair's two
      * bodies are extracted, never the whole file.
      */
+    #[Group('restore-2853-pr2')]
     public function testPartialSyncErrorMessageIsInsideCompleteSuccessElseBranch(): void
     {
+        $this->skipUntilRestored();
+
         $content = $this->readEndpointSource(self::USER_SETTINGS_ENDPOINT);
 
         $marker = 'if ($syncResult->isCompleteSuccess()) {';
@@ -821,86 +857,6 @@ final class UserSettingsWiringTest extends TestCase
         );
     }
 
-    // =========================================================================
-    // user_settings.php — remember-me token revocation after a password change
-    // (source inspection)
-    // =========================================================================
-
-    /**
-     * A password change must delete the user's `users_session` rows (the
-     * remember-me tokens), so that a stolen cookie stops working. The row
-     * delete is scoped to the acting user and runs after the password UPDATE.
-     *
-     * SOURCE-WIRING PIN, not a behavior test. A behavior test needs a real
-     * session, a CSRF token and the old password through the full page, which
-     * is too heavy here (see the class docblock). The pin fails if the DELETE
-     * is removed, loses its `user_id` scope, or moves before the password UPDATE.
-     */
-    public function testPasswordChangeRevokesRememberMeTokensAfterPasswordUpdate(): void
-    {
-        $content = $this->readEndpointSource(self::USER_SETTINGS_ENDPOINT);
-
-        $updatePos = strpos($content, "\$user->update(['password' => \$new_password_hash");
-        $this->assertNotFalse($updatePos, 'The password UPDATE must still exist in user_settings.php');
-
-        $deleteSql = "DELETE FROM users_session WHERE user_id = ?";
-        $deletePos = strpos($content, $deleteSql);
-        $this->assertNotFalse($deletePos, 'A password change must delete the user\'s users_session rows');
-        $this->assertSame(
-            $deletePos,
-            strrpos($content, $deleteSql),
-            'The users_session DELETE must appear exactly once'
-        );
-        $this->assertGreaterThan(
-            $updatePos,
-            $deletePos,
-            'The users_session DELETE must follow the password UPDATE'
-        );
-
-        $deleteStatement = substr($content, $deletePos, 160);
-        $this->assertStringContainsString(
-            '[$user->data()->id]',
-            $deleteStatement,
-            'The DELETE must bind the acting user\'s ID, not delete every user\'s tokens'
-        );
-        $this->assertStringContainsString(
-            '->error()',
-            $deleteStatement,
-            'A failed DELETE must be detected so the user is told the other devices stayed signed in'
-        );
-
-        // Bound the failure branch at its `} else {`, so text growth cannot
-        // push an assertion target out of a fixed-size window.
-        $elsePos = strpos($content, '} else {', $deletePos);
-        $this->assertNotFalse($elsePos, 'The DELETE failure branch must have an else branch for success');
-        $failureBranch = substr($content, $deletePos, $elsePos - $deletePos);
-        $this->assertStringContainsString(
-            "\$errors[] = 'Your password was changed, but saved sign-ins",
-            $failureBranch,
-            'The failure message must go to $errors, not $successes'
-        );
-        $this->assertStringNotContainsString(
-            'Password updated.',
-            $failureBranch,
-            'The window must end at the failure branch\'s own else, before the success message'
-        );
-        $this->assertStringContainsString(
-            'Contact the site administrator.',
-            $failureBranch,
-            'A failed DELETE must tell the user to contact the site administrator'
-        );
-        $this->assertStringNotContainsString(
-            'Sign out on other devices.',
-            $failureBranch,
-            'Signing out does not clear another device\'s token, so the message must not suggest it'
-        );
-        $this->assertStringContainsString(
-            'LogCategories::LOG_CATEGORY_SECURITY',
-            $failureBranch,
-            'A failed DELETE leaves a stolen cookie valid, so it must be logged as a security event'
-        );
-    }
-
     /**
      * A direct email change (email_act == 0) clears no flag (#2356). Only a
      * confirmed change does, through the verifySuccess hook. The readers
@@ -928,18 +884,6 @@ final class UserSettingsWiringTest extends TestCase
         }
     }
 
-    /**
-     * The email_act == 0 branch still writes the new address, through the
-     * owner write that sets email_address_since and email_address_seen.
-     */
-    public function testDirectEmailChangeStillWritesTheEmailThroughTheOwnerWrite(): void
-    {
-        $content = $this->readEndpointSource(self::USER_SETTINGS_ENDPOINT);
-
-        $this->assertStringContainsString("\$ownerFields['email'] = Input::raw('email') ?? '';", $content);
-        $this->assertStringContainsString('$owner->updateProfileAndSync($ownerFields)', $content);
-    }
-
     /** The confirmed-change hook is the only caller of the clear. */
     public function testConfirmedChangeHookCallsOneManagerMethod(): void
     {
@@ -954,8 +898,11 @@ final class UserSettingsWiringTest extends TestCase
      * Resume and the paused-email notice read the effective flags, not the
      * stored columns. The one exception is the fallback after a failed read.
      */
+    #[Group('restore-2853-pr2')]
     public function testUserSettingsReadsEffectiveFlags(): void
     {
+        $this->skipUntilRestored();
+
         $content = $this->readEndpointSource(self::USER_SETTINGS_ENDPOINT);
         $block = $this->pausedNoticeFlagBlock();
 
@@ -972,8 +919,11 @@ final class UserSettingsWiringTest extends TestCase
      * flags in $profiledetails. The page then shows a notice that may be
      * stale, and does not hide a real one. The read failure is still logged.
      */
+    #[Group('restore-2853-pr2')]
     public function testPausedNoticeFallsBackToTheStoredFlagsWhenTheEffectiveReadFails(): void
     {
+        $this->skipUntilRestored();
+
         $repo = $this->createStub(\ElanRegistry\Car\CarRepository::class);
         $repo->method('effectiveEmailFlags')->willThrowException(
             new \ElanRegistry\Exceptions\CarDatabaseException('simulated failure')
@@ -1004,8 +954,11 @@ final class UserSettingsWiringTest extends TestCase
      * When the effective read succeeds, a stored block for an old address
      * must not show the notice. The stored flag is read only after a failure.
      */
+    #[Group('restore-2853-pr2')]
     public function testPausedNoticeUsesTheEffectiveFlagsWhenTheReadSucceeds(): void
     {
+        $this->skipUntilRestored();
+
         $repo = $this->createStub(\ElanRegistry\Car\CarRepository::class);
         $repo->method('effectiveEmailFlags')->willReturn(
             new \ElanRegistry\Car\EffectiveEmailFlags(
@@ -1022,8 +975,11 @@ final class UserSettingsWiringTest extends TestCase
     }
 
     /** The stored-flag fallback lines sit inside the catch block, so they run only after a failed read. */
+    #[Group('restore-2853-pr2')]
     public function testStoredFlagFallbackIsInsideTheCatchBlock(): void
     {
+        $this->skipUntilRestored();
+
         $block = $this->pausedNoticeFlagBlock();
         $catchStart = strpos($block, '} catch (ElanRegistryException $e) {');
         $this->assertNotFalse($catchStart, 'The flag read must catch ElanRegistryException');
