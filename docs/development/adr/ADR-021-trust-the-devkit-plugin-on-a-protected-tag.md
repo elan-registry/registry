@@ -11,7 +11,7 @@
 ## Context
 
 Registry moves its Claude Code workflow to the `flow` plugin in
-[unibrain1/devkit](https://github.com/unibrain1/devkit). A session that loads
+`unibrain1/devkit` (private after devkit v1.13.0). A session that loads
 `flow@devkit` runs devkit code on the contributor's machine: hooks, scripts,
 and agent prompts. Later, the Claude CI workflows will also come from devkit
 and run with the repository secrets.
@@ -43,7 +43,7 @@ Facts:
 4. Dependabot opens the bump PR for the CI callers in its own group, with no
    cooldown. A person merges it only at a milestone boundary, as in item 3.
    (Changed 2026-12-16. Before, Dependabot ignored `unibrain1/devkit`. See
-   [unibrain1/devkit#188](https://github.com/unibrain1/devkit/issues/188).)
+   devkit issue 188.)
 5. The private-path guard stays in Registry too
    (`.claude/hooks/guard-private-paths.sh`). flow ships the same guard, but a
    session without the plugin must still block a forced `git add` of
@@ -77,6 +77,6 @@ Facts:
 
 ## References
 
-- [devkit design](https://github.com/unibrain1/devkit/blob/main/docs/design.html),
+- devkit design (`docs/design.html` in the private devkit repo),
   section 7 "Versions and updates" and section 8 "The main-match rule".
 - PR #2545 (the move to flow).
