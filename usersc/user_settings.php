@@ -242,6 +242,12 @@ if (!empty($_POST)) {
 
       //Update email
       $email = Input::get('email');
+      // ELAN: start raw email
+      // Input::get() encodes ' and &. The confirmation email would go to the
+      // encoded address, and an unchanged address would look like a change.
+      $email = ElanInput::raw('email') ?? '';
+      $emailStaged = false;
+      // ELAN: end raw email
       if ($userdetails->email != $email && $settings->change_un != 3) {
 
         $fields = ['email' => $email];
@@ -265,6 +271,9 @@ if (!empty($_POST)) {
             $vericode = uniqid() . randomstring(15);
             $vericode_expiry = date('Y-m-d H:i:s', strtotime("+$settings->join_vericode_expiry hours", strtotime(date('Y-m-d H:i:s'))));
             $db->update('users', $userId, ['email_new' => $email, 'vericode' => hashVericode($vericode), 'vericode_expiry' => $vericode_expiry]);
+            // ELAN: start email staged
+            $emailStaged = true;
+            // ELAN: end email staged
             //Send the email
             $options = [
               'fname' => $user->data()->fname,
@@ -330,7 +339,17 @@ if (!empty($_POST)) {
           //process
 
           $new_password_hash = password_hash(Input::get('password'), PASSWORD_BCRYPT, ['cost' => 13]);
-          $user->update(['password' => $new_password_hash, 'force_pr' => 0, 'vericode' => hashVericode(randomstring(15))], $user->data()->id);
+          // ELAN: start keep email link
+          // Upstream always writes a new vericode here. That breaks the link
+          // that this request just emailed (#2853). With no email change in this
+          // request, the new code also cancels a change from an earlier request,
+          // so a person who had access to the account cannot complete it.
+          $user->update(['password' => $new_password_hash, 'force_pr' => 0]
+            + ($emailStaged ? [] : ['vericode' => hashVericode(randomstring(15)), 'email_new' => null]), $user->data()->id);
+          if (!$emailStaged && !empty($userdetails->email_new)) {
+            usWarning('Your earlier email change is cancelled because you changed your password. To change your email address, enter the new address again.');
+          }
+          // ELAN: end keep email link
           $db->query("DELETE FROM users_session WHERE user_id = ?", [$user->data()->id]); // revoke remember-me tokens
           $successes[] = lang('PW_UPD');
           logger($user->data()->id, 'User', 'Updated password.');
@@ -359,9 +378,10 @@ if (!empty($_POST)) {
     // Added here, so that a long name does not stop a password change.
     $errors = array_merge($errors, $nameErrors);
 
-    // Upstream stored the names and a direct email change HTML-encoded. Store
-    // the raw text. A staged email change writes only email_new, so users.email
-    // is unchanged here and an unconfirmed address never reaches a car.
+    // Upstream stored the names HTML-encoded. Store the raw text. A direct email
+    // change is raw already, but the cars need it. A staged email change writes
+    // only email_new, so users.email is unchanged here and an unconfirmed
+    // address never reaches a car.
     $storedUser = $db->query('SELECT fname, lname, email FROM users WHERE id = ?', [$ownerId])->first();
     if ($storedUser->fname != $userdetails->fname) {
       $ownerFields['fname'] = ucfirst(ElanInput::raw('fname') ?? '');

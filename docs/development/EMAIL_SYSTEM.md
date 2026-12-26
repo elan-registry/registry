@@ -2012,6 +2012,11 @@ confirmed change is a successful UserSpice email-verification flow (the owner
 clicks the vericode link). The `verifySuccess` hook is the only path that
 clears.
 
+**Password change (#2853):** `usersc/user_settings.php` keeps the email link
+valid when one submit changes the email address and the password. A password
+change in a later submit cancels the pending email change: it sets
+`users.email_new` to NULL, writes a new `users.vericode`, and tells the owner.
+
 **Timing:** The hook runs after a successful vericode confirmation and before
 the owner-field sync that copies the new address to the cars (see
 `usersc/plugins/hooker/hooks/sync_owner_email_on_verify.php`).
