@@ -909,7 +909,7 @@ final class Issue2356EmailFlagMatchSourceRegressionTest extends TestCase
                 $path = $file->getPathname();
                 if (preg_match('/\.(php|js)$/', $path) !== 1
                     || str_ends_with($path, '.md.php')
-                    || preg_match('#/(vendor|node_modules|updates|ai_prompts|playwright)/#', $path) === 1
+                    || preg_match('#/(vendor|node_modules|updates|playwright)/#', $path) === 1
                 ) {
                     continue;
                 }

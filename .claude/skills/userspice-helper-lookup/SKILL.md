@@ -41,12 +41,12 @@ Other UserSpice skills may inline the same live-source lookup pattern, but must 
 
 ## Canonical patterns reference
 
-The **ai_prompts** UserSpice plugin (`usersc/plugins/ai_prompts/`) ships agent-readable prompts for UserSpice patterns. If installed, it's the best place to read about how a helper is used in context (which other helpers usually go with it, what the canonical page recipe expects, etc.). Check once at the start of the run:
+UserSpice 6.2 and later ships agent-readable prompts for UserSpice patterns in `users/ai/`. If the directory exists, it's the best place to read about how a helper is used in context (which other helpers usually go with it, what the canonical page recipe expects, etc.). Check once at the start of the run:
 
 ```bash
 PROMPTS_DIR=""
-[ -d "$INSTALL_ROOT/usersc/plugins/ai_prompts/prompts" ] && \
-    PROMPTS_DIR="$INSTALL_ROOT/usersc/plugins/ai_prompts/prompts"
+[ -d "$INSTALL_ROOT/users/ai" ] && \
+    PROMPTS_DIR="$INSTALL_ROOT/users/ai"
 echo "prompts_dir:${PROMPTS_DIR:-NONE}"
 ```
 
@@ -54,11 +54,11 @@ If set, the most relevant files for this skill are:
 - `secure_page_pattern.md.php` — shows helpers in their natural context (form handler, AJAX endpoint)
 - `00_start_here.md.php` — gotchas that affect helper behavior (`Input::exists()` takes a type, not a field; `Input::get()` returns `""` on miss; etc.)
 
-The `.md.php` extension is a security wrapper; the files contain markdown. Read a selected file completely rather than anchoring on headings, since the structure evolves across plugin versions.
+The `.md.php` extension is a security wrapper; the files contain markdown. Read a selected file completely rather than anchoring on headings, since the structure evolves across UserSpice versions.
 
 If `PROMPTS_DIR` is empty, continue with the live source and bundled Topic Map. Consult https://userspice.com/userspice-best-practices/ only when network access is available and more context is needed.
 
-The live grep against `users/` is still the source of truth for **signatures**. The plugin only supplements with usage context.
+The live grep against `users/` is still the source of truth for **signatures**. The prompts only supplement with usage context.
 
 ## What You Must Do When Invoked
 

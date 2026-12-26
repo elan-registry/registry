@@ -39,7 +39,7 @@ Read the DB Explainer export for structure; read `DATABASE.md` for meaning.
 
 ## ElanRegistry tables (beyond generic UserSpice)
 
-The shipped `where_to_look` prompt lists the core UserSpice tables (`users`, `groups`,
+The shipped `where_to_look` prompt lists the core UserSpice tables (`users`, `permissions`,
 `permission_page_matches`, etc.). ElanRegistry adds:
 
 | Table | Purpose |
@@ -95,9 +95,10 @@ $userId = dbInt($row, 'user_id');   // throws if value is missing or non-numeric
 
 ## Migrations and schema changes
 
-One-time schema migrations go in `app/admin/scripts/fix/` (prefixed with the date).
+Schema changes are Phinx migrations in `database/migrations/`. See
+`database/migrations/README.md`. Do not write a fix script for a schema change.
 After running a migration, re-export from DB Explainer and update any affected
 annotations so the export stays accurate.
 
 See `docs/development/DATABASE.md` for the full schema narrative and
-`docs/development/FIX_SCRIPTS.md` for migration script conventions.
+`database/migrations/README.md` for migration conventions.

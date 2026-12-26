@@ -4746,12 +4746,12 @@ string never reaches it.
   `$pageCanonicalUrl`
 - Pages where a query parameter identifies the resource set
   `$pageCanonicalUrl`. Section 6 of
-  `usersc/plugins/ai_prompts/custom_prompts/elanregistry_overrides.md.php`
+  `usersc/ai/elanregistry_overrides.md.php`
   gives the command that finds them.
 
 **See Also**:
 
-- `usersc/plugins/ai_prompts/custom_prompts/elanregistry_overrides.md.php`,
+- `usersc/ai/elanregistry_overrides.md.php`,
   section 6 - when a page sets `$pageCanonicalUrl`
 
 ---

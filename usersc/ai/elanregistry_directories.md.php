@@ -16,7 +16,8 @@ projectroot/
 ├── usersc/           # UserSpice customizations — ElanRegistry classes, plugins, templates
 │   ├── classes/      # Custom PHP classes (Owner, ApiResponse, ...)
 │   │   └── Car/      # Car entity + supporting services (CarRepository, CarValidator, ...)
-│   ├── plugins/      # ai_prompts, db_explainer, and others
+│   ├── ai/           # Project AI prompts (this folder; never deployed)
+│   ├── plugins/      # hooker, db_explainer, and others
 │   ├── includes/     # server_globals.php, custom_functions.php, footer.php, ...
 │   └── templates/    # customizer/ child theme (Bootstrap 5.3.8)
 ├── app/              # ElanRegistry application pages
@@ -24,7 +25,7 @@ projectroot/
 │   │   ├── assets/   # Admin JS/CSS source files
 │   │   ├── includes/ # Admin PHP includes and classes
 │   │   └── scripts/
-│   │       ├── fix/          # One-time migration scripts (run once, never again)
+│   │       ├── fix/          # One-time admin fix scripts (run once, never again)
 │   │       └── maintenance/  # Repeatable maintenance scripts (safe to re-run)
 │   ├── api/          # AJAX API endpoints
 │   │   ├── admin/    # Admin-only API endpoints (account-cleanup-data.php)
@@ -105,15 +106,16 @@ All endpoints in `app/api/` must use `ApiResponse` for JSON responses.
 
 ## Fix scripts vs maintenance scripts
 
-`app/admin/scripts/fix/` — **one-time migration scripts**
+`app/admin/scripts/fix/` — **one-time fix scripts**
 - Run once against a specific environment and never again
 - Examples: backfilling a new column, correcting historical data
-- Name them with a date prefix: `2025-06-01_backfill_chassis_format.php`
+- Name them with a sequence number: `##-Descriptive-Name.php`
+- Do not use them for schema changes. Those are Phinx migrations in `database/migrations/`
 
 `app/admin/scripts/maintenance/` — **repeatable maintenance scripts**
 - Safe to re-run multiple times
 - Examples: rebuilding a cache, pruning orphaned images, re-indexing
-- Name them descriptively without a date
+- Name them with a sequence number: `##-Descriptive-Name.php`
 
 ---
 

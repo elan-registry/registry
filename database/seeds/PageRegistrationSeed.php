@@ -52,7 +52,7 @@ use Phinx\Seed\AbstractSeed;
  * routable page:
  *
  * - `users/helpers/permissions.php` defines `securePage()`; it doesn't call it.
- * - `usersc/plugins/ai_prompts/**` are AI-context documentation files
+ * - `usersc/ai/**` are AI-context documentation files
  *   (`*.md.php`) that contain the call pattern only inside example code blocks.
  * - `usersc/includes/example_*.php` is UserSpice's unrenamed example
  *   scaffolding — never `require`d by anything until a site owner copies and
@@ -140,7 +140,7 @@ final class PageRegistrationSeed extends AbstractSeed
         '/vendor/',
         '/node_modules/',
         '/tests/',
-        'usersc/plugins/ai_prompts/',
+        'usersc/ai/',
         'usersc/includes/example_',
         'users/_blank_pages/',
         'users/modules/',

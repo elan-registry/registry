@@ -38,7 +38,7 @@ final class Issue2490RegressionTest extends TestCase
     private const SCAN_ROOTS = [
         'app', 'usersc', 'scripts', 'tests', 'database', 'tools', 'error', 'stubs', 'docs',
         'users/init.php', 'users/cron',
-        'usersc/plugins/hooker/hooks', 'usersc/plugins/ai_prompts/custom_prompts',
+        'usersc/plugins/hooker/hooks',
         'usersc/widgets/settings', 'usersc/widgets/tools',
         'usersc/templates/customizer/file_nav_custom.php', 'usersc/templates/customizer/assets/child_themes',
     ];
@@ -108,7 +108,7 @@ final class Issue2490RegressionTest extends TestCase
         $this->assertSame([], self::findDeprecatedForms($comments));
     }
 
-    public function testVersionFilesNameTheSamePhpMinor(): void
+    public function testVersionFilesAgree(): void
     {
         $dockerfile = (string) file_get_contents(self::ROOT . '/docker/Dockerfile');
         $this->assertSame(1, preg_match('/^FROM php:((\d+\.\d+)\.\d+)-apache$/m', $dockerfile, $m), 'Dockerfile FROM must name an exact patch');

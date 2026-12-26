@@ -55,7 +55,7 @@
             <directory>usersc/views</directory>
             <directory>usersc/widgets/settings</directory>
             <directory>usersc/widgets/tools</directory>
-            <directory>usersc/plugins/ai_prompts/custom_prompts</directory>
+            <directory>usersc/ai</directory>
             <directory>usersc/plugins/hooker/hooks</directory>
             <directory>users/cron</directory>
             <file>index.php</file>

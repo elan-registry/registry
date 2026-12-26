@@ -25,7 +25,7 @@ Use a Bash-compatible shell on Linux or macOS. On Windows, use Git Bash or WSL w
 
 ## Canonical context
 
-If `usersc/plugins/ai_prompts/prompts/` exists, read these files completely before scaffolding when relevant:
+If `users/ai/` exists, read these files completely before scaffolding when relevant:
 
 - `secure_page_pattern.md.php`
 - `00_start_here.md.php`
@@ -34,7 +34,7 @@ These files contain markdown behind a security wrapper and supplement the live f
 
 **In this repository**, also read
 [../elanregistry-overrides.md](../elanregistry-overrides.md) and
-`usersc/plugins/ai_prompts/custom_prompts/elanregistry_overrides.md.php`
+`usersc/ai/elanregistry_overrides.md.php`
 completely before scaffolding. This project replaces several bundled
 patterns below — DB-bound input, server values, AJAX endpoint location and
 response format, and page metadata. A project override always wins over a

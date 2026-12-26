@@ -64,7 +64,7 @@ order.
 - **[CODING_STANDARDS.md](development/CODING_STANDARDS.md)** - Code quality requirements, project conventions, and static analysis (PHPStan, phpcs, ESLint)
 - **[UI_STANDARDS.md](development/UI_STANDARDS.md)** - **Read before any UI change** — color tokens, card hierarchy, component patterns
 - **[STRICT_TYPE_HANDLING.md](development/STRICT_TYPE_HANDLING.md)** - PHP strict type handling patterns
-- **[UserSpice framework guidance](../usersc/plugins/ai_prompts/prompts/00_start_here.md.php)** - Read this before you build a custom solution.
+- **[UserSpice framework guidance](../users/ai/00_start_here.md.php)** - Read this before you build a custom solution.
 
 #### 🔧 SPECIALIZED TOPICS
 

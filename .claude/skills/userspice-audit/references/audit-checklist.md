@@ -18,7 +18,7 @@ Read this file completely before auditing. Apply only the rules below. Search pa
 - Raw `php://input` and `$_FILES` are outside this rule.
 - Default fix: `Input::get('field')` or `Input::exists()`.
 - **Project override:** in a repository with an `ElanRegistry\Input` class
-  (check `usersc/plugins/ai_prompts/custom_prompts/elanregistry_overrides.md.php`),
+  (check `usersc/ai/elanregistry_overrides.md.php`),
   the default fix for a value bound for the database is
   `ElanRegistry\Input::raw('field')`, not `\Input::get()` — `\Input::get()`
   HTML-encodes on input, and storing that encoded value causes double

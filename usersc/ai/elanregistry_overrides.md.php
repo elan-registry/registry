@@ -41,7 +41,7 @@ See `docs/development/CODING_STANDARDS.md` — Input Handling and Output Encodin
 
 ### POST/GET presence checks: `existsPost()` / `existsGet()`
 
-The shipped prompts show `Input::exists('post')` / `Input::exists('get')`. In files that
+The shipped prompts show `Input::exists()` / `Input::exists('get')`. In files that
 import `ElanRegistry\Input`, use the typed replacements instead:
 
 ```php
@@ -66,7 +66,7 @@ import `ElanRegistry\Input`, but any file using the ElanRegistry wrapper must ca
 
 ## 2. Server variables: use validated globals, not `$_SERVER` directly
 
-The shipped `secure_page_pattern` shows `securePage($_SERVER['PHP_SELF'])`.
+The shipped `secure_page_pattern` shows `securePage(Server::get('PHP_SELF'))`.
 In ElanRegistry, `$_SERVER` is never accessed directly in page code.
 
 `usersc/includes/server_globals.php` runs on every request and exposes validated,
@@ -106,28 +106,44 @@ response format (`{success, message, ...data}`), sets the correct HTTP status co
 
 ```php
 // ✅ CORRECT — use ApiResponse
-use ElanRegistry\Exceptions\CarNotFoundException;
+use ElanRegistry\ApiResponse;
+use ElanRegistry\Car\Car;
+use ElanRegistry\Input;
+use ElanRegistry\LogCategories;
 
-require_once $abs_us_root . $us_url_root . 'users/init.php';
-header('Content-Type: application/json');
+require_once '../../../users/init.php';
 
+if ($method !== 'POST') {
+    ApiResponse::error('Method not allowed', 405)->send();
+}
+
+// Only app/api/contact/ calls securePage(). An endpoint that needs a login checks it inline.
+if (!$user->isLoggedIn()) {
+    ApiResponse::unauthorized('Login required')->send();
+}
 if (!Token::check(Input::get('csrf'))) {
-    ApiResponse::forbidden('Invalid CSRF token.')->send();
+    ApiResponse::forbidden('Invalid CSRF token')->send();
 }
-if (!securePage($php_self)) { exit; }
 
-try {
-    $car = new Car((int)Input::get('id'));
-    ApiResponse::success('Car loaded.')
-        ->withData('car', $car->data())
-        ->send();
-} catch (CarNotFoundException $e) {
-    ApiResponse::notFound($e->getUserMessage())->send();
-} catch (\Exception $e) {
-    ApiResponse::serverError('An unexpected error occurred.')
-        ->withLogging($userId, LogCategories::LOG_CATEGORY_SYSTEM_ERROR, $e->getMessage())
+$userId = (int) $user->data()->id;
+$car = new Car((int) Input::get('car_id'));
+
+// A missing car does not throw.
+if (!$car->exists()) {
+    ApiResponse::notFound('Car not found')->send();
+}
+
+// A login is not enough: allow only the owner, or permission 2 or 3.
+if ($userId !== (int) $car->data()->user_id && !hasPerm([2, 3])) {
+    ApiResponse::forbidden('Unauthorized')
+        ->withLogging($userId, LogCategories::LOG_CATEGORY_ACCESS_DENIED, 'Unauthorized car request')
         ->send();
 }
+
+// Name each field. The full row holds owner data such as email and location.
+ApiResponse::success('Car loaded')
+    ->withData('car', ['id' => (int) $car->data()->id, 'model' => $car->data()->model])
+    ->send();
 
 // ❌ WRONG — raw json_encode, no logging, no status code
 echo json_encode(['success' => false, 'message' => 'Not found.']);
