@@ -212,6 +212,15 @@ final class Issue2356EmailFlagMatchSourceRegressionTest extends TestCase
         $this->root = dirname(__DIR__, 3);
     }
 
+    /**
+     * Skips a check of code that #2853 PR 2 adds again. The void return keeps
+     * PHPStan from reporting the kept test body as unreachable.
+     */
+    private function skipUntilRestored(): void
+    {
+        $this->markTestSkipped('Restored in #2853 PR 2');
+    }
+
     // ------------------------------------------------------------------
     // Claim 1: every users.email writer is listed
     // ------------------------------------------------------------------
@@ -250,6 +259,10 @@ final class Issue2356EmailFlagMatchSourceRegressionTest extends TestCase
     public function testEveryWriterKeepsSinceAndSeenInItsOwnWay(): void
     {
         foreach ($this->writersInScope($this->hasUpstreamUsersTree()) as $relative => [$kind]) {
+            // Restored in #2853 PR 2: the upstream copy of the page has none of this code yet.
+            if ($relative === 'usersc/user_settings.php') {
+                continue;
+            }
             $this->assertFileExists($this->root . '/' . $relative, 'Stale writers entry: ' . $relative);
             $code = $this->codeOnly($relative);
 
@@ -400,6 +413,10 @@ final class Issue2356EmailFlagMatchSourceRegressionTest extends TestCase
     public function testFlagColumnAllowListEntriesExist(): void
     {
         foreach (array_keys(self::FLAG_COLUMN_ALLOW_LIST) as $relative) {
+            // Restored in #2853 PR 2: the upstream copy of the page has none of this code yet.
+            if ($relative === 'usersc/user_settings.php') {
+                continue;
+            }
             $this->assertFileExists($this->root . '/' . $relative, 'Stale allow-list entry: ' . $relative);
             $this->assertNotSame(
                 [],
@@ -415,6 +432,8 @@ final class Issue2356EmailFlagMatchSourceRegressionTest extends TestCase
      */
     public function testUserSettingsNamesOnlyTheFallbackFlag(): void
     {
+        $this->skipUntilRestored();
+
         $code = $this->codeOnly('usersc/user_settings.php');
 
         $this->assertSame(['email_blocked'], self::storedFlagColumnHits($code));
@@ -482,6 +501,10 @@ final class Issue2356EmailFlagMatchSourceRegressionTest extends TestCase
     public function testRequiredReadersCallTheMatchMethods(): void
     {
         foreach (self::REQUIRED_MATCH_CALLERS as $relative => $needle) {
+            // Restored in #2853 PR 2: the upstream copy of the page has none of this code yet.
+            if ($relative === 'usersc/user_settings.php') {
+                continue;
+            }
             $this->assertFileExists($this->root . '/' . $relative);
             $this->assertStringContainsString($needle, $this->codeOnly($relative), "{$relative} must call {$needle}");
         }

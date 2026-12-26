@@ -361,12 +361,13 @@ after an item is written.
   - Check first: `ApiResponseTest.php` (`testBuilderIsImmutable` row `withLogging`, `testToArrayDoesNotIncludePendingLog`) use `DIAGNOSTICS`. `tests/integration/cars/CarUpdateRepositoryFailureTest.php` names `LOG_CATEGORY_CAR_UPDATE` in an assertion message.
   - Do this with #1997, which splits the overloaded categories in the same file.
 
-### `usersc/classes/Owner.php` + `usersc/user_settings.php` + `app/verify/verify_car.php` + `usersc/classes/Car/EmailEventApplier.php`
+### `usersc/classes/Owner.php` + `app/verify/verify_car.php` + `usersc/classes/Car/EmailEventApplier.php`
 
-- [ ] The `try { logger() } catch { error_log('[ElanRegistry] ...') }` guard is copied at about 7 sites. Rollback guards are in `Owner.php` (1), `user_settings.php` (4), `verify_car.php` (`rollbackQuietly()`) and `EmailEventApplier.php`. Remove all of them and call `logger()` and `rollback()` directly (see ERROR_HANDLING.md): `logger()` throws only when the database already failed the request (see #2449, #2561). Update `UserSettingsResumeVerificationEndpointTest`, which checks the "logger failed" text (found in #2393)
+- [ ] The `try { logger() } catch { error_log('[ElanRegistry] ...') }` guard is copied at about 3 sites. Rollback guards are in `Owner.php` (2), `verify_car.php` (`rollbackQuietly()`) and `EmailEventApplier.php`. Remove all of them and call `logger()` and `rollback()` directly (see ERROR_HANDLING.md): `logger()` throws only when the database already failed the request (see #2449, #2561). Update `UserSettingsResumeVerificationEndpointTest`, which checks the "logger failed" text (found in #2393)
 
 ### `usersc/classes/Owner.php`
 
+- [ ] Line ~1175 hashes a password with bcrypt cost 12. Upstream `user_settings.php` uses cost 13 for the same change. Align the cost, or record why it differs (found in #2853)
 - [ ] `validateAndSanitizeFields()` (~L1100) cuts `fname` and `lname` to 25 characters with `InputSanitizer::normalize()`. `CarValidator` (#2696) now refuses an over-long value with a message that names the limit. Make the owner name fields follow the same rule (found in /flow:finish-milestone v2.34.0)
 
 ### `usersc/classes/OwnerView.php` + `app/admin/includes/tab-owner_mgmt.php` (est. −11)

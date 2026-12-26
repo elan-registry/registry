@@ -2,14 +2,15 @@
 // mocks save.php or calls Car::update() directly; this one runs
 // buildCarDetails() through a real request.
 //
-// It cannot build a stale owner snapshot: user_settings.php syncs profile
-// changes to every car in the same request (#1873). So it edits an unrelated
-// field (comments) and asserts the car shows the owner's current name.
+// Until #2853 PR 2, user_settings.php does not sync profile changes to every
+// car (#1873). The spec edits an unrelated field (comments) and asserts that
+// the car shows the owner's current name.
 // WARNING: this test writes to a real car row.
 //
 // Local/Dev only for now; Test/Production enrollment is #2301.
 
 const { test, expect } = require('@playwright/test');
+const { passReauth } = require('../auth-helper.js');
 
 test.describe('Car edit — real buildCarDetails() owner-column refresh (#1962)', () => {
   // Skip outside the admin project. On Local/Dev without credentials,
@@ -29,6 +30,8 @@ test.describe('Car edit — real buildCarDetails() owner-column refresh (#1962)'
     // Read fname from the live DB, not .env.local, which can drift.
     await page.goto('usersc/user_settings.php');
     await page.waitForLoadState('domcontentloaded');
+    // The saved storageState can be older than the reauth window.
+    await passReauth(page, process.env.E2E_DEV_ADMIN_PASSWORD);
 
     const currentFname = await page.locator('#fname').inputValue();
     expect(currentFname, 'Precondition: E2E_DEV_ADMIN_USERNAME must have a first name set').not.toBe('');

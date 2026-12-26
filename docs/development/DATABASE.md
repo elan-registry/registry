@@ -452,12 +452,12 @@ the migration history in `database/migrations/` for the rest.
 
 **Password length limits are in two tables.** The form validation on join,
 reset and User Settings reads `settings.min_pw` and `settings.max_pw`. The
-checklist and the strength check on join and reset read
+checklist and the strength check on join, reset and User Settings read
 `us_password_strength.min_length` and `max_length`. Keep the pairs equal (6 and
-64). The upstream reset page checks the
-HTML-encoded password, so `&`, `<`, `>` and quotes count as 4 to 6 characters
-there. The UserSpice admin page changes only the
-`us_password_strength` values, so change both tables in a migration instead
+64). The strength check on the upstream reset page and on User Settings reads
+the HTML-encoded password. It uses `Input::get()`. So `&`, `<`, `>` and quotes
+count as 4 to 6 characters there. The UserSpice admin page changes only the
+`us_password_strength` values. Change both tables in a migration instead
 (#2814).
 
 #### `er_verification_settings` - Verification system configuration and telemetry (singleton row, `id = 1`)

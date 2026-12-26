@@ -159,6 +159,12 @@ parameters:
             path: app/api/contact/send-owner-email.php
             count: 1
 
+        # The upstream lines of the page stay unedited, so their log categories stay literals.
+        -
+            identifier: elanRegistry.logCategoryLiteral
+            path: usersc/user_settings.php
+            count: 7
+
         # UserSpice framework classes loaded at runtime via init.php — not autoloadable
         -
             message: '#(unknown|Instantiated) class (DB|Token|Input|User|Redirect|Session|Cookie|Server|Validate|TOTPHandler|Config|Menu|RateLimit)#'

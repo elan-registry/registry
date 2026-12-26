@@ -39,6 +39,8 @@ test.afterAll(() => {
 });
 
 test.describe('Resume registry email control (#1895)', () => {
+    test.skip(true, 'Restored in #2853 PR 2');
+
     test('suppressed owner resumes emails and the control is gone after the redirect', async ({ page }) => {
         await login(page, seeded.suppressed.username, seeded.suppressed.password);
         expect(await isLoggedIn(page)).toBe(true);

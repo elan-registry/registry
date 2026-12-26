@@ -38,6 +38,8 @@ final class UserSettingsResumeVerificationEndpointTest extends IntegrationTestCa
         $this->requireDatabase();
         $this->createdTempFiles = [];
         $this->failureTriggerName = null;
+        // The page is the upstream copy until PR 2 adds the Resume section again.
+        $this->markTestSkipped('Restored in #2853 PR 2');
     }
 
     protected function tearDown(): void
