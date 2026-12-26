@@ -19,7 +19,20 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 require_once '../users/init.php';
-require_once $abs_us_root . $us_url_root . 'users/includes/template/prep.php';
+// ELAN: start header
+// Loads the elanregistry child theme, then the upstream prep.php.
+require_once $abs_us_root . $us_url_root . 'usersc/includes/elanregistry_prep.php';
+
+use ElanRegistry\Car\CarRepository;
+use ElanRegistry\Car\CarVerificationManager;
+use ElanRegistry\Exceptions\CarDatabaseException;
+use ElanRegistry\Exceptions\OwnerDatabaseException;
+use ElanRegistry\Exceptions\OwnerUpdateException;
+use ElanRegistry\Exceptions\OwnerValidationException;
+use ElanRegistry\Input as ElanInput;
+use ElanRegistry\LogCategories;
+use ElanRegistry\Owner;
+// ELAN: end header
 
 if (!securePage(Server::get('PHP_SELF'))) {
   die();
@@ -57,6 +70,19 @@ $validation = new Validate();
 $userdetails = $user->data();
 
 $allowPasswords = passwordsAllowed($settings->no_passwords);
+// ELAN: start profile
+$ownerId = (int) $userId;
+$repo = new CarRepository(dbi());
+$profileQ = $db->query('SELECT * FROM profiles WHERE user_id = ?', [$ownerId]);
+if ($profileQ->count() === 0) {
+  // usersc/scripts/during_user_creation.php adds the profile with each new
+  // account. A missing row means that step failed.
+  logger($ownerId, LogCategories::LOG_CATEGORY_USER, "user_settings.php: user {$ownerId} has no profiles row");
+  echo '<h2>An error occurred loading your account. Please contact the registry.</h2>';
+  exit;
+}
+$profiledetails = $profileQ->first();
+// ELAN: end profile
 //Temporary Success Message
 $holdover = Input::get('success');
 if ($holdover == 'true') {
@@ -79,9 +105,50 @@ if (!empty($_POST)) {
         Redirect::to($us_url_root . 'users/logout.php');
       }
     }
+    // ELAN: start resume registry email
+    // Owner self-service resume (#1895). It ends the request, so no other
+    // field is written. The owner comes from the session, not from the POST.
+    if (isset($_POST['resume_verification_emails'])) {
+      $repo->beginTransaction();
+      try {
+        // The transaction covers the profile write and its audit row.
+        $resumed = (new CarVerificationManager($repo))->clearSuppressedForOwnerByOwner($ownerId);
+        // Read before the commit, so a failed read also changes nothing.
+        $effectiveFlags = $repo->effectiveEmailFlags($ownerId);
+        $repo->commit();
+      } catch (CarDatabaseException $e) {
+        $repo->rollback();
+        logger($ownerId, LogCategories::LOG_CATEGORY_EMAIL_BOUNCED, "user_settings.php: OPT-OUT CLEARED BY OWNER failed for owner {$ownerId}: " . $e->getMessage());
+        usError('Verification emails could not be resumed. Nothing was changed. Please try again or contact support.');
+        Redirect::to('user_settings.php');
+        exit;
+      }
+
+      // Resume clears only the owner's opt-out. A block or a bounce stays, so
+      // the message must not say that emails start again.
+      if ($effectiveFlags->blocked && !$resumed) {
+        usError('Verification emails are paused because our email provider flagged your address. Change your email address or contact an admin.');
+      } elseif ($effectiveFlags->blocked) {
+        usWarning('Your opt-out is removed. Verification emails stay paused because our email provider flagged your address. Change your email address or contact an admin.');
+      } elseif ($effectiveFlags->bounced && !$resumed) {
+        usError('Verification emails are paused because email to your address bounced. Update your email address to turn them back on.');
+      } elseif ($effectiveFlags->bounced) {
+        usWarning('Your opt-out is removed. Verification emails stay paused because email to your address bounced. Update your email address to turn them back on.');
+      } else {
+        usSuccess('Registry email is resumed.');
+      }
+      Redirect::to('user_settings.php');
+      exit;
+    }
+    // ELAN: end resume registry email
     //if you make it this far, we're going to mark your account as modified.  This will allow other plugins to work.  And it's not that serious.
     $db->update('users', $user->data()->id, ['modified' => date("Y-m-d")]);
     $displayname = Input::get('username');
+    // ELAN: start no username change
+    // The page has no username field. Without this, upstream reads the absent
+    // field as a change to an empty name when username changes are on.
+    $displayname = $userdetails->username;
+    // ELAN: end no username change
     if ($userdetails->username != $displayname && ($settings->change_un == 1 || (($settings->change_un == 2) && ($user->data()->un_changed == 0)))) {
       $fields = [
         'username' => $displayname,
@@ -112,6 +179,18 @@ if (!empty($_POST)) {
         }
       }
     }
+    // ELAN: start name length
+    // Upstream allows 60 characters, but Owner cuts a name to 25 with no
+    // message. Reject a longer new name here, before upstream writes it.
+    $nameErrors = [];
+    foreach (['fname' => 'GEN_FNAME', 'lname' => 'GEN_LNAME'] as $field => $label) {
+      $name = ElanInput::raw($field);
+      if ($name !== null && $name !== $userdetails->$field && mb_strlen($name) > 25) {
+        $nameErrors[] = lang($label) . ' must be 25 characters or less.';
+        $_POST[$field] = $userdetails->$field;
+      }
+    }
+    // ELAN: end name length
     //Update first name
     $fname = ucfirst(Input::get('fname'));
     if ($userdetails->fname != $fname) {
@@ -239,6 +318,13 @@ if (!empty($_POST)) {
         foreach ($validation->errors() as $error) {
           $errors[] = $error;
         }
+        // ELAN: start unreadable password
+        // Input::get() returns '' for text that is not valid UTF-8 and for a
+        // password of spaces only. The account would get the hash of ''.
+        if (Input::get('password') === '') {
+          $errors[] = lang('JOIN_INVALID_PW');
+        }
+        // ELAN: end unreadable password
 
         if (empty($errors)) {
           //process
@@ -264,27 +350,163 @@ if (!empty($_POST)) {
         }
       }
     }
+    // ELAN: start owner contact
+    // The upstream code above does not know the profile or the cars. This block
+    // writes the owner contact fields through Owner, which also copies them to
+    // the owner's cars. A website clear is a separate write.
+    $ownerFields = [];
+    $ownerSuccesses = [];
+    // Added here, so that a long name does not stop a password change.
+    $errors = array_merge($errors, $nameErrors);
+
+    // Upstream stored the names and a direct email change HTML-encoded. Store
+    // the raw text. A staged email change writes only email_new, so users.email
+    // is unchanged here and an unconfirmed address never reaches a car.
+    $storedUser = $db->query('SELECT fname, lname, email FROM users WHERE id = ?', [$ownerId])->first();
+    if ($storedUser->fname != $userdetails->fname) {
+      $ownerFields['fname'] = ucfirst(ElanInput::raw('fname') ?? '');
+    }
+    if ($storedUser->lname != $userdetails->lname) {
+      $ownerFields['lname'] = ucfirst(ElanInput::raw('lname') ?? '');
+    }
+    if ($storedUser->email != $userdetails->email) {
+      $ownerFields['email'] = ElanInput::raw('email') ?? '';
+    }
+
+    // An empty city and country mean that the location picker did not load the
+    // current location, so keep the stored location.
+    $newCity = ElanInput::raw('city') ?? '';
+    $newState = ElanInput::raw('state') ?? '';
+    $newCountry = ElanInput::raw('country') ?? '';
+    $locationChanged = $profiledetails->city != $newCity
+      || $profiledetails->state != $newState
+      || $profiledetails->country != $newCountry;
+    if (($newCity !== '' || $newCountry !== '') && $locationChanged) {
+      $validation->check($_POST, [
+        'city' => ['display' => 'City', 'required' => true, 'min' => 1, 'max' => 100],
+        'state' => ['display' => 'State', 'required' => true, 'min' => 1, 'max' => 100],
+        'country' => ['display' => 'Country', 'required' => true, 'min' => 1, 'max' => 100],
+      ]);
+      if ($validation->passed()) {
+        $ownerFields['city'] = ucfirst($newCity);
+        $ownerFields['state'] = ucfirst($newState);
+        $ownerFields['country'] = ucfirst($newCountry);
+        $newLat = ElanInput::raw('lat') ?? '';
+        $newLon = ElanInput::raw('lon') ?? '';
+        if ($newLat !== '' && $newLon !== '') {
+          $ownerFields['lat'] = $newLat;
+          $ownerFields['lon'] = $newLon;
+          $ownerSuccesses[] = 'Location updated successfully.';
+        } else {
+          $ownerSuccesses[] = 'Location text updated. Use the location picker to add coordinates for map display.';
+        }
+      } else {
+        foreach ($validation->errors() as $error) {
+          $errors[] = $error;
+        }
+      }
+    }
+
+    $clearWebsite = false;
+    $newWebsite = ElanInput::raw('website');
+    if ($newWebsite !== null && $profiledetails->website != $newWebsite) {
+      // Remove the characters that are not legal in a URL.
+      $websiteUrl = (string) preg_replace('/[^a-zA-Z0-9\-._~:\/?#\[\]@!$&\'()*+,;=%]/', '', $newWebsite);
+      $websiteScheme = strtolower((string) parse_url($websiteUrl, PHP_URL_SCHEME));
+      if ($newWebsite === '') {
+        $clearWebsite = true;
+      } elseif (strlen($websiteUrl) > 100) {
+        // profiles.website and cars.website hold 100 characters.
+        $errors[] = 'Website URL must be 100 characters or less.';
+      } elseif (!filter_var($websiteUrl, FILTER_VALIDATE_URL)) {
+        $errors[] = 'Website URL must start with http:// or https:// (e.g. https://example.com)';
+        logger($ownerId, LogCategories::LOG_CATEGORY_VALIDATION_ERROR, "Invalid website URL rejected for user {$ownerId}");
+      } elseif (!in_array($websiteScheme, ['http', 'https'], true)) {
+        $errors[] = 'Website URL must use http:// or https:// (e.g. https://example.com)';
+        logger($ownerId, LogCategories::LOG_CATEGORY_SECURITY, "Non-http/https website scheme rejected for user {$ownerId}: scheme='{$websiteScheme}'");
+      } else {
+        $ownerFields['website'] = $websiteUrl;
+        $ownerSuccesses[] = 'Website updated.';
+      }
+    }
+
+    // No "try again": a second submit finds no change, so it copies nothing.
+    $partialSaveMessage = 'Some of your changes may not be saved or copied to your cars. Check your details and contact support.';
+    try {
+      $syncResult = null;
+      if ($ownerFields !== []) {
+        $syncResult = (new Owner($ownerId))->updateProfileAndSync($ownerFields);
+        $successes = array_merge($successes, $ownerSuccesses);
+      }
+      if ($clearWebsite) {
+        // Owner::update() drops empty values, so it cannot clear the website.
+        // This runs after the write above: if that write fails, the website
+        // stays, and the next submit does both. This sync covers all fields.
+        if ($db->update('profiles', (int) $profiledetails->id, ['website' => ''])) {
+          $successes[] = 'Website removed.';
+          logger($ownerId, LogCategories::LOG_CATEGORY_USER, "Website removed by user {$ownerId}");
+          $syncResult = (new Owner($ownerId))->syncOwnerFieldsToCars();
+        } else {
+          $errors[] = 'Failed to remove website. Please try again.';
+          logger($ownerId, LogCategories::LOG_CATEGORY_DATABASE_ERROR, "Failed to clear website for user {$ownerId}: " . $db->errorString());
+        }
+      }
+
+      if ($syncResult !== null && !$syncResult->isCompleteSuccess()) {
+        // totalCount() includes the skipped cars, so name them too (#1954).
+        $syncError = sprintf(
+          'Owner details saved, but synchronized to only %d of %d car(s). %s',
+          $syncResult->updatedCount(),
+          $syncResult->totalCount(),
+          $syncResult->failedCarsPhrase()
+        );
+        if ($syncResult->skippedCount() > 0) {
+          $syncError .= ' ' . $syncResult->skippedCarsPhrase();
+        }
+        $errors[] = $syncError . ' Please contact support if this persists.';
+      } elseif ($syncResult !== null && $syncResult->updatedCount() > 0) {
+        $successes[] = "Owner details synchronized to {$syncResult->updatedCount()} car(s).";
+      }
+    } catch (OwnerValidationException | OwnerUpdateException $e) {
+      // Owner wrote nothing. Upstream can have saved a name or an email already.
+      logger($ownerId, $e->getLogCategory(), "user_settings.php: owner profile update failed for user {$ownerId}: " . $e->getMessage());
+      $errors[] = array_intersect_key($ownerFields, ['fname' => 0, 'lname' => 0, 'email' => 0]) === []
+        ? $e->getUserMessage()
+        : $partialSaveMessage;
+    } catch (OwnerDatabaseException | CarDatabaseException $e) {
+      // The load or the car sync failed. The profile can be saved already, so
+      // the message must not say that nothing was saved.
+      logger($ownerId, LogCategories::LOG_CATEGORY_DATABASE_ERROR, "user_settings.php: owner load or car sync failed for user {$ownerId}: " . $e->getMessage());
+      $errors[] = $partialSaveMessage;
+    }
+    // ELAN: end owner contact
   }
 
   sessionValMessages($errors, $successes);
   Redirect::to("user_settings.php");
 }
 
+// ELAN: start paused email notice
+// An opt-out or a provider block pauses verification email for every car of the
+// owner. Resume clears only the opt-out. A block applies only while its address
+// is the current users.email (#2356).
+$effectiveFlags = $repo->effectiveEmailFlags($ownerId);
+$ownerClearable = $effectiveFlags->optedOut;
+$emailBlocked = $effectiveFlags->blocked;
+$emailSuppressed = $ownerClearable || $emailBlocked;
+$pausedCarCount = $emailSuppressed ? count($repo->findVerificationStateByOwner($ownerId)) : 0;
+// ELAN: end paused email notice
+
 ?>
 <div class="container my-5">
   <div class="row">
-    <aside class="col-sm-12 col-md-2">
-      <p><img src="<?= $grav; ?>" class="img-thumbnail profile-replacer" alt="Generic placeholder thumbnail"></p>
-    </aside>
-    <main class="col-sm-12 col-md-10">
+    <?php // ELAN: start no profile picture. Upstream has a Gravatar picture here and a notice below the heading. The registry shows no profile pictures. ?>
+    <main class="col-12">
+    <?php // ELAN: end no profile picture ?>
       <h1><?= lang('SET_UPDATE'); ?></h1>
       <?php
-      if (!pluginActive('profile_pic', true)) {
-        // the link lives inside the translated string, so color it here: plain link
-        // blue fails contrast on the alert background; the alert's own link color passes
-        echo "<style nonce='" . htmlspecialchars($userspice_nonce ?? '') . "'>.alert.gravitar-message a:not(.btn):not(.nav-link){color:var(--bs-alert-link-color);font-weight:600;}</style>";
-        echo "<div class='alert alert-info gravitar-message p-3 mt-3 mb-4'>" . lang('SET_GRAVITAR') . "</div>";
-      }
+      // ELAN: start no profile picture notice. Upstream shows the SET_GRAVITAR notice here.
+      // ELAN: end no profile picture notice
       if ($errors) {
         display_errors($errors);
       }
@@ -302,6 +524,26 @@ if (!empty($_POST)) {
         </p>
       <?php } // End cloak button 
       ?>
+      <?php // ELAN: start resume section ?>
+      <?php if ($emailSuppressed): ?>
+        <section id="resume-emails" class="mb-4">
+          <p>
+            <?php // A block alone does not stop a message from an admin, so the text says that all registry email is paused only for an opt-out. ?>
+            <?= $ownerClearable ? 'Registry email is paused for you.' : 'Some registry email is paused for you.' ?> This includes verification email for <?= $pausedCarCount ?> of your cars.
+          </p>
+          <?php if ($ownerClearable): ?>
+            <p>You opted out. The opt-out stops all registry email except account mail (password reset, sign-in, and email change). Resume to get registry email again.</p>
+            <form name="resumeVerificationEmails" action="" method="post">
+              <input type="hidden" name="csrf" value="<?= htmlspecialchars(Token::generate(), ENT_QUOTES, 'UTF-8') ?>" />
+              <button class="btn btn-primary" type="submit" name="resume_verification_emails" value="1">Resume registry email</button>
+            </form>
+          <?php endif; ?>
+          <?php if ($emailBlocked): ?>
+            <p class="mt-2 mb-0">Our email provider flagged your address.<?= $ownerClearable ? ' This button does not clear that flag.' : '' ?> The flag stops verification email and messages from other owners. Change your email address or <a href="<?= htmlspecialchars($us_url_root . 'app/owner/contact/index.php', ENT_QUOTES, 'UTF-8') ?>">contact an admin</a>.</p>
+          <?php endif; ?>
+        </section>
+      <?php endif; ?>
+      <?php // ELAN: end resume section ?>
       <div class="border bg-body-tertiary p-4 alternate-background">
         <form name="updateAccount" action="" method="post">
           <!-- Username -->
@@ -311,17 +553,8 @@ if (!empty($_POST)) {
           $readonly_email = ($settings->change_un == 3);
           $email_input_class = $readonly_email ? "form-control-plaintext" : "form-control";
           ?>
-          <div class="row mb-3" id="username-group">
-            <label for="username" class="col-form-label col-12 col-md-3text-end"><?= lang('GEN_UNAME'); ?></label>
-            <div class="col-12 <?= $secondCol ?>">
-              <input class="<?= $input_class; ?>" type="text" id="username" name="username" value="<?= safeReturn($userdetails->username, true); ?>" autocomplete="off" <?= $readonly_username ? 'readonly' : ''; ?>>
-              <?php if ($readonly_username) { ?>
-                <sup>
-                  <span class="input-group-addon" data-toggle="tooltip" title="<?= lang(($settings->change_un == 0 || $settings->change_un == 3) ? 'SET_NOCHANGE' : 'SET_ONECHANGE'); ?>"><?= lang('SET_WHY'); ?></span>
-                </sup>
-              <?php } ?>
-            </div>
-          </div>
+          <?php // ELAN: start no username field. Upstream has the username row here. ?>
+          <?php // ELAN: end no username field ?>
           <!-- First Name -->
           <div class="row mb-3" id="fname-group">
             <label for="fname" class="col-form-label col-12 col-md-3text-end"><?= lang('GEN_FNAME'); ?></label>
@@ -336,6 +569,27 @@ if (!empty($_POST)) {
             </div>
           </div>
 
+          <?php // ELAN: start location and website ?>
+          <div class="row mb-3" id="location-group">
+            <div class="col-12 <?= $secondCol ?>">
+            <span class="col-form-label d-block">Location</span>
+            <p class="text-body-secondary small">
+              <i class="fas fa-info-circle" aria-hidden="true"></i>
+              Use GPS button on mobile or search for your location. Your location will be synchronized to all your registered cars.
+            </p>
+            <div id="location-picker-settings" class="location-picker-container"></div>
+            </div>
+          </div>
+          <div class="row mb-3" id="website-group">
+            <label for="website" class="col-form-label col-12">Website</label>
+            <div class="col-12 <?= $secondCol ?>">
+              <input class="form-control" type="text" id="website" name="website" maxlength="100" value="<?= htmlspecialchars($profiledetails->website ?? '', ENT_QUOTES, 'UTF-8') ?>" aria-describedby="website-help" />
+              <div class="form-text" id="website-help">Anyone can see this on the public page of each car you own.</div>
+            </div>
+          </div>
+          <?php // The email notices link to this anchor. ?>
+          <div id="account-email"></div>
+          <?php // ELAN: end location and website ?>
           <!-- Email -->
           <div class="row mb-3" id="email-group">
             <label for="email" class="col-form-label col-12 col-md-3text-end"><?= lang('GEN_EMAIL'); ?></label>
@@ -355,15 +609,19 @@ if (!empty($_POST)) {
               <label for="password" class="col-form-label col-12 col-md-3text-end"><?= lang('PW_NEW'); ?></label>
               <div class="col-12 <?= $secondCol ?>">
                 <div class="input-group">
-                  <button type="button" class="btn btn-secondary input-group-addon password_view_control" aria-label="<?= lang('PW_SHOWS'); ?>" aria-controls="password confirm"><span class="fa fa-eye" aria-hidden="true"></span></button>
+                  <?php // ELAN: start show password button. Upstream has the button before the input. ?>
                   <input class="form-control" type="password" name="password" id="password" <?= ($pw_settings->meter_active == 1) ? 'aria-describedby="passwordhelp"' : '' ?> autocomplete="off">
+                  <button type="button" class="btn btn-secondary input-group-addon password_view_control" aria-label="<?= lang('PW_SHOWS'); ?>" aria-controls="password confirm"><span class="fa fa-eye" aria-hidden="true"></span></button>
+                  <?php // ELAN: end show password button ?>
                 </div>
 
                 <label for="confirm" class="col-form-label col-12 col-md-3text-end"><?= lang('PW_CONF'); ?></label>
 
                 <div class="input-group">
-                  <button type="button" class="btn btn-secondary input-group-addon password_view_control" aria-label="<?= lang('PW_SHOWS'); ?>" aria-controls="password confirm"><span class="fa fa-eye" aria-hidden="true"></span></button>
+                  <?php // ELAN: start show confirm button. Upstream has the button before the input. ?>
                   <input type="password" id="confirm" name="confirm" class="form-control" autocomplete="new-password" aria-describedby="confirm-help">
+                  <button type="button" class="btn btn-secondary input-group-addon password_view_control" aria-label="<?= lang('PW_SHOWS'); ?>" aria-controls="password confirm"><span class="fa fa-eye" aria-hidden="true"></span></button>
+                  <?php // ELAN: end show confirm button ?>
                   <span id="confirm-help" class="visually-hidden"><?= lang('SET_PW_MATCH'); ?></span>
                   <span class="btn btn-secondary input-group-addon" data-toggle="tooltip" title="<?= lang('SET_PW_MATCH'); ?>" aria-hidden="true">?</span>
                 </div>
@@ -418,4 +676,42 @@ if (!empty($_POST)) {
   });
 </script>
 <script nonce="<?= htmlspecialchars($userspice_nonce ?? '') ?>" src="<?= $us_url_root ?>users/js/password-view.js?v=<?= filemtime($abs_us_root . $us_url_root . 'users/js/password-view.js') ?>"></script>
+<?php // ELAN: start location picker script ?>
+<link rel="stylesheet" href="<?= $us_url_root ?>app/assets/css/location-picker.min.css?v=<?= ASSET_VERSION ?>">
+<script src="<?= $us_url_root ?>app/assets/js/location-picker.min.js?v=<?= ASSET_VERSION ?>"></script>
+<script nonce="<?= htmlspecialchars($userspice_nonce ?? '', ENT_QUOTES, 'UTF-8') ?>">
+  $(document).ready(function() {
+    const pickerId = 'location-picker-settings';
+    new LocationPicker({
+      containerId: pickerId,
+      csrfToken: <?= safeJsonEncodeForJs(Token::generate()) ?>,
+      urlRoot: <?= safeJsonEncodeForJs($us_url_root) ?>,
+      showGPS: true,
+      required: true
+    });
+
+    const current = {
+      city: <?= safeJsonEncodeForJs($profiledetails->city) ?>,
+      state: <?= safeJsonEncodeForJs($profiledetails->state) ?>,
+      country: <?= safeJsonEncodeForJs($profiledetails->country) ?>,
+      lat: <?= safeJsonEncodeForJs($profiledetails->lat) ?>,
+      lon: <?= safeJsonEncodeForJs($profiledetails->lon) ?>
+    };
+    if (!current.city || !current.country) {
+      return;
+    }
+    const displayText = [current.city, current.state, current.country].filter(Boolean).join(', ');
+    document.getElementById(pickerId + '-input').value = displayText;
+    if (!current.lat || !current.lon) {
+      return;
+    }
+    Object.keys(current).forEach(function(field) {
+      document.getElementById(pickerId + '-' + field).value = current[field];
+    });
+    document.getElementById(pickerId + '-selected-text').textContent = displayText;
+    document.getElementById(pickerId + '-coords').textContent = current.lat + ', ' + current.lon;
+    document.getElementById(pickerId + '-selected').classList.remove('d-none');
+  });
+</script>
+<?php // ELAN: end location picker script ?>
 <?php require_once $abs_us_root . $us_url_root . 'users/includes/html_footer.php'; ?>

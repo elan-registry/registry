@@ -9,7 +9,7 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * #2853, #2376, #2368: the account change POST of usersc/user_settings.php,
- * which is a copy of the upstream UserSpice page.
+ * which is the upstream UserSpice page plus marked custom parts.
  *
  * Each request runs in a subprocess (Redirect::to() calls exit()), and the
  * tests assert on the database and the session flash messages.
@@ -310,6 +310,220 @@ final class UserSettingsAccountChangeEndpointTest extends IntegrationTestCase
         $this->assertSame(hashVericode((string) $options['vericode']), $row['vericode']);
     }
 
+    /**
+     * The post, and the values that profiles, users and cars must then hold.
+     *
+     * @return array<string, array{array<string, string>, array<string, string>}>
+     */
+    public static function ownerContactProvider(): array
+    {
+        return [
+            'name' => [['fname' => 'Colin', 'lname' => 'Chapman'], ['fname' => 'Colin', 'lname' => 'Chapman']],
+            'name with an apostrophe is stored raw' => [['lname' => "O'Brien"], ['lname' => "O'Brien"]],
+            'location' => [
+                ['city' => "L'Aquila", 'state' => 'Abruzzo', 'country' => 'Italy', 'lat' => '42.35', 'lon' => '13.4'],
+                ['city' => "L'Aquila", 'state' => 'Abruzzo', 'country' => 'Italy', 'lat' => '42.35', 'lon' => '13.4'],
+            ],
+            'website' => [['website' => 'https://new.example.com/a'], ['website' => 'https://new.example.com/a']],
+            'cleared website' => [['website' => ''], ['website' => '']],
+            'cleared website and a name' => [['website' => '', 'fname' => 'Colin'], ['website' => '', 'fname' => 'Colin']],
+        ];
+    }
+
+    /**
+     * @param array<string, string> $changes
+     * @param array<string, string> $expected
+     */
+    #[DataProvider('ownerContactProvider')]
+    public function testOwnerContactChangeReachesTheProfileAndTheCars(array $changes, array $expected): void
+    {
+        $userId = $this->createSettingsUser();
+        $this->db->query("UPDATE profiles SET website = 'https://old.example.com' WHERE user_id = ?", [$userId]);
+        $carId = $this->createTestCar($userId, ['website' => 'https://old.example.com']);
+
+        $result = $this->postSettings($userId, $changes);
+
+        $this->assertSame([], $result['flash']['error']);
+        $owner = $this->ownerRow($userId);
+        $car = $this->carRow($carId);
+        foreach ($expected as $column => $value) {
+            $this->assertEquals($value, $owner[$column], "Owner {$column}");
+            $this->assertEquals($value, $car[$column], "Car {$column}");
+        }
+    }
+
+    /** The location picker leaves its fields empty when it cannot show the stored location. */
+    public function testEmptyLocationFieldsKeepTheStoredLocation(): void
+    {
+        $userId = $this->createSettingsUser();
+        $this->db->query("UPDATE profiles SET city = 'Hethel', state = 'Norfolk', country = 'UK' WHERE user_id = ?", [$userId]);
+
+        $result = $this->postSettings($userId, ['fname' => 'Colin', 'city' => '', 'state' => '', 'country' => '', 'lat' => '', 'lon' => '']);
+
+        $this->assertSame([], $result['flash']['error']);
+        $owner = $this->ownerRow($userId);
+        $this->assertSame(['Colin', 'Hethel', 'Norfolk', 'UK'], [$owner['fname'], $owner['city'], $owner['state'], $owner['country']]);
+    }
+
+    /** A website is shown as a link to other members, so only http and https are allowed. */
+    public function testWebsiteWithAnotherSchemeIsRejected(): void
+    {
+        $userId = $this->createSettingsUser();
+        $before = $this->ownerRow($userId)['website'];
+        $carId = $this->createTestCar($userId, ['fname' => 'Before']);
+
+        $result = $this->postSettings($userId, ['website' => 'javascript://example.com/%0aalert(1)', 'fname' => 'Colin']);
+
+        $this->assertStringContainsString('must use http:// or https://', implode(' ', $result['flash']['error']));
+        $this->assertSame($before, $this->ownerRow($userId)['website']);
+        $this->assertSame('Colin', $this->carRow($carId)['fname'], 'The other changes must still reach the cars');
+    }
+
+    public function testDirectEmailChangeReachesTheCarsAndRecordsTheAddress(): void
+    {
+        $this->changeSetting('email', 'email_act', 0);
+        $userId = $this->createSettingsUser();
+        $carId = $this->createTestCar($userId, ['email' => 'before@example.invalid']);
+        $this->db->query("UPDATE profiles SET email_address_seen = 'before@example.invalid', email_address_since = '2020-01-01 00:00:00' WHERE user_id = ?", [$userId]);
+        $newEmail = "o'neil_{$userId}@example.invalid";
+
+        $result = $this->postSettings($userId, ['email' => $newEmail]);
+
+        $this->assertSame([], $result['flash']['error']);
+        $owner = $this->ownerRow($userId);
+        $this->assertSame($newEmail, $owner['email']);
+        $this->assertSame($newEmail, $this->carRow($carId)['email']);
+        $this->assertSame($newEmail, $owner['email_address_seen']);
+        $this->assertGreaterThan('2020-01-01 00:00:00', (string) $owner['email_address_since']);
+    }
+
+    public function testStagedEmailChangeKeepsTheOldAddressOnTheCars(): void
+    {
+        $this->saveBrevoTestKey();
+        $userId = $this->createSettingsUser();
+        $oldEmail = (string) $this->userRow($userId)['email'];
+        $carId = $this->createTestCar($userId, ['email' => $oldEmail]);
+
+        // The name change makes the car sync run.
+        $this->postSettings($userId, ['email' => "new_{$userId}@example.invalid", 'fname' => 'Colin'], [
+            'reauthAgeMinutes' => 0,
+            'env' => ['US_ENVIRONMENT' => 'development', 'BREVO_API_HOST' => 'http://mock-brevo:8080/v3'],
+        ]);
+
+        $this->assertSame("new_{$userId}@example.invalid", $this->userRow($userId)['email_new']);
+        $car = $this->carRow($carId);
+        $this->assertSame(['Colin', $oldEmail], [$car['fname'], $car['email']]);
+    }
+
+    /** @return array<string, array{string}> */
+    public static function unreadablePasswordProvider(): array
+    {
+        return [
+            'not valid UTF-8' => ["abcdefgh\xB1\x31"],
+            'spaces only' => ['        '],
+        ];
+    }
+
+    /** Input::get() returns '' for these, so upstream would store the hash of an empty password. */
+    #[DataProvider('unreadablePasswordProvider')]
+    public function testUnreadablePasswordIsRejectedWithTheStrengthRulesOff(string $password): void
+    {
+        $this->changeSetting('us_password_strength', 'enforce_rules', 0);
+        $userId = $this->createSettingsUser();
+        $before = $this->passwordHash($userId);
+
+        $result = $this->postSettings($userId, $this->newPassword($password));
+
+        $this->assertStringContainsString('Your password is invalid', implode(' ', $result['flash']['error']));
+        $this->assertSame($before, $this->passwordHash($userId));
+    }
+
+    /** A user with no profiles row is corrupt data. The page must stop before it writes. */
+    public function testMissingProfileRowStopsThePageBeforeAnyWrite(): void
+    {
+        $userId = $this->createSettingsUser();
+        $this->db->query('DELETE FROM profiles WHERE user_id = ?', [$userId]);
+        $before = $this->userRow($userId);
+
+        $result = $this->postSettings($userId, ['fname' => 'Colin']);
+
+        $this->assertStringContainsString('An error occurred loading your account.', $result['raw']);
+        $this->assertSame($before, $this->userRow($userId));
+    }
+
+    /** Upstream allows 60 characters, and Owner cuts to 25. The page must reject, not cut. */
+    public function testNameOver25CharactersIsRejectedAndThePasswordStillChanges(): void
+    {
+        $userId = $this->createSettingsUser();
+        $before = $this->ownerRow($userId)['fname'];
+        $carId = $this->createTestCar($userId, ['fname' => 'Before']);
+        $hash = $this->passwordHash($userId);
+
+        $result = $this->postSettings($userId, ['fname' => str_repeat('a', 26)] + $this->newPassword('Str0ng!Passw0rd#2853'));
+
+        $this->assertStringContainsString('must be 25 characters or less', implode(' ', $result['flash']['error']));
+        $this->assertSame($before, $this->ownerRow($userId)['fname']);
+        $this->assertSame('Before', $this->carRow($carId)['fname']);
+        $this->assertNotSame($hash, $this->passwordHash($userId));
+    }
+
+    /** Only the filtered text is empty here, so the stored website must stay. */
+    public function testWebsiteWithNoUrlCharacterIsRejectedAndNotRemoved(): void
+    {
+        $userId = $this->createSettingsUser();
+        $this->db->query("UPDATE profiles SET website = 'https://old.example.com' WHERE user_id = ?", [$userId]);
+
+        $result = $this->postSettings($userId, ['website' => 'сайт']);
+
+        $this->assertNotSame([], $result['flash']['error']);
+        $this->assertSame('https://old.example.com', $this->ownerRow($userId)['website']);
+    }
+
+    /** Upstream saved the name before Owner rejected the latitude, so "not saved" would be false. */
+    public function testRejectedOwnerWriteAfterANameChangeDoesNotSayNothingWasSaved(): void
+    {
+        $userId = $this->createSettingsUser();
+
+        $result = $this->postSettings($userId, ['fname' => 'Colin', 'city' => 'Hethel', 'state' => 'Norfolk', 'country' => 'UK', 'lat' => '91', 'lon' => '0']);
+
+        $this->assertStringContainsString('may not be saved or copied to your cars', implode(' ', $result['flash']['error']));
+    }
+
+    /** #1954: a car that cannot be written is named, and no success line counts it. */
+    public function testPartialCarSyncNamesTheShortfall(): void
+    {
+        $userId = $this->createSettingsUser();
+        $this->createTestCar($userId);
+        $failingCarId = $this->createTestCar($userId);
+        $trigger = 'trg_2853_sync_fail_' . $failingCarId;
+        $this->db->query("CREATE TRIGGER {$trigger} BEFORE INSERT ON cars_hist FOR EACH ROW "
+            . "BEGIN IF NEW.car_id = {$failingCarId} AND NEW.operation = 'OWNER_SYNC' THEN "
+            . "SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'simulated sync failure'; END IF; END");
+
+        try {
+            $result = $this->postSettings($userId, ['fname' => 'Colin']);
+        } finally {
+            $this->db->query("DROP TRIGGER IF EXISTS {$trigger}");
+        }
+
+        $this->assertStringContainsString('synchronized to only 1 of 2 car(s)', implode(' ', $result['flash']['error']));
+        $this->assertStringNotContainsString('synchronized to 1 car', implode(' ', $result['flash']['success']));
+    }
+
+    /** The page has no username field. A forged or absent one must do nothing, also when username changes are on. */
+    public function testUsernameIsNeverChangedWithUsernameChangesOn(): void
+    {
+        $this->changeSetting('settings', 'change_un', 1);
+        $userId = $this->createSettingsUser();
+        $before = $this->userRow($userId)['username'];
+
+        $result = $this->postSettings($userId, ['username' => '', 'fname' => 'Colin']);
+        $this->postSettings($userId, ['username' => "forged_{$userId}"]);
+
+        $this->assertSame([], $result['flash']['error']);
+        $this->assertSame($before, $this->userRow($userId)['username']);
+    }
+
     /** The test schema can lack the `email` row that the page reads email_act from. */
     private function ensureEmailRow(): void
     {
@@ -393,6 +607,27 @@ final class UserSettingsAccountChangeEndpointTest extends IntegrationTestCase
     {
         $row = $this->db->query('SELECT * FROM users WHERE id = ?', [$userId])->first();
         $this->assertIsObject($row, "Test setup: no users row {$userId}");
+
+        return (array) $row;
+    }
+
+    /** @return array<string, mixed> The profile row, with the name and email of the user */
+    private function ownerRow(int $userId): array
+    {
+        $row = $this->db->query(
+            'SELECT p.*, u.fname, u.lname, u.email FROM profiles p JOIN users u ON u.id = p.user_id WHERE p.user_id = ?',
+            [$userId]
+        )->first();
+        $this->assertIsObject($row, "Test setup: no profiles row for user {$userId}");
+
+        return (array) $row;
+    }
+
+    /** @return array<string, mixed> */
+    private function carRow(int $carId): array
+    {
+        $row = $this->db->query('SELECT * FROM cars WHERE id = ?', [$carId])->first();
+        $this->assertIsObject($row, "Test setup: no cars row {$carId}");
 
         return (array) $row;
     }

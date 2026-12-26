@@ -59,8 +59,8 @@ final class Issue2356EmailFlagMatchSourceRegressionTest extends TestCase
         ],
         'usersc/user_settings.php' => [
             'via_owner',
-            'Until #2853 PR 2, the upstream copy writes users.email directly. PR 2 passes the '
-                . 'email_act == 0 address to Owner::updateProfileAndSync().',
+            'The upstream code writes users.email when email_act == 0. The owner contact block then '
+                . 'passes the same address to Owner::updateProfileAndSync(), which sets both columns.',
         ],
         'app/admin/includes/account-cleanup-helpers.php' => [
             'sets',
@@ -104,8 +104,6 @@ final class Issue2356EmailFlagMatchSourceRegressionTest extends TestCase
             => 'It holds the flag names as constants. It reads no column.',
         'usersc/classes/Migration/DeliverabilityMigrationQueries.php'
             => 'Migration code copies the old columns to the profile.',
-        'usersc/user_settings.php'
-            => 'Fallback when the effective read fails. See testUserSettingsNamesOnlyTheFallbackFlag.',
     ];
 
     /**
@@ -213,26 +211,6 @@ final class Issue2356EmailFlagMatchSourceRegressionTest extends TestCase
         $this->root = dirname(__DIR__, 3);
     }
 
-    /**
-     * Skips a check of code that #2853 PR 2 adds again. The void return keeps
-     * PHPStan from reporting the kept test body as unreachable.
-     */
-    private function skipUntilRestored(): void
-    {
-        $this->markTestSkipped('Restored in #2853 PR 2');
-    }
-
-    /**
-     * True while user_settings.php is the plain upstream copy. The first ELAN
-     * marker ends the exemption. The check reads the raw file, because
-     * codeOnly() removes comments.
-     */
-    private function isUnmarkedUpstreamPage(string $relative): bool
-    {
-        return $relative === 'usersc/user_settings.php'
-            && !str_contains($this->rawText($relative), '// ELAN: start');
-    }
-
     // ------------------------------------------------------------------
     // Claim 1: every users.email writer is listed
     // ------------------------------------------------------------------
@@ -271,10 +249,6 @@ final class Issue2356EmailFlagMatchSourceRegressionTest extends TestCase
     public function testEveryWriterKeepsSinceAndSeenInItsOwnWay(): void
     {
         foreach ($this->writersInScope($this->hasUpstreamUsersTree()) as $relative => [$kind]) {
-            // Restored in #2853 PR 2: the upstream copy of the page has none of this code yet.
-            if ($this->isUnmarkedUpstreamPage($relative)) {
-                continue;
-            }
             $this->assertFileExists($this->root . '/' . $relative, 'Stale writers entry: ' . $relative);
             $code = $this->codeOnly($relative);
 
@@ -425,10 +399,6 @@ final class Issue2356EmailFlagMatchSourceRegressionTest extends TestCase
     public function testFlagColumnAllowListEntriesExist(): void
     {
         foreach (array_keys(self::FLAG_COLUMN_ALLOW_LIST) as $relative) {
-            // Restored in #2853 PR 2: the upstream copy of the page has none of this code yet.
-            if ($this->isUnmarkedUpstreamPage($relative)) {
-                continue;
-            }
             $this->assertFileExists($this->root . '/' . $relative, 'Stale allow-list entry: ' . $relative);
             $this->assertNotSame(
                 [],
@@ -436,25 +406,6 @@ final class Issue2356EmailFlagMatchSourceRegressionTest extends TestCase
                 "{$relative} no longer names a flag column. Delete the entry."
             );
         }
-    }
-
-    /**
-     * user_settings.php reads the stored block flag only in its fallback.
-     * Any other flag column there must go through effectiveEmailFlags().
-     */
-    #[Group('restore-2853-pr2')]
-    public function testUserSettingsNamesOnlyTheFallbackFlag(): void
-    {
-        $this->skipUntilRestored();
-
-        $code = $this->codeOnly('usersc/user_settings.php');
-
-        $this->assertSame(['email_blocked'], self::storedFlagColumnHits($code));
-        $this->assertSame(
-            1,
-            preg_match_all('/\$emailBlocked = \(int\) \(\$profiledetails->email_blocked \?\? 0\) === 1;/', $code),
-            'The stored block flag is read once, in the fallback after a failed effectiveEmailFlags() read.'
-        );
     }
 
     public function testRepositoryNamesTheStoredFlagColumnsOnlyInAllowedMethods(): void
@@ -514,10 +465,6 @@ final class Issue2356EmailFlagMatchSourceRegressionTest extends TestCase
     public function testRequiredReadersCallTheMatchMethods(): void
     {
         foreach (self::REQUIRED_MATCH_CALLERS as $relative => $needle) {
-            // Restored in #2853 PR 2: the upstream copy of the page has none of this code yet.
-            if ($this->isUnmarkedUpstreamPage($relative)) {
-                continue;
-            }
             $this->assertFileExists($this->root . '/' . $relative);
             $this->assertStringContainsString($needle, $this->codeOnly($relative), "{$relative} must call {$needle}");
         }

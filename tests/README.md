@@ -412,10 +412,8 @@ PHPUnit 12 and 13 any `--exclude-group` passed on the command line **replaces** 
 rather than adding to it (`vendor/phpunit/phpunit/src/TextUI/Configuration/Merger.php:1063-1069`),
 so a `--exclude-group known-broken` on an integration run would silently re-enable `live-network`.
 That is why the integration composer scripts pass no `--exclude-group` at all and rely on the XML
-— only the `phpunit-unit.xml` scripts (`test:quick:ci`, `test:regression:ci`) use the flag.
-`phpunit-unit.xml` and `phpunit.xml` exclude only `restore-2853-pr2` (tests of code that
-`usersc/user_settings.php` does not have until #2853 PR 2). The flag replaces that list too, so
-the `:ci` scripts and the pre-commit hook run those tests, and each one reports as skipped. To run an excluded group
+— only the `phpunit-unit.xml` scripts (`test:quick:ci`, `test:regression:ci`) use the flag, and
+`phpunit-unit.xml` has no `<groups>` block for them to clobber. To run an excluded group
 deliberately, opt it back in with `--group`, which is unaffected:
 
 ```bash
