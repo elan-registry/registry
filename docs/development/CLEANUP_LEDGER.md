@@ -39,6 +39,7 @@ after an item is written.
 
 - [ ] "When you review error handling" names only the last-resort fallback as an allowed `\Throwable` catch. `ERROR_HANDLING.md` also documents the page-section fault-domain catch (`VerificationTabStatus::read()`, `tab-verification.php`, #2364) as a deliberate exception. Add it to the rule, so reviewers do not flag those files (found in #1844)
 - [ ] ~L24 "Wrap database operations in `try` and `catch`" conflicts with the "No guards" rule in `ERROR_HANDLING.md` and makes reviewers flag correct code. ~L55 documents `ApiResponse::error($message, $context)`, but the second parameter is `int $statusCode`. Correct both lines (found in #2505)
+- [ ] Two lines say to make a schema change with the FIX script pattern. Schema changes are Phinx migrations in `database/migrations/`. Correct both lines (found in #2879)
 
 ### `app/admin/assets/backup-operations.js` (test coverage)
 
