@@ -1,6 +1,6 @@
-# Calls the shared @claude workflow in unibrain1/devkit, pinned to the full
+# Calls the shared @claude workflow in unibrain1/ci, pinned to the full
 # commit SHA of a release tag (ADR-021). See
-# https://github.com/unibrain1/devkit/blob/main/docs/ci-workflows.md
+# https://github.com/unibrain1/ci/blob/main/docs/ci-workflows.md
 name: Claude Code
 on:
   issue_comment:
@@ -19,7 +19,7 @@ jobs:
       issues: write
       id-token: write
       actions: read
-    uses: unibrain1/devkit/.github/workflows/claude.yml@04b2025f34bbcba057096342d70e633a815b3563 # v1.12.0
+    uses: unibrain1/ci/.github/workflows/claude.yml@728683e0fa009804b9de183dff98133145ed48af # v1.13.0
     with:
       extra_allowed_tools: "Bash(php -l *)"
     secrets:
