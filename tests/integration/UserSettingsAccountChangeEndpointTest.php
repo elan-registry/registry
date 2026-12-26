@@ -27,6 +27,11 @@ final class UserSettingsAccountChangeEndpointTest extends IntegrationTestCase
     /** Of legal length, but fails the default character rules and min_score. */
     private const WEAK_PASSWORD = 'abcdefgh';
 
+    /** lang('VER_SUC') and lang('VER_FAIL'), which users/verify.php shows. */
+    private const LINK_ACCEPTED = 'Your Email has been verified!';
+
+    private const LINK_REFUSED = 'We were unable to verify your account.';
+
     /** @var array<string, int> "table.column" => value before the test */
     private array $originalSettings = [];
 
@@ -276,38 +281,98 @@ final class UserSettingsAccountChangeEndpointTest extends IntegrationTestCase
         $this->assertSame(1, $this->rememberMeRows($otherUserId), 'Another user keeps the session');
     }
 
-    public function testEmailOnlyChangeWithEmailActStagesTheAddressAndTheHashedCode(): void
+    /** @return array<string, array{string}> */
+    public static function newAddressProvider(): array
     {
-        // The send must succeed against mock-brevo, or the page reports an error.
-        $this->saveBrevoTestKey();
+        return [
+            'plain address' => ['new'],
+            'address that HTML encoding changes' => ["o'neil"],
+        ];
+    }
+
+    #[DataProvider('newAddressProvider')]
+    public function testEmailOnlyChangeWithEmailActIsConfirmedByTheLink(string $localPart): void
+    {
         $userId = $this->createSettingsUser();
         $oldEmail = (string) $this->userRow($userId)['email'];
-        $newEmail = "new_{$userId}@example.invalid";
-        $capture = $this->tempFile();
-        $preload = $this->tempFile();
-        // UserSpice defines email_body() only when it is absent. This one records the emailed code.
-        file_put_contents($preload, sprintf(
-            '<?php function email_body(string $template, array $options = [], bool $security_override = false): string '
-            . '{ file_put_contents(%s, json_encode($options)); return "Verification test body"; }',
-            var_export($capture, true)
-        ));
+        $newEmail = "{$localPart}_{$userId}@example.invalid";
 
-        $result = $this->postSettings($userId, ['email' => $newEmail], [
-            'reauthAgeMinutes' => 0,
-            'preload' => $preload,
-            'env' => ['US_ENVIRONMENT' => 'development', 'BREVO_API_HOST' => 'http://mock-brevo:8080/v3'],
-        ]);
+        ['result' => $result, 'mail' => $mail] = $this->postSettingsAndCaptureMail($userId, ['email' => $newEmail]);
 
         $this->assertSame([], $result['flash']['error'], 'The send to mock-brevo must succeed');
         $this->assertStringContainsString('Email request received', implode(' ', $result['flash']['success']));
-        $options = json_decode((string) file_get_contents($capture), true);
-        $this->assertIsArray($options, 'The page did not build the email body');
-        $this->assertNotEmpty($options['vericode'] ?? null);
-
         $row = $this->userRow($userId);
         $this->assertSame($newEmail, $row['email_new']);
         $this->assertSame($oldEmail, $row['email']);
-        $this->assertSame(hashVericode((string) $options['vericode']), $row['vericode']);
+
+        $this->assertStringContainsString(self::LINK_ACCEPTED, $this->openConfirmationLink($mail));
+
+        $row = $this->userRow($userId);
+        $this->assertSame($newEmail, $row['email']);
+        $this->assertNull($row['email_new']);
+    }
+
+    /** #2853: the password change must not replace the code in the emailed link. */
+    public function testEmailAndPasswordInOneSubmitChangeBoth(): void
+    {
+        $userId = $this->createSettingsUser();
+        $newEmail = "new_{$userId}@example.invalid";
+
+        ['result' => $result, 'mail' => $mail] = $this->postSettingsAndCaptureMail(
+            $userId,
+            ['email' => $newEmail] + $this->newPassword(self::STRONG_PASSWORD)
+        );
+
+        $this->assertSame([], $result['flash']['error']);
+        $this->assertSame([], $result['flash']['message'], 'The staged change is not cancelled');
+        $this->assertTrue(password_verify(self::STRONG_PASSWORD, $this->passwordHash($userId)));
+
+        $this->assertStringContainsString(self::LINK_ACCEPTED, $this->openConfirmationLink($mail));
+
+        $row = $this->userRow($userId);
+        $this->assertSame($newEmail, $row['email']);
+        $this->assertNull($row['email_new']);
+    }
+
+    /** A password change cancels an email change of an earlier request. */
+    public function testLaterPasswordChangeCancelsTheEarlierEmailChange(): void
+    {
+        $userId = $this->createSettingsUser();
+        $oldEmail = (string) $this->userRow($userId)['email'];
+        ['mail' => $mail] = $this->postSettingsAndCaptureMail($userId, ['email' => "new_{$userId}@example.invalid"]);
+        $this->assertNotNull($this->userRow($userId)['email_new'], 'Test setup: no staged email change');
+
+        $result = $this->postSettings($userId, $this->newPassword(self::STRONG_PASSWORD));
+
+        $this->assertStringContainsString('email change is cancelled', implode(' ', $result['flash']['message']));
+        $this->assertTrue(password_verify(self::STRONG_PASSWORD, $this->passwordHash($userId)));
+        $this->assertNull($this->userRow($userId)['email_new']);
+
+        // With email_new NULL the address cannot change. Only the page text shows that the code is dead.
+        $this->assertStringContainsString(self::LINK_REFUSED, $this->openConfirmationLink($mail));
+
+        $this->assertSame($oldEmail, $this->userRow($userId)['email'], 'The old link must not change the address');
+    }
+
+    /** The stored address has a character that HTML encoding changes. It is not an email change. */
+    public function testPasswordOnlyChangeStagesNoEmailAndShowsNoCancelMessage(): void
+    {
+        $userId = $this->createSettingsUser();
+        $email = "o'neil_{$userId}@example.invalid";
+        $this->db->query('UPDATE users SET email = ? WHERE id = ?', [$email, $userId]);
+
+        ['result' => $result, 'mail' => $mail] = $this->postSettingsAndCaptureMail(
+            $userId,
+            $this->newPassword(self::STRONG_PASSWORD)
+        );
+
+        $this->assertSame([], $result['flash']['error']);
+        $this->assertSame([], $result['flash']['message']);
+        $this->assertNull($mail, 'No confirmation email');
+        $row = $this->userRow($userId);
+        $this->assertSame($email, $row['email']);
+        $this->assertNull($row['email_new']);
+        $this->assertTrue(password_verify(self::STRONG_PASSWORD, (string) $row['password']));
     }
 
     /**
@@ -600,6 +665,59 @@ final class UserSettingsAccountChangeEndpointTest extends IntegrationTestCase
         $this->assertNoPhpErrorText($result['raw']);
 
         return $result;
+    }
+
+    /**
+     * Post the page with a send that works, and return the options of the
+     * confirmation email that it built. `mail` is null when it built none.
+     *
+     * @param array<string, string> $changes
+     * @return array{result: array{exitCode: int, raw: string, flash: array{error: list<string>, success: list<string>, message: list<string>}}, mail: array<string, mixed>|null}
+     */
+    private function postSettingsAndCaptureMail(int $userId, array $changes): array
+    {
+        // The send must succeed against mock-brevo, or the page reports an error.
+        $this->saveBrevoTestKey();
+        $capture = $this->tempFile();
+        $preload = $this->tempFile();
+        // UserSpice defines email_body() only when it is absent. This one records the emailed code.
+        file_put_contents($preload, sprintf(
+            '<?php function email_body(string $template, array $options = [], bool $security_override = false): string '
+            . '{ file_put_contents(%s, json_encode($options)); return "Verification test body"; }',
+            var_export($capture, true)
+        ));
+
+        $result = $this->postSettings($userId, $changes, [
+            'reauthAgeMinutes' => 0,
+            'preload' => $preload,
+            'env' => ['US_ENVIRONMENT' => 'development', 'BREVO_API_HOST' => 'http://mock-brevo:8080/v3'],
+        ]);
+        $mail = json_decode((string) file_get_contents($capture), true);
+
+        return ['result' => $result, 'mail' => is_array($mail) ? $mail : null];
+    }
+
+    /**
+     * Open the link of _email_template_verify_new.php, signed out, and return the page.
+     *
+     * @param array<string, mixed>|null $mail From postSettingsAndCaptureMail()
+     */
+    private function openConfirmationLink(?array $mail): string
+    {
+        $this->assertNotNull($mail, 'The page did not build the confirmation email');
+        $result = $this->invokeEndpoint('users/verify.php', [], null, 'omit', [
+            'new' => '1',
+            // The page encodes the address for the link, so decode it as a web server does.
+            'email' => rawurldecode((string) $mail['email']),
+            'vericode' => (string) $mail['vericode'],
+            'user_id' => (string) $mail['user_id'],
+        ], 'GET', options: ['language' => true]);
+
+        $this->assertSame(0, $result['exitCode'], $result['raw']);
+        // Not assertNoPhpErrorText(): the page footer has "TypeError" in a comment.
+        $this->assertStringNotContainsString('PHP Warning:', $result['raw']);
+
+        return $result['raw'];
     }
 
     /** @return array<string, mixed> */

@@ -45,8 +45,9 @@ files, except for the project-owned files listed below.
   delete these lines from the new copy: the `users/includes/template/prep.php`
   require (`header`), the Gravatar `<aside>` and the `<main>` tag (`no
   profile picture`), the `SET_GRAVITAR` notice (`no profile picture notice`),
-  the username row (`no username field`), and the two show-password buttons
-  before their inputs.
+  the username row (`no username field`), the two show-password buttons
+  before their inputs, and the `$user->update()` call that writes the new
+  password (`keep email link`).
 - Diff these other `usersc/` copies of upstream files on each upgrade too:
   `usersc/includes/system_messages_header.php`,
   `usersc/includes/system_messages_footer.php`,
