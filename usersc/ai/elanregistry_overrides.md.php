@@ -106,28 +106,44 @@ response format (`{success, message, ...data}`), sets the correct HTTP status co
 
 ```php
 // ✅ CORRECT — use ApiResponse
-use ElanRegistry\Exceptions\CarNotFoundException;
+use ElanRegistry\ApiResponse;
+use ElanRegistry\Car\Car;
+use ElanRegistry\Input;
+use ElanRegistry\LogCategories;
 
-require_once $abs_us_root . $us_url_root . 'users/init.php';
-header('Content-Type: application/json');
+require_once '../../../users/init.php';
 
+if ($method !== 'POST') {
+    ApiResponse::error('Method not allowed', 405)->send();
+}
+
+// Only app/api/contact/ calls securePage(). An endpoint that needs a login checks it inline.
+if (!$user->isLoggedIn()) {
+    ApiResponse::unauthorized('Login required')->send();
+}
 if (!Token::check(Input::get('csrf'))) {
-    ApiResponse::forbidden('Invalid CSRF token.')->send();
+    ApiResponse::forbidden('Invalid CSRF token')->send();
 }
-if (!securePage($php_self)) { exit; }
 
-try {
-    $car = new Car((int)Input::get('id'));
-    ApiResponse::success('Car loaded.')
-        ->withData('car', $car->data())
-        ->send();
-} catch (CarNotFoundException $e) {
-    ApiResponse::notFound($e->getUserMessage())->send();
-} catch (\Exception $e) {
-    ApiResponse::serverError('An unexpected error occurred.')
-        ->withLogging($userId, LogCategories::LOG_CATEGORY_SYSTEM_ERROR, $e->getMessage())
+$userId = (int) $user->data()->id;
+$car = new Car((int) Input::get('car_id'));
+
+// A missing car does not throw.
+if (!$car->exists()) {
+    ApiResponse::notFound('Car not found')->send();
+}
+
+// A login is not enough: allow only the owner, or permission 2 or 3.
+if ($userId !== (int) $car->data()->user_id && !hasPerm([2, 3])) {
+    ApiResponse::forbidden('Unauthorized')
+        ->withLogging($userId, LogCategories::LOG_CATEGORY_ACCESS_DENIED, 'Unauthorized car request')
         ->send();
 }
+
+// Name each field. The full row holds owner data such as email and location.
+ApiResponse::success('Car loaded')
+    ->withData('car', ['id' => (int) $car->data()->id, 'model' => $car->data()->model])
+    ->send();
 
 // ❌ WRONG — raw json_encode, no logging, no status code
 echo json_encode(['success' => false, 'message' => 'Not found.']);

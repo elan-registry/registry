@@ -12,8 +12,7 @@ use PHPUnit\Framework\TestCase;
  * that does not exist.
  *
  * A stale path in docs or config has no runtime behavior, so these tests read
- * the tracked files. The plugin folder test reads the local disk, so it can
- * fail only on a machine that still has the untracked plugin files.
+ * the tracked files.
  *
  * Needs `git`. When git cannot run, the test fails. It does not skip.
  *
@@ -60,14 +59,6 @@ final class Issue2879RegressionTest extends TestCase
 
         $this->assertIsArray($lines);
         $this->assertContains('usersc/ai/', $lines);
-    }
-
-    public function testRetiredPluginFolderDoesNotExist(): void
-    {
-        $this->assertDirectoryDoesNotExist(
-            self::ROOT . '/usersc/plugins/' . self::PLUGIN,
-            'The AI Prompts plugin is retired. Deactivate it, then delete it, on the local Admin > Plugins page.'
-        );
     }
 
     /**
