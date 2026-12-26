@@ -373,8 +373,8 @@ if (!empty($_POST)) {
       $ownerFields['email'] = ElanInput::raw('email') ?? '';
     }
 
-    // An empty city and country mean that the location picker did not load the
-    // current location, so keep the stored location.
+    // The location picker can post an empty city and country, for example when
+    // no result is selected. Keep the stored location then.
     $newCity = ElanInput::raw('city') ?? '';
     $newState = ElanInput::raw('state') ?? '';
     $newCountry = ElanInput::raw('country') ?? '';
@@ -430,7 +430,8 @@ if (!empty($_POST)) {
       }
     }
 
-    // No "try again": a second submit finds no change, so it copies nothing.
+    // No "try again": after a failed car sync, a second submit finds no change
+    // and copies nothing.
     $partialSaveMessage = 'Some of your changes may not be saved or copied to your cars. Check your details and contact support.';
     try {
       $syncResult = null;
@@ -440,8 +441,8 @@ if (!empty($_POST)) {
       }
       if ($clearWebsite) {
         // Owner::update() drops empty values, so it cannot clear the website.
-        // This runs after the write above: if that write fails, the website
-        // stays, and the next submit does both. This sync covers all fields.
+        // This runs only after the write above succeeds. A failed write leaves
+        // the website as it was. This sync covers all fields.
         if ($db->update('profiles', (int) $profiledetails->id, ['website' => ''])) {
           $successes[] = 'Website removed.';
           logger($ownerId, LogCategories::LOG_CATEGORY_USER, "Website removed by user {$ownerId}");
@@ -463,7 +464,7 @@ if (!empty($_POST)) {
         if ($syncResult->skippedCount() > 0) {
           $syncError .= ' ' . $syncResult->skippedCarsPhrase();
         }
-        $errors[] = $syncError . ' Please contact support if this persists.';
+        $errors[] = $syncError . ' Please contact support.';
       } elseif ($syncResult !== null && $syncResult->updatedCount() > 0) {
         $successes[] = "Owner details synchronized to {$syncResult->updatedCount()} car(s).";
       }
@@ -488,8 +489,8 @@ if (!empty($_POST)) {
 
 // ELAN: start paused email notice
 // An opt-out or a provider block pauses verification email for every car of the
-// owner. Resume clears only the opt-out. A block applies only while its address
-// is the current users.email (#2356).
+// owner. Resume clears only the opt-out. A block applies while its stored
+// address is the current users.email, or is empty (#2356).
 $effectiveFlags = $repo->effectiveEmailFlags($ownerId);
 $ownerClearable = $effectiveFlags->optedOut;
 $emailBlocked = $effectiveFlags->blocked;

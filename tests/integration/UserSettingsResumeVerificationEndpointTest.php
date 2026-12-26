@@ -13,7 +13,7 @@ use PHPUnit\Framework\Attributes\Group;
  * usersc/user_settings.php.
  *
  * Each request runs in a subprocess, because Redirect::to() calls exit().
- * The tests assert on the session flash and the database state.
+ * The tests assert on the session flash, the database state and the page HTML.
  */
 #[Group('integration')]
 #[Group('car-verification')]
@@ -31,7 +31,7 @@ final class UserSettingsResumeVerificationEndpointTest extends IntegrationTestCa
 
     protected function tearDown(): void
     {
-        // A leaked trigger would fail profile writes of every later test.
+        // Do not leave a failure trigger in the test database.
         $this->dropFailureTrigger();
         parent::tearDown();
     }
@@ -545,7 +545,7 @@ final class UserSettingsResumeVerificationEndpointTest extends IntegrationTestCa
         $owner = $this->db->query('SELECT username, fname, lname, email FROM users WHERE id = ?', [$ownerId])->first();
         $this->assertNotNull($owner, 'Test setup: owner row must exist');
 
-        // Unchanged username, names and email keep the request off the
+        // Unchanged names and email keep the request off the
         // password-protected branches. Only the location changes.
         $result = $this->invokeResumeEndpoint($ownerId, withValidCsrf: true, extraPost: [
             'username' => (string) $owner->username,

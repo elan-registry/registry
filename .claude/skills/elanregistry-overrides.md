@@ -22,11 +22,11 @@ HTML output with no further escaping. In a file that imports
 `Input::exists('post')` — the wrapper removed `exists()` in v2.26.1.
 
 **Exception: `usersc/user_settings.php`.** The upstream code reads account
-fields with `Input::get()`. So it stores an HTML-encoded username and
-`email_new`, and hashes the HTML-encoded password (#2853). Code between
-`// ELAN: start` and `// ELAN: end` markers uses `Input::raw()`. The
-`owner contact` block stores the names and a direct email change again as raw
-text.
+fields with `Input::get()`. So it stores an HTML-encoded `email_new`, and
+hashes the HTML-encoded password (#2853). Code between `// ELAN: start` and
+`// ELAN: end` markers reads with `Input::raw()`, except the
+`unreadable password` check. The `owner contact` block stores the names and a
+direct email change again as raw text.
 
 **Server values.** Never read `$_SERVER` or call `Server::get()` /
 `Server::getClientIp()` in application code. `usersc/includes/server_globals.php`

@@ -489,7 +489,7 @@ final class UserSettingsAccountChangeEndpointTest extends IntegrationTestCase
         $this->assertStringContainsString('may not be saved or copied to your cars', implode(' ', $result['flash']['error']));
     }
 
-    /** #1954: a car that cannot be written is named, and no success line counts it. */
+    /** #1954: a car that cannot be written is reported, and no success line counts it. */
     public function testPartialCarSyncNamesTheShortfall(): void
     {
         $userId = $this->createSettingsUser();

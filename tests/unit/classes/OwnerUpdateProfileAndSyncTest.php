@@ -345,9 +345,7 @@ final class OwnerUpdateProfileAndSyncTest extends TestCase
      * Regression guard: a \Throwable from update() that is not one of its own
      * documented exception types (OwnerValidationException/OwnerUpdateException)
      * must still be reported as "nothing was written" rather than reach a
-     * caller's catch ladder unconverted and be read as a post-commit sync
-     * failure, which usersc/user_settings.php reports as "Some of your changes
-     * may not be saved or copied to your cars". A failed COMMIT (simulated here as a PDOException, matching
+     * caller unconverted, which its typed catches would not handle. A failed COMMIT (simulated here as a PDOException, matching
      * what a real lost-connection/deadlock failure throws) is exactly such a
      * \Throwable: it is neither of update()'s own exception types.
      */

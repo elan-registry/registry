@@ -68,7 +68,7 @@ final class UserSettingsWiringTest extends TestCase
 
         // Scope to each DB-write call individually ($db->update(...) /
         // ->update(...)), not the whole file — the email-options array at
-        // line ~371 legitimately passes the raw plaintext $vericode so the
+        // in the page legitimately passes the raw plaintext $vericode so the
         // recipient can use it, and must NOT be flagged as a violation.
         // Checking each call's own body independently (rather than a single
         // file-wide regex) is what makes this discriminate correctly: a
@@ -292,8 +292,8 @@ final class UserSettingsWiringTest extends TestCase
 
     /**
      * A database failure in the owner load or the car sync must reach the
-     * owner as a message, because the profile can be saved already. Source
-     * check: a request cannot cause this failure on demand.
+     * owner as a message, because the profile can be saved already. This is a
+     * source check, so CI runs it without a database.
      */
     public function testOwnerDatabaseFailureIsLoggedAndReported(): void
     {

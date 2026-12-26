@@ -417,10 +417,12 @@ from `failedCarsPhrase()` instead.
 
 `updateProfileAndSync(array $fields): OwnerSyncResult` writes an owner's
 name, location, website, and email, then pushes them onto the owner's cars.
-Its caller is `usersc/user_settings.php`. It cannot clear the website to
-empty, because `update()` drops empty values. `user_settings.php` handles
-that one case with its own direct write after this method succeeds, then
-calls `syncOwnerFieldsToCars()`. `app/admin/includes/process-owner-update.php`
+Its caller is `usersc/user_settings.php`. There, the upstream code saves the
+name and a direct email change first, HTML-encoded, and this method then
+saves the raw text. It cannot clear the website to empty, because `update()`
+drops empty values. `user_settings.php` handles that one case with its own
+direct write, after any call of this method succeeds, then calls
+`syncOwnerFieldsToCars()`. `app/admin/includes/process-owner-update.php`
 does not use this method yet. It calls `update()` and then
 `syncOwnerFieldsToCars()` itself, with the same effect. Any new write to
 these fields must also sync the cars, through this method or the same two
