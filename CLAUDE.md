@@ -104,9 +104,9 @@ Semgrep (GitHub App managed scan) runs on every PR. The
 
 These notes add to the flow block at the end of this file.
 
-- The `/flow:` commands come from the devkit plugin. Install it at user level
-  ([install guide](https://github.com/unibrain1/devkit/blob/main/docs/install.md),
-  ADR-022). This repo has no devkit entry in `.claude/settings.json`.
+- The `/flow:` commands come from the devkit plugin. The devkit repo is private,
+  so only maintainers can install it, at user level (ADR-022). A contributor
+  does not need it. This repo has no devkit entry in `.claude/settings.json`.
 - `/commit` is the plugin skill `commit-commands:commit`. `.claude/settings.json`
   denies `commit-commands:commit-push-pr`, so use `/flow:ship-issue`.
 - Cleanup finds (no change in behavior) go in the committed

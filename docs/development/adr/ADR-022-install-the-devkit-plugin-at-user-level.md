@@ -31,14 +31,17 @@ Facts that changed or that ADR-021 did not know:
 ## Decision
 
 1. Registry has no devkit marketplace entry, no `ref`, and no
-   `enabledPlugins` entry for `flow` or `asd-ste100`. Each contributor
-   installs the plugins at user level. The steps are in the
-   [devkit install guide](https://github.com/unibrain1/devkit/blob/main/docs/install.md).
-2. The Claude CI callers stay pinned to the full commit SHA of a devkit
-   release, with the tag in a comment. They run with the repository secrets.
+   `enabledPlugins` entry for `flow` or `asd-ste100`. Each maintainer
+   installs the plugins at user level. The steps are in `docs/install.md` of
+   the devkit repo. (Changed 2026-12-26. devkit becomes private, so a
+   contributor cannot install the plugins and does not need them.)
+2. The Claude CI callers stay pinned to the full commit SHA of a release of
+   [`unibrain1/ci`](https://github.com/unibrain1/ci), with the tag in a comment. They
+   run with the repository secrets. (Changed 2026-12-26. Before, the shared
+   workflows were in devkit.)
 3. Dependabot opens the bump PR for the CI callers in its own group, with no
    cooldown. A person merges it only at a milestone boundary. Before the merge,
-   a maintainer reads the devkit diff between the two tags.
+   a maintainer reads the `unibrain1/ci` diff between the two tags.
 4. The private-path guard stays in Registry
    (`.claude/hooks/guard-private-paths.sh`). A session without the plugin must
    still block a forced `git add` of `docs/plans/` or `_noupload/`.
@@ -55,7 +58,7 @@ Facts that changed or that ADR-021 did not know:
   devkit ruleset for `stable` can block a force push and a deletion.
 - The plugin and the CI callers can be on different devkit versions for a
   time.
-- A clone does not offer the plugin. A contributor who wants the `/flow:`
+- A clone does not offer the plugin. A maintainer who wants the `/flow:`
   commands installs it. A contributor who does not use Claude Code has no
   change.
 
@@ -70,9 +73,6 @@ Facts that changed or that ADR-021 did not know:
 
 ## References
 
-- [devkit design](https://github.com/unibrain1/devkit/blob/main/docs/design.html),
+- devkit design (`docs/design.html` in the private devkit repo),
   section 7 "Versions and updates" and section 8 "The main-match rule".
-- [unibrain1/devkit#207](https://github.com/unibrain1/devkit/issues/207) (the
-  user-level install) and
-  [unibrain1/devkit#222](https://github.com/unibrain1/devkit/issues/222) (the
-  CI caller pin).
+- devkit issues 207 (the user-level install) and 222 (the CI caller pin).

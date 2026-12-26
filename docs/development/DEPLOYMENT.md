@@ -145,10 +145,9 @@ before merge, not by GitHub blocking the merge button itself (see issue #1437).
 - **When it runs**: On every pull request and on each push to `main`
 - **Check name**: `secrets-scan / trufflehog`
 - **Configuration**: `.github/workflows/secrets-scan.yml` calls the shared
-  devkit workflow `secrets-scan.yml`, pinned to the same devkit tag as the
-  Claude review caller
-- **Failure impact**: Not yet a required check. It becomes one after its
-  first run on `main`.
+  workflow `secrets-scan.yml` of [`unibrain1/ci`](https://github.com/unibrain1/ci),
+  pinned to the same `ci` tag as the Claude review caller
+- **Failure impact**: Blocks the merge. It is a required check on `main`.
 
 #### 5. **Semgrep**
 
