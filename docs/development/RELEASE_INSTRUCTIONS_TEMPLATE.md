@@ -64,7 +64,7 @@ and at least one `- [ ]` item under every step so each step is tickable.
 
 Render the sheet by hand before you run `/flow:finish-milestone <version>`.
 The devkit flow plugin has no step that renders it
-([unibrain1/devkit#83](https://github.com/unibrain1/devkit/issues/83)).
+(devkit issue 83, private repo).
 `scripts/check-deploy-sheet-for-branch.sh` is the `milestone_checks` and
 `release_checks` command in `.claude/project.md`. It only checks the sheet.
 It stops `/flow:finish-milestone` at Step 3.5 and `/flow:release-milestone`

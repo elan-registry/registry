@@ -239,7 +239,7 @@ items for a set of files.
 
 The devkit `flow` plugin provides the other milestone, release, commit,
 plan, ledger and PR review scripts as `flow-*` commands, with their tests.
-See <https://github.com/unibrain1/devkit>.
+The devkit repo is private, for maintainers only.
 
 ### check-deploy-sheet-fresh.sh
 
@@ -290,8 +290,7 @@ scripts/check-deploy-sheet-for-branch.sh
 
 It does not render the sheet. Render the sheet and its stamp by hand first
 ([RELEASE_INSTRUCTIONS_TEMPLATE.md](../docs/development/RELEASE_INSTRUCTIONS_TEMPLATE.md#render-the-sheet)).
-The devkit gap is
-[unibrain1/devkit#83](https://github.com/unibrain1/devkit/issues/83).
+The devkit gap is devkit issue 83 (private repo).
 
 Exit codes are the same as `check-deploy-sheet-fresh.sh`. It also exits 2
 when the branch is not `milestone/v<version>` or the sheet file is missing.
