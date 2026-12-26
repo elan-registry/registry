@@ -96,10 +96,6 @@ usersc/plugins/hooker/*
 !usersc/plugins/hooker/hooks/*
 # hooker 2.1.2 upstream samples; these samples are not tracked
 usersc/plugins/hooker/hooks/hooker_sample_*.php
-!usersc/plugins/ai_prompts/
-usersc/plugins/ai_prompts/*
-!usersc/plugins/ai_prompts/custom_prompts/
-!usersc/plugins/ai_prompts/custom_prompts/*
 
 ########################################
 # Usersc Templates, Widgets, Install

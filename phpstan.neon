@@ -45,6 +45,7 @@ parameters:
         - z_us_root.php
         # UserSpice customizations (project-owned)
         - usersc/account.php
+        - usersc/ai
         - usersc/classes
         - usersc/includes
         - usersc/join.php
@@ -52,7 +53,6 @@ parameters:
         - usersc/login.php
         - usersc/oauth_client
         - usersc/oauth_server
-        - usersc/plugins/ai_prompts/custom_prompts
         - usersc/plugins/hooker/hooks
         - usersc/scripts
         - usersc/templates/customizer/assets/child_themes

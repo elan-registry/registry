@@ -34,7 +34,7 @@ test or production hosts or in vendor accounts.
 - [DATATABLES.md](DATATABLES.md) — DataTables setup and asset versions.
 - [BACKUP_SYSTEM.md](BACKUP_SYSTEM.md) — BackupManager API.
 - [LOG_CATEGORIES.md](LOG_CATEGORIES.md) — log category constants.
-- [UserSpice framework guidance](../../usersc/plugins/ai_prompts/prompts/00_start_here.md.php)
+- [UserSpice framework guidance](../../users/ai/00_start_here.md.php)
   — read before you build a custom framework solution.
 - [QUICK_REFERENCE.md](QUICK_REFERENCE.md) — commands and common patterns.
 - [CSS_AND_ASSETS.md](CSS_AND_ASSETS.md) — asset source and build process.

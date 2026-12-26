@@ -127,7 +127,7 @@ if (isRegistryAdmin()) {
 logger(currentUserId(), LogCategories::LOG_CATEGORY_CAR_CREATION, 'Created new car');
 ```
 
-Read the [UserSpice framework guidance](../../usersc/plugins/ai_prompts/prompts/00_start_here.md.php) before you build a custom solution.
+Read the [UserSpice framework guidance](../../users/ai/00_start_here.md.php) before you build a custom solution.
 
 ## Model Management
 

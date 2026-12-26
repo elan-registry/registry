@@ -39,7 +39,7 @@ Read the DB Explainer export for structure; read `DATABASE.md` for meaning.
 
 ## ElanRegistry tables (beyond generic UserSpice)
 
-The shipped `where_to_look` prompt lists the core UserSpice tables (`users`, `groups`,
+The shipped `where_to_look` prompt lists the core UserSpice tables (`users`, `permissions`,
 `permission_page_matches`, etc.). ElanRegistry adds:
 
 | Table | Purpose |

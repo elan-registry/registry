@@ -83,6 +83,14 @@ final class PageRegistrationSeedTest extends IntegrationTestCase
         $this->assertCount(1, $rootPage, 'z_us_root.php must be registered exactly once');
         $this->assertSame(1, (int) $rootPage[0]['core'], 'z_us_root.php must be registered with core=1');
 
+        // #2879: the overrides prompt shows a securePage() call in example code,
+        // so only the seed's path exclusion keeps it out of `pages`.
+        $promptSource = file_get_contents(dirname(__DIR__, 3) . '/usersc/ai/elanregistry_overrides.md.php');
+        $this->assertIsString($promptSource);
+        $this->assertStringContainsString('if (!securePage(', $promptSource, 'The prompt must hold the example');
+        $promptPages = $this->fetchAllRows("SELECT `page` FROM `pages` WHERE `page` LIKE 'usersc/ai/%'");
+        $this->assertSame([], $promptPages, 'AI prompts must not be registered as pages');
+
         // login/join match no directory rule but must be public with no permissions.
         foreach (['usersc/login.php', 'usersc/join.php'] as $explicitPublicPage) {
             $page = $this->fetchAllRows('SELECT * FROM `pages` WHERE `page` = ?', [$explicitPublicPage]);

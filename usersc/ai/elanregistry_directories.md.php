@@ -16,7 +16,8 @@ projectroot/
 ├── usersc/           # UserSpice customizations — ElanRegistry classes, plugins, templates
 │   ├── classes/      # Custom PHP classes (Owner, ApiResponse, ...)
 │   │   └── Car/      # Car entity + supporting services (CarRepository, CarValidator, ...)
-│   ├── plugins/      # ai_prompts, db_explainer, and others
+│   ├── ai/           # Project AI prompts (this folder; never deployed)
+│   ├── plugins/      # hooker, db_explainer, and others
 │   ├── includes/     # server_globals.php, custom_functions.php, footer.php, ...
 │   └── templates/    # customizer/ child theme (Bootstrap 5.3.8)
 ├── app/              # ElanRegistry application pages

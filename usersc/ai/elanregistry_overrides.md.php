@@ -41,7 +41,7 @@ See `docs/development/CODING_STANDARDS.md` — Input Handling and Output Encodin
 
 ### POST/GET presence checks: `existsPost()` / `existsGet()`
 
-The shipped prompts show `Input::exists('post')` / `Input::exists('get')`. In files that
+The shipped prompts show `Input::exists()` / `Input::exists('get')`. In files that
 import `ElanRegistry\Input`, use the typed replacements instead:
 
 ```php
@@ -66,7 +66,7 @@ import `ElanRegistry\Input`, but any file using the ElanRegistry wrapper must ca
 
 ## 2. Server variables: use validated globals, not `$_SERVER` directly
 
-The shipped `secure_page_pattern` shows `securePage($_SERVER['PHP_SELF'])`.
+The shipped `secure_page_pattern` shows `securePage(Server::get('PHP_SELF'))`.
 In ElanRegistry, `$_SERVER` is never accessed directly in page code.
 
 `usersc/includes/server_globals.php` runs on every request and exposes validated,

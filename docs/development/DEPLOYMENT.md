@@ -1542,6 +1542,16 @@ See [ENVIRONMENT.md](ENVIRONMENT.md) for `.env` setup steps.
   and configure it as in
   [Brevo Sendinblue Plugin](#brevo-sendinblue-plugin).
 
+**Retired plugin:** `AI Prompts` (`ai_prompts`), since v2.36.0. UserSpice 6.2
+includes the prompts in `users/ai/`, and the project prompts are in
+`usersc/ai/`. On each site that still lists the plugin, do these steps:
+
+1. Update UserSpice to 6.2.1 and check out v2.36.0 or later. Do this first,
+   because step 3 deletes the full plugin folder.
+2. Log in as a master account. Open Admin → Plugins. If AI Prompts is
+   active, click its Deactivate (ban) icon. An active plugin has no trash icon.
+3. Click the trash icon for AI Prompts.
+
 ## 🚨 Troubleshooting
 
 ### Common Deployment Issues

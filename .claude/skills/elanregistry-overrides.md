@@ -6,10 +6,10 @@ ElanRegistry diverges from stock UserSpice. **A project override always wins
 over a skill's default UserSpice guidance.**
 
 The full detail is in the `elanregistry_*` files in
-`usersc/plugins/ai_prompts/custom_prompts/` (overrides, classes, directories,
-database). Read them when you need more than the one-line rule below. Each
-file is markdown behind a `.md.php` security wrapper. Read the whole file. Do
-not rely on headings alone.
+`usersc/ai/` (overrides, classes, directories, database). Read them when you
+need more than the one-line rule below. Each file is markdown behind a
+`.md.php` security wrapper. Read the whole file. Do not rely on headings
+alone.
 
 ## Rules
 
@@ -78,7 +78,7 @@ files too. The project-owned exceptions are:
 | Directory | Project-owned files |
 | --- | --- |
 | `usersc/templates/customizer/` | `file_nav_custom.php`, `navigation.php` (tracked, do not edit — UserSpice requires it), the `elanregistry*` and `dashboard.php` child themes, `customizer.css` |
-| `usersc/plugins/` | `hooker/hooks/`, `ai_prompts/custom_prompts/` |
+| `usersc/plugins/` | `hooker/hooks/` |
 | `usersc/user_settings.php` | the upstream copy of `users/user_settings.php` plus project blocks between `// ELAN: start <name>` and `// ELAN: end <name>` markers. Do not reformat upstream lines. `users/user_settings.php` stays untouched |
 
 A finding inside any other path under `usersc/templates/` or `usersc/plugins/`

@@ -22,11 +22,9 @@ car images, pages and cron, Playwright tests, PHPStan, CI workflows, UX, and
 **UserSpice context:** before any UserSpice task, read
 `.claude/skills/elanregistry-overrides.md`. It lists each point where
 ElanRegistry diverges from standard UserSpice, and a project override always
-wins. For more detail, read
-`usersc/plugins/ai_prompts/prompts/00_start_here.md.php` and the
-`elanregistry_*` files in `usersc/plugins/ai_prompts/custom_prompts/`
-(overrides, classes, directories, database). UserSpice may already provide
-the function you need.
+wins. For more detail, read `users/ai/00_start_here.md.php` and the
+`elanregistry_*` files in `usersc/ai/` (overrides, classes, directories,
+database). UserSpice may already provide the function you need.
 
 ## Architecture Overview
 
