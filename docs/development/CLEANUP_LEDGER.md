@@ -200,11 +200,6 @@ after an item is written.
 - [ ] No test runs the retention purge and the deletion privacy step on the same `plg_sendinblue_messages` rows. Add a case: purge clears an old row of user A and of user B, then delete A; A's row is gone by message ID, B's cleared row stays (found in /finish-milestone v2.30.10)
 - [ ] The rerun-page note about car-only addresses is asserted on the committed path only. Assert it is absent on the refused and failed paths (found in /finish-milestone v2.30.10)
 
-### `tests/integration/UserSettingsResumeVerificationEndpointTest.php`
-
-- [ ] The class has its own `php -r` subprocess copy of the endpoint runner. Use `IntegrationTestCase::invokeEndpoint()` and delete the copy. Since #2400 it also takes `$method`, so it can run GET requests (found in #2165)
-- [ ] The runner reads a missing `___EXIT:` marker as exit code 0 (`array_pad(..., '0')`, ~L209). The migration item above fixes it. (found in #2165)
-
 ### `tests/integration/VerifyCarLandingPageTest.php` (test coverage)
 
 - [ ] Add a render test (as in `tests/unit/views/VehicleInfoCardTest.php`) for the not-an-object log in `_location_map_card.php` (found in #2495)
@@ -363,7 +358,7 @@ after an item is written.
 
 ### `usersc/classes/Owner.php` + `app/verify/verify_car.php` + `usersc/classes/Car/EmailEventApplier.php`
 
-- [ ] The `try { logger() } catch { error_log('[ElanRegistry] ...') }` guard is copied at about 3 sites. Rollback guards are in `Owner.php` (2), `verify_car.php` (`rollbackQuietly()`) and `EmailEventApplier.php`. Remove all of them and call `logger()` and `rollback()` directly (see ERROR_HANDLING.md): `logger()` throws only when the database already failed the request (see #2449, #2561). #2853 PR 2 restores the Resume section of `user_settings.php`: do not restore its `logger()` and `rollback()` guards, and remove the "logger failed" assertions from `UserSettingsResumeVerificationEndpointTest` (found in #2393).
+- [ ] The `try { logger() } catch { error_log('[ElanRegistry] ...') }` guard is copied at about 3 sites. Rollback guards are in `Owner.php` (2), `verify_car.php` (`rollbackQuietly()`) and `EmailEventApplier.php`. Remove all of them and call `logger()` and `rollback()` directly (see ERROR_HANDLING.md): `logger()` throws only when the database already failed the request (see #2449, #2561; found in #2393).
 
 ### `usersc/classes/Owner.php`
 

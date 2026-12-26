@@ -417,9 +417,11 @@ from `failedCarsPhrase()` instead.
 
 `updateProfileAndSync(array $fields): OwnerSyncResult` writes an owner's
 name, location, website, and email, then pushes them onto the owner's cars.
-Its caller is `usersc/user_settings.php`. It cannot clear the website to
-empty, because `update()` drops empty values. `user_settings.php` handles
-that one case with its own direct write, then calls
+Its caller is `usersc/user_settings.php`. There, the upstream code saves the
+name and a direct email change first, HTML-encoded, and this method then
+saves the raw text. It cannot clear the website to empty, because `update()`
+drops empty values. `user_settings.php` handles that one case with its own
+direct write, after any call of this method succeeds, then calls
 `syncOwnerFieldsToCars()`. `app/admin/includes/process-owner-update.php`
 does not use this method yet. It calls `update()` and then
 `syncOwnerFieldsToCars()` itself, with the same effect. Any new write to
@@ -449,7 +451,7 @@ that into a thrown `OwnerDatabaseException` instead of silently syncing
 stale values while reporting success. When `update()` fails before the
 commit, nothing was written, so the method restores the old `_data` before
 it throws. A caller can then still call `syncOwnerFieldsToCars()` on the
-same `Owner`, as `user_settings.php` does for a website clear.
+same `Owner`.
 
 `ownerContactFields()` is the single definition of the nine denormalized
 owner-contact columns (`fname`, `lname`, `email` from `users`; `city`,

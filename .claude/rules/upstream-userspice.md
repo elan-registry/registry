@@ -41,7 +41,12 @@ files, except for the project-owned files listed below.
 - Upgrade `usersc/user_settings.php` in two steps. First, copy the new
   upstream `users/user_settings.php` over it. Second, apply the
   `// ELAN: start <name>` to `// ELAN: end <name>` blocks again. Do not
-  port upstream changes by hand.
+  port upstream changes by hand. Some blocks replace upstream lines, so
+  delete these lines from the new copy: the `users/includes/template/prep.php`
+  require (`header`), the Gravatar `<aside>` and the `<main>` tag (`no
+  profile picture`), the `SET_GRAVITAR` notice (`no profile picture notice`),
+  the username row (`no username field`), and the two show-password buttons
+  before their inputs.
 - Diff these other `usersc/` copies of upstream files on each upgrade too:
   `usersc/includes/system_messages_header.php`,
   `usersc/includes/system_messages_footer.php`,

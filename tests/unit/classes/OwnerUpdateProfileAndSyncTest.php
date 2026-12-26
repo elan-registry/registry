@@ -317,13 +317,8 @@ final class OwnerUpdateProfileAndSyncTest extends TestCase
     /**
      * Regression guard: updateProfileAndSync() must restore $_data to its
      * pre-call snapshot when update() throws before committing, not leave it
-     * null. A caller that writes a field outside $ownerFields on its own
-     * (usersc/user_settings.php's direct website-clear write, since
-     * Owner::update() drops empty values) and then retries
-     * syncOwnerFieldsToCars() on the SAME already-loaded Owner after this
-     * throw must not hit syncOwnerFieldsToCars()'s "not loaded" guard — this
-     * Owner really is still loaded; nothing about the rejected fields
-     * invalidates that.
+     * null. A caller that then calls syncOwnerFieldsToCars() on the same Owner
+     * must not hit its "not loaded" guard.
      */
     public function testValidationFailureRestoresDataSoARetriedSyncStillWorks(): void
     {
@@ -338,10 +333,8 @@ final class OwnerUpdateProfileAndSyncTest extends TestCase
             // even if a different exception type would otherwise mask it.
         }
 
-        // Mirrors usersc/user_settings.php's retry: the same $owner, still
-        // loaded, syncs a field written outside the failed updateProfileAndSync()
-        // call. Before the fix, $_data stayed null and this threw
-        // OwnerDatabaseException("not loaded") instead of succeeding.
+        // Before the fix, $_data stayed null and this threw
+        // OwnerDatabaseException("not loaded").
         $result = $owner->syncOwnerFieldsToCars();
 
         $this->assertTrue($result->isCompleteSuccess());
@@ -352,9 +345,7 @@ final class OwnerUpdateProfileAndSyncTest extends TestCase
      * Regression guard: a \Throwable from update() that is not one of its own
      * documented exception types (OwnerValidationException/OwnerUpdateException)
      * must still be reported as "nothing was written" rather than reach a
-     * caller's catch ladder unconverted and be read as a post-commit sync
-     * failure, which usersc/user_settings.php reports as "Owner details saved,
-     * but...". A failed COMMIT (simulated here as a PDOException, matching
+     * caller unconverted, which its typed catches would not handle. A failed COMMIT (simulated here as a PDOException, matching
      * what a real lost-connection/deadlock failure throws) is exactly such a
      * \Throwable: it is neither of update()'s own exception types.
      */

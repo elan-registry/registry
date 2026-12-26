@@ -1111,8 +1111,7 @@ The section displays "Registry email is paused for you. This includes
 verification email for {N} of your cars." N is the count of the owner's cars.
 When the owner did not opt out (`email_blocked` only), the first sentence is
 "Some registry email is paused for you." instead, because a block alone does
-not stop a message from an admin. If the count query fails, the section stays
-and shows only the first sentence. The `findVerificationEligible()` query excludes a
+not stop a message from an admin. The `findVerificationEligible()` query excludes a
 car when any of the three flags is 1, or when the owner has no `profiles` row.
 
 The button POSTs with CSRF. The handler clears `profiles.email_opted_out` and
@@ -1139,9 +1138,9 @@ A block wins over a bounce.
 neutral (dark) toast.
 
 The manager locks the profile row, so a double-submit is safe: the second
-request waits for the first to commit, reads 0, and succeeds. If a step after
-the commit fails (flash message or redirect), the owner sees that the request
-was saved, not "Nothing was changed".
+request waits for the first to commit, reads 0, and succeeds. If the clear or
+its audit row fails, the page rolls back both, and the owner sees "Nothing was
+changed".
 
 ### Email-Paused Notice on the Account Page (#1899, #2356)
 
@@ -2058,8 +2057,10 @@ the reverse is also true. The hook logs each failure and continues.
 **Paths that do not clear:**
 
 - The direct change when email verification is off (`email_act = 0`).
-  `usersc/user_settings.php` writes the new `users.email` through
-  `Owner::updateProfileAndSync()`, and no `verifySuccess` hook runs. The flags
+  The upstream code in `usersc/user_settings.php` writes the new `users.email`.
+  The `owner contact` block then passes the address to
+  `Owner::updateProfileAndSync()`, which records it and copies it to the cars.
+  No `verifySuccess` hook runs. The flags
   stay in the row. The address no longer matches, so the readers ignore a block
   or bounce for the old address. The page does not call the manager.
 - `Owner::update()`. It never clears a flag.

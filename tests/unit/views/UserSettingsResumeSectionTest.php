@@ -31,18 +31,12 @@ use PHPUnit\Framework\TestCase;
 #[Group('fast')]
 #[Group('unit')]
 #[Group('owner-account')]
-#[Group('restore-2853-pr2')]
 final class UserSettingsResumeSectionTest extends TestCase
 {
     private const START_MARKER = "<?php if (\$emailSuppressed): ?>";
 
     /** A template-syntax open (`<?php if (...): ?>`) or close (`<?php endif; ?>`) tag. */
     private const IF_TAG_PATTERN = '/<\?php\s+(?:(if)\s*\((?:(?!\?>).)*\)\s*:|(endif)\s*;?)\s*\?>/s';
-
-    protected function setUp(): void
-    {
-        $this->markTestSkipped('Restored in #2853 PR 2');
-    }
 
     /**
      * Extract the "if ($emailSuppressed) ... endif" fragment by tag
@@ -98,7 +92,7 @@ final class UserSettingsResumeSectionTest extends TestCase
      */
     private function renderFragment(
         bool $emailSuppressed,
-        ?int $pausedCarCount,
+        int $pausedCarCount,
         bool $emailBlocked = false,
         bool $ownerClearable = true,
         string $usUrlRoot = '/'
@@ -127,7 +121,7 @@ final class UserSettingsResumeSectionTest extends TestCase
 
     public function testControlIsAbsentWhenEmailIsNotSuppressed(): void
     {
-        $html = $this->renderFragment(emailSuppressed: false, pausedCarCount: null);
+        $html = $this->renderFragment(emailSuppressed: false, pausedCarCount: 0);
 
         $this->assertSame('', trim($html), 'No markup may be rendered when $emailSuppressed is false');
     }
@@ -150,7 +144,7 @@ final class UserSettingsResumeSectionTest extends TestCase
         $this->assertStringContainsString(
             'Registry email is paused for you. This includes verification email for 3 of your cars.',
             $html,
-            'The paused-car-count copy must be rendered when the count is known'
+            'The number of paused cars must be rendered'
         );
     }
 
@@ -249,17 +243,5 @@ final class UserSettingsResumeSectionTest extends TestCase
         $html = $this->renderFragment(emailSuppressed: true, pausedCarCount: 3);
 
         $this->assertStringNotContainsString('flagged', $html);
-    }
-
-    public function testControlFallsBackToGenericCopyWhenCarCountIsUnavailable(): void
-    {
-        $html = $this->renderFragment(emailSuppressed: true, pausedCarCount: null);
-
-        $this->assertStringContainsString('id="resume-emails"', $html, 'The section must still render without a count');
-        $this->assertStringContainsString(
-            'Registry email is paused for you.',
-            $html,
-            'The generic copy must be used when the count could not be computed'
-        );
     }
 }

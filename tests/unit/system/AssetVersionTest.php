@@ -263,7 +263,7 @@ class AssetVersionTest extends TestCase
             'index.php (root)'         => [$root . '/index.php'],
             'footer.php'               => [$root . '/usersc/includes/footer.php'],
             'join.php'                 => [$root . '/usersc/join.php'],
-            // Restored in #2853 PR 2: add usersc/user_settings.php again. The upstream copy has no first-party asset tag.
+            'user_settings.php'        => [$root . '/usersc/user_settings.php'],
             'cars/index.php'           => [$root . '/app/owner/cars/index.php'],
             'cars/details.php'         => [$root . '/app/owner/cars/details.php'],
             'cars/_location_map_scripts.php' => [$root . '/app/views/cars/_location_map_scripts.php'],

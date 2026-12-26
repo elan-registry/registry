@@ -25,9 +25,6 @@
              command. RobotsTxtAsServedTest and VendorBootstrapMapsScriptTest
              carry the same tag at class level for the same reason.
 
-             restore-2853-pr2: tests of code that usersc/user_settings.php does
-             not have until #2853 PR 2. PR 2 removes the group.
-
              known-broken: pre-existing failures with an open tracking issue,
              tagged as a temporary, visible escape hatch (see tests/README.md).
 
@@ -43,7 +40,6 @@
         <exclude>
             <group>live-network</group>
             <group>known-broken</group>
-            <group>restore-2853-pr2</group>
         </exclude>
     </groups>
 

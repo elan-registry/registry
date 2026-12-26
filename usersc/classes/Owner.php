@@ -461,10 +461,8 @@ class Owner
         } catch (OwnerValidationException | OwnerUpdateException $e) {
             // Nothing was written, so the pre-call snapshot is still accurate.
             // Restore it rather than leave this Owner looking unloaded — a
-            // caller that retries syncOwnerFieldsToCars() on a field it wrote
-            // outside this call (e.g. a website clear written directly, since
-            // update() drops empty values) would otherwise always hit the
-            // "not loaded" guard, even though this Owner really is loaded.
+            // caller that then calls syncOwnerFieldsToCars() would otherwise
+            // hit the "not loaded" guard, even though this Owner is loaded.
             $this->_data = $previousData;
             throw $e;
         } catch (\Throwable $e) {
