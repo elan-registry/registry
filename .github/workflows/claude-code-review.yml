@@ -1,6 +1,6 @@
-# Calls the shared Claude review in unibrain1/devkit, pinned to the full
+# Calls the shared Claude review in unibrain1/ci, pinned to the full
 # commit SHA of a release tag (ADR-021). See
-# https://github.com/unibrain1/devkit/blob/main/docs/ci-workflows.md
+# https://github.com/unibrain1/ci/blob/main/docs/ci-workflows.md
 #
 # Edit this file only at a milestone boundary. A PR that edits it gets no
 # Claude review, because claude-code-action skips a workflow file that
@@ -25,7 +25,7 @@ jobs:
       issues: read
       id-token: write
       checks: read
-    uses: unibrain1/devkit/.github/workflows/claude-review.yml@04b2025f34bbcba057096342d70e633a815b3563 # v1.12.0
+    uses: unibrain1/ci/.github/workflows/claude-review.yml@728683e0fa009804b9de183dff98133145ed48af # v1.13.0
     with:
       pr_number: ${{ inputs.pr_number }}
       extra_allowed_tools: "Bash(php -l *)"
