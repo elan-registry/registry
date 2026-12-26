@@ -21,9 +21,10 @@ HTML output with no further escaping. In a file that imports
 `ElanRegistry\Input`, use `Input::existsPost()` / `Input::existsGet()`, not
 `Input::exists('post')` — the wrapper removed `exists()` in v2.26.1.
 
-**Exception: `usersc/user_settings.php`.** The file keeps the upstream
-`Input::get()` for account fields (#2853). New code between `// ELAN: start`
-and `// ELAN: end` markers uses `Input::raw()`.
+**Exception: `usersc/user_settings.php`.** The upstream page reads account
+fields with `Input::get()`, so it stores and hashes HTML-encoded values
+(#2853). Code between `// ELAN: start` and `// ELAN: end` markers uses
+`Input::raw()`.
 
 **Server values.** Never read `$_SERVER` or call `Server::get()` /
 `Server::getClientIp()` in application code. `usersc/includes/server_globals.php`

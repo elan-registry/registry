@@ -21,10 +21,10 @@ final class UserSettingsAccountChangeEndpointTest extends IntegrationTestCase
 
     private const OLD_PASSWORD = 'Old-Passw0rd-xyz';
 
-    /** Passes each character rule and min_score 75. */
+    /** Passes each character rule and the min_score of the default strength rules. */
     private const STRONG_PASSWORD = 'Str0ng!Passw0rd-xyz';
 
-    /** Of legal length, but fails the character rules and min_score. */
+    /** Of legal length, but fails the default character rules and min_score. */
     private const WEAK_PASSWORD = 'abcdefgh';
 
     /** @var array<string, int> "table.column" => value before the test */
@@ -117,6 +117,48 @@ final class UserSettingsAccountChangeEndpointTest extends IntegrationTestCase
             [$after['fname'], $after['lname'], $after['email']]
         );
         $this->assertTrue(password_verify(self::STRONG_PASSWORD, (string) $after['password']));
+    }
+
+    public function testPostWithABadCsrfTokenChangesNothing(): void
+    {
+        $this->changeSetting('email', 'email_act', 0);
+        $userId = $this->createSettingsUser();
+        $changes = ['fname' => 'Changed', 'email' => "changed_{$userId}@example.invalid"]
+            + $this->newPassword(self::STRONG_PASSWORD);
+        $before = $this->userRow($userId);
+
+        $this->postSettings($userId, $changes, csrfMode: 'invalid');
+
+        $this->assertSame($before, $this->userRow($userId), 'A POST with a bad CSRF token must not write');
+
+        // The same POST works with a valid token, so the refusal above is the token.
+        $this->postSettings($userId, $changes);
+
+        $this->assertSame('Changed', $this->userRow($userId)['fname']);
+    }
+
+    public function testEmailChangeWithEmailActAndNoFreshReauthStagesNothing(): void
+    {
+        // Let the send of the positive control succeed against mock-brevo.
+        $this->saveBrevoTestKey();
+        $userId = $this->createSettingsUser();
+        $changes = ['email' => "new_{$userId}@example.invalid"];
+        // The env keeps a send away from the real API.
+        $env = ['US_ENVIRONMENT' => 'development', 'BREVO_API_HOST' => 'http://mock-brevo:8080/v3'];
+        $before = $this->userRow($userId);
+
+        $this->postSettings($userId, $changes, ['env' => $env]);
+
+        $after = $this->userRow($userId);
+        $this->assertSame(
+            [$before['email'], $before['email_new'], $before['vericode']],
+            [$after['email'], $after['email_new'], $after['vericode']]
+        );
+
+        // The same POST works with a fresh stamp, so the refusal above is the reauth.
+        $this->postSettings($userId, $changes, ['reauthAgeMinutes' => 0, 'env' => $env]);
+
+        $this->assertSame($changes['email'], $this->userRow($userId)['email_new']);
     }
 
     public function testCloakedPostWithoutReauthChangesThePassword(): void
@@ -323,9 +365,10 @@ final class UserSettingsAccountChangeEndpointTest extends IntegrationTestCase
      *
      * @param array<string, string> $changes
      * @param array{reauthAgeMinutes?: int, cloaked?: bool, env?: array<string, string>, preload?: string} $options
+     * @param string $csrfMode See invokeEndpoint()
      * @return array{exitCode: int, raw: string, flash: array{error: list<string>, success: list<string>, message: list<string>}}
      */
-    private function postSettings(int $userId, array $changes, array $options = ['reauthAgeMinutes' => 0]): array
+    private function postSettings(int $userId, array $changes, array $options = ['reauthAgeMinutes' => 0], string $csrfMode = 'valid'): array
     {
         $row = $this->userRow($userId);
         $post = $changes + [
@@ -337,7 +380,7 @@ final class UserSettingsAccountChangeEndpointTest extends IntegrationTestCase
             'confirm' => '',
         ];
 
-        $result = $this->invokeEndpoint(self::PAGE, $post, $userId, options: $options + ['language' => true]);
+        $result = $this->invokeEndpoint(self::PAGE, $post, $userId, $csrfMode, options: $options + ['language' => true]);
 
         $this->assertSame(0, $result['exitCode'], $result['raw']);
         $this->assertNoPhpErrorText($result['raw']);

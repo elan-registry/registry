@@ -363,7 +363,7 @@ after an item is written.
 
 ### `usersc/classes/Owner.php` + `app/verify/verify_car.php` + `usersc/classes/Car/EmailEventApplier.php`
 
-- [ ] The `try { logger() } catch { error_log('[ElanRegistry] ...') }` guard is copied at about 3 sites. Rollback guards are in `Owner.php` (2), `verify_car.php` (`rollbackQuietly()`) and `EmailEventApplier.php`. Remove all of them and call `logger()` and `rollback()` directly (see ERROR_HANDLING.md): `logger()` throws only when the database already failed the request (see #2449, #2561). Update `UserSettingsResumeVerificationEndpointTest`, which checks the "logger failed" text (found in #2393)
+- [ ] The `try { logger() } catch { error_log('[ElanRegistry] ...') }` guard is copied at about 3 sites. Rollback guards are in `Owner.php` (2), `verify_car.php` (`rollbackQuietly()`) and `EmailEventApplier.php`. Remove all of them and call `logger()` and `rollback()` directly (see ERROR_HANDLING.md): `logger()` throws only when the database already failed the request (see #2449, #2561). #2853 PR 2 restores the Resume section of `user_settings.php`: do not restore its `logger()` and `rollback()` guards, and remove the "logger failed" assertions from `UserSettingsResumeVerificationEndpointTest` (found in #2393).
 
 ### `usersc/classes/Owner.php`
 

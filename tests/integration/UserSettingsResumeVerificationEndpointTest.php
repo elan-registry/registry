@@ -21,6 +21,7 @@ use PHPUnit\Framework\Attributes\Group;
  */
 #[Group('integration')]
 #[Group('car-verification')]
+#[Group('restore-2853-pr2')]
 final class UserSettingsResumeVerificationEndpointTest extends IntegrationTestCase
 {
     /** @var list<string> */

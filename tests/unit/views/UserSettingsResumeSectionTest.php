@@ -31,6 +31,7 @@ use PHPUnit\Framework\TestCase;
 #[Group('fast')]
 #[Group('unit')]
 #[Group('owner-account')]
+#[Group('restore-2853-pr2')]
 final class UserSettingsResumeSectionTest extends TestCase
 {
     private const START_MARKER = "<?php if (\$emailSuppressed): ?>";

@@ -30,6 +30,8 @@ final class PasswordLengthLimitsTest extends IntegrationTestCase
 
     private object $settings;
     private object $checklist;
+    /** @var array<string, int> us_password_strength column => value before the test */
+    private array $originalStrength = [];
 
     protected function setUp(): void
     {
@@ -38,6 +40,19 @@ final class PasswordLengthLimitsTest extends IntegrationTestCase
 
         $this->settings = $this->requireRow('settings');
         $this->checklist = $this->requireRow('us_password_strength');
+    }
+
+    protected function tearDown(): void
+    {
+        foreach ($this->originalStrength as $column => $value) {
+            $this->db->query("UPDATE us_password_strength SET {$column} = ?", [$value]);
+            // Report, do not assert: this runs in tearDown(), after the test result.
+            if ($this->db->error()) {
+                fwrite(STDERR, "NOTE: tearDown() could not restore us_password_strength.{$column}: {$this->db->errorString()}\n");
+            }
+        }
+
+        parent::tearDown();
     }
 
     /** $table is a fixed literal from this class. */
@@ -102,6 +117,35 @@ final class PasswordLengthLimitsTest extends IntegrationTestCase
             // The unchanged hash alone also passes when the page fails to run.
             $this->assertStringContainsString($error, implode(' ', $result['flash']['error']));
         }
+    }
+
+    /**
+     * Only with the strength rules on: with them off, the upstream page stores
+     * the hash of an empty password for this input.
+     */
+    public function testUserSettingsRejectsAPasswordThatIsNotValidUtf8(): void
+    {
+        foreach (['meter_active', 'enforce_rules'] as $column) {
+            $this->originalStrength[$column] = (int) $this->checklist->{$column};
+            $this->db->query("UPDATE us_password_strength SET {$column} = 1");
+            $this->assertFalse($this->db->error(), $this->db->errorString());
+        }
+        $userId = $this->createSettingsUser();
+        $before = $this->passwordHash($userId);
+        // Passes the strength rules without the last byte.
+        $password = "Str0ng!Passw0rd-xyz\xFF";
+
+        $result = $this->invokeEndpoint(
+            'usersc/user_settings.php',
+            ['password' => $password, 'confirm' => $password]
+                + $this->db->query('SELECT username, fname, lname, email FROM users WHERE id = ?', [$userId])->first(true),
+            $userId,
+            options: ['reauthAgeMinutes' => 0, 'language' => true]
+        );
+
+        $this->assertSame(0, $result['exitCode'], $result['raw']);
+        $this->assertSame($before, $this->passwordHash($userId), 'A rejected password must not change the stored hash');
+        $this->assertStringContainsString('Your password is invalid', implode(' ', $result['flash']['error']));
     }
 
     /** Create a Member with a profiles row and a known password. It does not sign in. */

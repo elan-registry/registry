@@ -85,11 +85,13 @@ async function login(page, username = process.env.E2E_DEV_ADMIN_USERNAME || 'tes
  * Pass the step-up check, if the page is users/reauth.php. A page that calls
  * forceReauth() sends a session there when its last sign-in or confirmation is
  * older than the reauth window (15 minutes by default), for example a saved
- * storageState. On any other page, do nothing.
+ * storageState. On any other page, do nothing. After the password, reauth
+ * must return to the page first requested. It does not after a lockout.
  * @param {import('@playwright/test').Page} page - Playwright page object
  * @param {string} password - Password of the logged-in account
+ * @param {string} requestedPath - Path of the page first requested, for example 'usersc/user_settings.php'
  */
-async function passReauth(page, password) {
+async function passReauth(page, password, requestedPath) {
   const onReauthPage = () => new URL(page.url()).pathname.endsWith('/users/reauth.php');
   if (!onReauthPage()) {
     return;
@@ -110,6 +112,9 @@ async function passReauth(page, password) {
       'passReauth: still on users/reauth.php after the password was sent. ' +
       'Check that the password belongs to the logged-in account.'
     );
+  }
+  if (!new URL(page.url()).pathname.endsWith(`/${requestedPath}`)) {
+    throw new Error(`passReauth: reauth ended on ${new URL(page.url()).pathname}, not on ${requestedPath}.`);
   }
 }
 

@@ -454,9 +454,10 @@ the migration history in `database/migrations/` for the rest.
 reset and User Settings reads `settings.min_pw` and `settings.max_pw`. The
 checklist and the strength check on join, reset and User Settings read
 `us_password_strength.min_length` and `max_length`. Keep the pairs equal (6 and
-64). The strength check on the upstream reset page and on User Settings reads
-the HTML-encoded password. It uses `Input::get()`. So `&`, `<`, `>` and quotes
-count as 4 to 6 characters there. The UserSpice admin page changes only the
+64). The upstream reset page and User Settings read the password with
+`Input::get()`, so their strength check reads the HTML-encoded value. There,
+`&`, `<`, `>` and quotes count as 4 to 6 characters. The UserSpice admin page
+changes only the
 `us_password_strength` values. Change both tables in a migration instead
 (#2814).
 

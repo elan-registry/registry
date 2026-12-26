@@ -92,6 +92,7 @@ final class UserSettingsWiringTest extends TestCase
      * $errors[] unpopulated in the catch body would each fail a specific
      * assertion rather than passing on a loose substring match.
      */
+    #[Group('restore-2853-pr2')]
     public function testCarLocationSyncDbFailureIsCaughtLoggedAndDegradesGracefully(): void
     {
         $this->skipUntilRestored();
@@ -181,6 +182,7 @@ final class UserSettingsWiringTest extends TestCase
      * process or a real HTTP request (same constraint as this file's other
      * DB-failure test above).
      */
+    #[Group('restore-2853-pr2')]
     public function testOwnerConstructionHasItsOwnTryBlockSeparateFromTheWriteAndSync(): void
     {
         $this->skipUntilRestored();
@@ -255,6 +257,7 @@ final class UserSettingsWiringTest extends TestCase
      * removing the log call, or removing/reordering the `exit` relative to
      * the log call, would each fail a specific assertion.
      */
+    #[Group('restore-2853-pr2')]
     public function testMissingProfileRowIsLoggedAndStopsExecution(): void
     {
         $this->skipUntilRestored();
@@ -388,6 +391,7 @@ final class UserSettingsWiringTest extends TestCase
      * UserSpice globals), which is why this file already inspects source text
      * elsewhere.
      */
+    #[Group('restore-2853-pr2')]
     public function testUnconfirmedEmailBranchDoesNotTriggerCarSync(): void
     {
         $this->skipUntilRestored();
@@ -462,6 +466,7 @@ final class UserSettingsWiringTest extends TestCase
      * drops empty values), so it cannot queue into $ownerFields the way the
      * other fields do — $websiteCleared covers that case in the gate.
      */
+    #[Group('restore-2853-pr2')]
     public function testSyncIsGatedOnOwnerFieldsBeingNonEmpty(): void
     {
         $this->skipUntilRestored();
@@ -517,6 +522,7 @@ final class UserSettingsWiringTest extends TestCase
      * $websiteCleared, a website-only clear sets no $ownerFields key, the
      * sync gate sees an empty array, and the cars keep the stale URL forever.
      */
+    #[Group('restore-2853-pr2')]
     public function testWebsiteClearSetsTheFlagThatKeepsTheSyncGateOpen(): void
     {
         $this->skipUntilRestored();
@@ -549,6 +555,7 @@ final class UserSettingsWiringTest extends TestCase
      * the clear itself failed and may resubmit indefinitely with no visible
      * effect (resubmitting the same empty value trips no change-detection).
      */
+    #[Group('restore-2853-pr2')]
     public function testOwnerLoadFailureAfterWebsiteClearReportsTheCommitAccurately(): void
     {
         $this->skipUntilRestored();
@@ -615,6 +622,7 @@ final class UserSettingsWiringTest extends TestCase
      * cars here — otherwise it stays stale until some unrelated field
      * happens to change in a later submit.
      */
+    #[Group('restore-2853-pr2')]
     public function testValidationFailureCatchStillSyncsAnAlreadyCommittedWebsiteClear(): void
     {
         $this->skipUntilRestored();
@@ -739,6 +747,7 @@ final class UserSettingsWiringTest extends TestCase
      * assertions are scoped by construction: only this if/else pair's two
      * bodies are extracted, never the whole file.
      */
+    #[Group('restore-2853-pr2')]
     public function testPartialSyncErrorMessageIsInsideCompleteSuccessElseBranch(): void
     {
         $this->skipUntilRestored();
@@ -889,6 +898,7 @@ final class UserSettingsWiringTest extends TestCase
      * Resume and the paused-email notice read the effective flags, not the
      * stored columns. The one exception is the fallback after a failed read.
      */
+    #[Group('restore-2853-pr2')]
     public function testUserSettingsReadsEffectiveFlags(): void
     {
         $this->skipUntilRestored();
@@ -909,6 +919,7 @@ final class UserSettingsWiringTest extends TestCase
      * flags in $profiledetails. The page then shows a notice that may be
      * stale, and does not hide a real one. The read failure is still logged.
      */
+    #[Group('restore-2853-pr2')]
     public function testPausedNoticeFallsBackToTheStoredFlagsWhenTheEffectiveReadFails(): void
     {
         $this->skipUntilRestored();
@@ -943,6 +954,7 @@ final class UserSettingsWiringTest extends TestCase
      * When the effective read succeeds, a stored block for an old address
      * must not show the notice. The stored flag is read only after a failure.
      */
+    #[Group('restore-2853-pr2')]
     public function testPausedNoticeUsesTheEffectiveFlagsWhenTheReadSucceeds(): void
     {
         $this->skipUntilRestored();
@@ -963,6 +975,7 @@ final class UserSettingsWiringTest extends TestCase
     }
 
     /** The stored-flag fallback lines sit inside the catch block, so they run only after a failed read. */
+    #[Group('restore-2853-pr2')]
     public function testStoredFlagFallbackIsInsideTheCatchBlock(): void
     {
         $this->skipUntilRestored();

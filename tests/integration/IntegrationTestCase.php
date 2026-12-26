@@ -363,8 +363,9 @@ abstract class IntegrationTestCase extends TestCase
      * - `preload`: a PHP file that the subprocess requires before
      *   users/init.php, for example to define a function that UserSpice
      *   defines only when it is absent.
-     * - `language`: true loads the en-US strings. init.php loads none when
-     *   settings.default_language is empty, so lang() text is then missing.
+     * - `language`: true loads the en-US strings. users/includes/loader.php
+     *   loads the file for the user's language or settings.default_language,
+     *   and none when that value is empty, so lang() text is then missing.
      *
      * @param string $endpointFile Repo-relative path (e.g. 'app/api/contact/send-owner-email.php'), or an absolute path inside this repository
      * @param array<string, scalar|null|array<mixed>> $post $_POST fields; values pass through var_export(), so nested arrays of scalars and null are allowed
@@ -600,6 +601,8 @@ abstract class IntegrationTestCase extends TestCase
 
     /**
      * Build one PHP assignment statement for each entry of $values, for the subprocess source.
+     * A string value that is not valid UTF-8 travels as base64, because
+     * escapeshellarg() drops those bytes. This does not apply to strings inside arrays.
      *
      * @param string $superglobal Superglobal name without the dollar sign, for example '_POST'
      * @param array<mixed> $values Values that assertExportableValues() accepted
@@ -608,7 +611,10 @@ abstract class IntegrationTestCase extends TestCase
     {
         $snippet = '';
         foreach ($values as $key => $value) {
-            $snippet .= sprintf('$%s[%s] = %s; ', $superglobal, var_export($key, true), var_export($value, true));
+            $source = is_string($value) && !mb_check_encoding($value, 'UTF-8')
+                ? sprintf('base64_decode(%s)', var_export(base64_encode($value), true))
+                : var_export($value, true);
+            $snippet .= sprintf('$%s[%s] = %s; ', $superglobal, var_export($key, true), $source);
         }
 
         return $snippet;

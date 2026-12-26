@@ -2,9 +2,8 @@
 // mocks save.php or calls Car::update() directly; this one runs
 // buildCarDetails() through a real request.
 //
-// Until #2853 PR 2, user_settings.php does not sync profile changes to every
-// car (#1873). The spec edits an unrelated field (comments) and asserts that
-// the car shows the owner's current name.
+// The spec does not make a stale owner snapshot. It edits an unrelated field
+// (comments) and asserts that the car shows the owner's current name.
 // WARNING: this test writes to a real car row.
 //
 // Local/Dev only for now; Test/Production enrollment is #2301.
@@ -31,7 +30,7 @@ test.describe('Car edit — real buildCarDetails() owner-column refresh (#1962)'
     await page.goto('usersc/user_settings.php');
     await page.waitForLoadState('domcontentloaded');
     // The saved storageState can be older than the reauth window.
-    await passReauth(page, process.env.E2E_DEV_ADMIN_PASSWORD);
+    await passReauth(page, process.env.E2E_DEV_ADMIN_PASSWORD, 'usersc/user_settings.php');
 
     const currentFname = await page.locator('#fname').inputValue();
     expect(currentFname, 'Precondition: E2E_DEV_ADMIN_USERNAME must have a first name set').not.toBe('');

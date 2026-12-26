@@ -58,7 +58,7 @@ if (!function_exists('registerHooks')) {
     }
 }
 
-// UserSpice helpers that only usersc/user_settings.php calls
+// UserSpice helpers that usersc/user_settings.php calls
 if (!function_exists('forceReauth')) {
     /**
      * @param array<string, mixed> $opts
