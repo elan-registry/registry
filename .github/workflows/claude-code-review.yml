@@ -25,7 +25,7 @@ jobs:
       issues: read
       id-token: write
       checks: read
-    uses: unibrain1/devkit/.github/workflows/claude-review.yml@e4b9310e97a0cc666f23dbc5f279efe99f9f6f45 # v1.11.0
+    uses: unibrain1/devkit/.github/workflows/claude-review.yml@04b2025f34bbcba057096342d70e633a815b3563 # v1.12.0
     with:
       pr_number: ${{ inputs.pr_number }}
       extra_allowed_tools: "Bash(php -l *)"
