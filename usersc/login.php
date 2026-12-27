@@ -396,6 +396,13 @@ if (!empty($_POST)) {
     sessionValMessages($errors, $successes, NULL);
 }
 
+// ER START: sign-in help box (#2831)
+// A successful sign-in redirects, so a POST that still renders the password
+// form failed. The text must not depend on the account, or it reveals which
+// accounts exist. The error toast cannot carry the link, because it strips <a>.
+$showSigninHelp = !empty($_POST) && $showForgot && !$awaitingTOTP;
+// ER END
+
 ?>
 <style media="screen" nonce="<?=htmlspecialchars($userspice_nonce ?? '')?>">
     .img-responsive {
@@ -491,6 +498,9 @@ if (!empty($_POST)) {
 
                     <?php // ER END ?>
                     <?php elseif ($allowPasswords): ?>
+                        <?php if ($showSigninHelp): // ER START: sign-in help box ?>
+                            <div class="alert alert-primary" data-testid="signin-help">Trouble signing in? <a href="<?= htmlspecialchars($us_url_root, ENT_QUOTES, 'UTF-8') ?>users/forgot_password.php">Use <strong>Forgot password</strong></a> to set a new one.</div>
+                        <?php endif; // ER END ?>
                         <form name="login" id="login-form" class="form-signin" method="post" action="">
                             <?= tokenHere(); ?>
                             <div class="form-outline mb-4">

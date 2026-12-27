@@ -49,7 +49,8 @@ test.describe('Login Functionality', () => {
     expect(loggedIn).toBe(true);
   });
 
-  // Each row submits bad credentials and must stay logged out with an error.
+  // Each row submits bad credentials and must stay logged out with an error
+  // and the sign-in help box.
   const FAILED_LOGINS = [
     // A non-existent user avoids incrementing the real admin account's
     // per-user rate-limit failure counter (login_attempt user_max in
@@ -74,6 +75,10 @@ test.describe('Login Functionality', () => {
 
       const pageContent = await page.textContent('body');
       expect(pageContent).toMatch(/(error|invalid|incorrect|failed)/i);
+
+      const help = page.getByTestId('signin-help');
+      await expect(help).toBeVisible();
+      await expect(help.getByRole('link')).toHaveAttribute('href', /users\/forgot_password\.php$/);
     });
   }
 
