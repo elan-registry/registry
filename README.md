@@ -89,3 +89,5 @@ You can use it freely. You must share any modifications.
 
 _The registry preserves the history of Lotus Elan and Elan +2 cars for current
 and future generations._
+
+<!-- test PR: checks after devkit became private -->
