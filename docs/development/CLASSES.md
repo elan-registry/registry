@@ -319,7 +319,10 @@ authentication and ElanRegistry business logic.
 
 **Key Features**:
 
-- Owner profile management
+- Owner profile management. A first or last name holds up to 60 characters
+  (`Owner::NAME_MAX_LENGTH`). `create()` and `update()` reject a longer name
+  with `OwnerValidationException`. Join and Account Settings count bytes, so
+  an accented name reaches their limit sooner
 - Owner-field sync to owned cars (`syncOwnerFieldsToCars()`: city, state,
   country, lat, lon, fname, lname, website, email)
 - Profile quality scoring

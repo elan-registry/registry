@@ -417,6 +417,39 @@ final class UserSettingsAccountChangeEndpointTest extends IntegrationTestCase
         }
     }
 
+    /**
+     * Each name is over 25 characters, and at most 60 bytes, which is what upstream Validate counts.
+     *
+     * @return array<string, array{string, string}>
+     */
+    public static function unchangedLongNameProvider(): array
+    {
+        return [
+            'apostrophe' => ["Bartholomew Montgomery O'Shaughnessy", "Featherstonehaugh-D'Arcy Cholmondeley"],
+            'ampersand' => ['Bartholomew Montgomery & Wilhelmina', 'Featherstonehaugh & Cholmondeley-Warner'],
+            'lowercase first letter' => ['bartholomew maximilian montgomery', 'featherstonehaugh-cholmondeley-warner'],
+        ];
+    }
+
+    /** #2892: a post that changes only the website must not cut the stored names. */
+    #[DataProvider('unchangedLongNameProvider')]
+    public function testWebsiteOnlyChangeKeepsTheFullStoredNames(string $fname, string $lname): void
+    {
+        $userId = $this->createSettingsUser();
+        $this->db->query('UPDATE users SET fname = ?, lname = ? WHERE id = ?', [$fname, $lname, $userId]);
+        $carId = $this->createTestCar($userId, ['fname' => 'Before', 'lname' => 'Before']);
+
+        $result = $this->postSettings($userId, ['website' => 'https://new.example.com/a']);
+
+        $this->assertSame([], $result['flash']['error']);
+        $owner = $this->ownerRow($userId);
+        $car = $this->carRow($carId);
+        // A save makes the first letter a capital.
+        $expected = [ucfirst($fname), ucfirst($lname), 'https://new.example.com/a'];
+        $this->assertSame($expected, [$owner['fname'], $owner['lname'], $owner['website']], 'Owner');
+        $this->assertSame($expected, [$car['fname'], $car['lname'], $car['website']], 'Car');
+    }
+
     /** The location picker leaves its fields empty when it cannot show the stored location. */
     public function testEmptyLocationFieldsKeepTheStoredLocation(): void
     {
@@ -516,17 +549,17 @@ final class UserSettingsAccountChangeEndpointTest extends IntegrationTestCase
         $this->assertSame($before, $this->userRow($userId));
     }
 
-    /** Upstream allows 60 characters, and Owner cuts to 25. The page must reject, not cut. */
-    public function testNameOver25CharactersIsRejectedAndThePasswordStillChanges(): void
+    /** The limit is 60 characters (#2892). The page must reject a longer name, not cut it. */
+    public function testNameOver60CharactersIsRejectedAndThePasswordStillChanges(): void
     {
         $userId = $this->createSettingsUser();
         $before = $this->ownerRow($userId)['fname'];
         $carId = $this->createTestCar($userId, ['fname' => 'Before']);
         $hash = $this->passwordHash($userId);
 
-        $result = $this->postSettings($userId, ['fname' => str_repeat('a', 26)] + $this->newPassword('Str0ng!Passw0rd#2853'));
+        $result = $this->postSettings($userId, ['fname' => str_repeat('a', 61)] + $this->newPassword('Str0ng!Passw0rd#2853'));
 
-        $this->assertStringContainsString('must be 25 characters or less', implode(' ', $result['flash']['error']));
+        $this->assertStringContainsString('must be 60 characters or less', implode(' ', $result['flash']['error']));
         $this->assertSame($before, $this->ownerRow($userId)['fname']);
         $this->assertSame('Before', $this->carRow($carId)['fname']);
         $this->assertNotSame($hash, $this->passwordHash($userId));
