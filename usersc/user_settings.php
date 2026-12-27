@@ -180,13 +180,13 @@ if (!empty($_POST)) {
       }
     }
     // ELAN: start name length
-    // Upstream allows 60 characters, but Owner cuts a name to 25 with no
-    // message. Reject a longer new name here, before upstream writes it.
+    // Owner rejects a name over its limit. Reject a longer new name here,
+    // before upstream writes it to users.
     $nameErrors = [];
     foreach (['fname' => 'GEN_FNAME', 'lname' => 'GEN_LNAME'] as $field => $label) {
       $name = ElanInput::raw($field);
-      if ($name !== null && $name !== $userdetails->$field && mb_strlen($name) > 25) {
-        $nameErrors[] = lang($label) . ' must be 25 characters or less.';
+      if ($name !== null && $name !== $userdetails->$field && mb_strlen($name) > Owner::NAME_MAX_LENGTH) {
+        $nameErrors[] = lang($label) . ' must be ' . Owner::NAME_MAX_LENGTH . ' characters or less.';
         $_POST[$field] = $userdetails->$field;
       }
     }
