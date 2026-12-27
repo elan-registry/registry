@@ -29,8 +29,8 @@ const FULL = {
     city: 'Portland',
     state: 'Oregon',
     country: 'United States',
-    lat: 45.5152,
-    lon: -122.6784,
+    lat: '45.5152',
+    lon: '-122.6784',
 };
 
 /** What the picker shows before the script fills anything. */
@@ -123,12 +123,12 @@ function run(fileName, settings) {
 const FILL_CASES = [
     { name: 'no city fills nothing', data: { city: '' }, expected: EMPTY },
     { name: 'no country fills nothing', data: { country: '' }, expected: EMPTY },
-    { name: 'no coordinates fills only the input text', data: { lat: null, lon: null }, expected: TEXT_ONLY },
-    { name: 'no latitude fills only the input text', data: { lat: null }, expected: TEXT_ONLY },
-    { name: 'no longitude fills only the input text', data: { lon: null }, expected: TEXT_ONLY },
+    { name: 'no coordinates fills only the input text', data: { lat: '', lon: '' }, expected: TEXT_ONLY },
+    { name: 'no latitude fills only the input text', data: { lat: '' }, expected: TEXT_ONLY },
+    { name: 'no longitude fills only the input text', data: { lon: '' }, expected: TEXT_ONLY },
     {
         name: 'no state leaves no empty part in the text',
-        data: { state: '', lat: null, lon: null },
+        data: { state: '', lat: '', lon: '' },
         expected: { ...EMPTY, input: 'Portland, United States' },
     },
     {
@@ -155,8 +155,8 @@ const FILL_CASES = [
             city: 'Portland',
             state: 'Oregon',
             country: 'United States',
-            lat: 45.5152,
-            lon: -122.6784,
+            lat: '45.5152',
+            lon: '-122.6784',
             'selected-text': TEXT,
             coords: '45.5152, -122.6784',
             selectedHidden: false,

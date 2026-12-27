@@ -469,8 +469,8 @@ persisting. Consumed by `syncOwnerFieldsToCars()` (which adds its own
 ### AccountContactSaver
 
 `ElanRegistry\AccountContactSaver` holds the save rules of the Account Settings
-page (`usersc/user_settings.php`) for the name, location, and website fields
-(#2891). A unit test cannot include the page, so the rules live here.
+page (`usersc/user_settings.php`) for the name, email, location, and website
+fields (#2891). A unit test cannot include the page, so the rules live here.
 
 **Location**: `/usersc/classes/AccountContactSaver.php`
 
@@ -483,9 +483,10 @@ page (`usersc/user_settings.php`) for the name, location, and website fields
   writes the owner contact fields through `Owner`, clears the website when the
   field is empty, and returns `successes` and `errors`. `$input` holds
   `Input::raw($field, false)` values, not trimmed.
-- The location is written only when it differs from the stored one, and city or
-  country is not empty. Then city, state, and country are each required and hold
-  at most 100 bytes, counted as posted. These rules replace the upstream
+- The location is written only when city, state, or country differs from the
+  stored value, and city or country is not empty. New coordinates alone are not
+  written. City, state, and country are then each required and hold at most 100
+  bytes, counted as posted. These rules replace the upstream
   `Validate` class, which needs a database and cannot run in a unit test.
 
 ### OwnerContactRefresher

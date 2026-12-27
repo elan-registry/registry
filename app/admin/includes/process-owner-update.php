@@ -65,8 +65,7 @@ try {
     // AccountContactSaver does after its own write and
     // process-owner-sync-location.php does on request (#1873). Without this, an
     // admin editing a member's profile here left every car stale until the
-    // owner separately triggered a sync themselves — the one owner-field
-    // write path this milestone otherwise missed.
+    // owner separately triggered a sync themselves.
     $syncMessage = '';
     try {
         $syncResult = $owner->syncOwnerFieldsToCars();

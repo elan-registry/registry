@@ -409,6 +409,8 @@ final class UserSettingsAccountChangeEndpointTest extends IntegrationTestCase
         $result = $this->postSettings($userId, $changes);
 
         $this->assertSame([], $result['flash']['error']);
+        // Each provider row changes a value of the one car that the user owns.
+        $this->assertStringContainsString('Owner details synchronized to 1 car(s).', implode(' ', $result['flash']['success']));
         $owner = $this->ownerRow($userId);
         $car = $this->carRow($carId);
         foreach ($expected as $column => $value) {
@@ -635,6 +637,8 @@ final class UserSettingsAccountChangeEndpointTest extends IntegrationTestCase
             'email' => (string) $row['email'],
             'password' => '',
             'confirm' => '',
+            // Positive control: the same code that reads the location saves the website.
+            'website' => 'https://new.example.com/a',
         ];
         $query = ['city' => 'Hethel', 'state' => 'Norfolk', 'country' => 'England'];
 
@@ -642,6 +646,7 @@ final class UserSettingsAccountChangeEndpointTest extends IntegrationTestCase
 
         $this->assertSame(0, $result['exitCode'], $result['raw']);
         $this->assertSame([], $result['flash']['error']);
+        $this->assertSame('https://new.example.com/a', $this->ownerRow($userId)['website']);
         $this->assertEquals($before, $this->db->query('SELECT city, state, country FROM profiles WHERE user_id = ?', [$userId])->first());
     }
 
