@@ -2843,13 +2843,18 @@ another process uses the same Brevo account at the same time.
 
 ### "Forgot Password" Link Hidden on Login Page
 
-The plugin configuration page shows a warning and hides the forgot-password link when:
+The sign-in page hides the Forgot Password link in each of these conditions:
 
-- The override is active (Brevo plugin is enabled), AND
-- UserSpice still contains placeholder SMTP values
+- The login in the UserSpice `email` settings is blank or `yourEmail@gmail.com`.
+- The password in the UserSpice `email` settings is `1234`.
+- Passwords are disabled.
 
-This is a safety indicator. Email delivery is not affected — the plugin routes all emails
-through Brevo regardless. You can safely ignore this warning once Brevo is properly configured.
+The "Trouble signing in?" help text, which a failed sign-in shows (#2831), is hidden under the
+same conditions. See `$showForgot` in `usersc/login.php`.
+
+The Brevo override does not change these conditions. When the override is active and the
+placeholder values remain, the plugin configuration page shows a warning. Brevo still delivers
+email, but the link stays hidden until you change the values.
 
 ### Domain Verification Fails
 

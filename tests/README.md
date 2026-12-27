@@ -244,8 +244,10 @@ A trait for an integration test that needs a real session and a session-bound CS
 `usersc/` page (`login.php`, `join.php`). It starts one `PhpBuiltinServer` per test class and
 sends requests through a curl cookie jar. Call `startPageClient($page, $remoteAddr)` in `setUp()`,
 `stopPageClient()` in `tearDown()`, and `self::stopPageServer()` in `tearDownAfterClass()`. Then
-call `$this->request('GET'|'POST', $body)`. Examples: `LoginFailureLoggingTest`,
-`JoinRegistrationClosedTest`.
+call `$this->request('GET'|'POST', $body)`. To request more pages, pass their paths (from the
+project root) as the third argument of `startPageClient()`, and pass one of these paths as the
+third argument of `request()`. Examples: `LoginFailureLoggingTest`, `JoinRegistrationClosedTest`,
+`LoginFailureHelpTest`.
 
 ### `BrevoOverrideStub` — Sweep Leaked Brevo Test Stub
 
