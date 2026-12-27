@@ -1015,8 +1015,8 @@ class Owner
      * of being silently absorbed into "skipped" as if it were an ownership
      * change (#1954). Never weaken this to catch its own errors and return
      * false; that would make a real failure invisible everywhere skips are
-     * treated as non-errors, including places that never surface skips to the
-     * user (e.g. usersc/user_settings.php).
+     * treated as non-errors, including places that show nothing for a skip-only
+     * result (e.g. AccountContactSaver).
      *
      * @param int $carId  Car to check
      * @param int $userId Owner the car must currently belong to

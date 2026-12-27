@@ -409,6 +409,8 @@ final class UserSettingsAccountChangeEndpointTest extends IntegrationTestCase
         $result = $this->postSettings($userId, $changes);
 
         $this->assertSame([], $result['flash']['error']);
+        // Each provider row changes a value of the one car that the user owns.
+        $this->assertStringContainsString('Owner details synchronized to 1 car(s).', implode(' ', $result['flash']['success']));
         $owner = $this->ownerRow($userId);
         $car = $this->carRow($carId);
         foreach ($expected as $column => $value) {
@@ -620,6 +622,79 @@ final class UserSettingsAccountChangeEndpointTest extends IntegrationTestCase
 
         $this->assertSame([], $result['flash']['error']);
         $this->assertSame($before, $this->userRow($userId)['username']);
+    }
+
+    /** #2891: a link must not be able to set the location of the person who saves. */
+    public function testLocationInTheQueryStringIsNotSaved(): void
+    {
+        $userId = $this->createSettingsUser();
+        $before = $this->db->query('SELECT city, state, country FROM profiles WHERE user_id = ?', [$userId])->first();
+        $row = $this->userRow($userId);
+        $post = [
+            'username' => (string) $row['username'],
+            'fname' => (string) $row['fname'],
+            'lname' => (string) $row['lname'],
+            'email' => (string) $row['email'],
+            'password' => '',
+            'confirm' => '',
+            // Positive control: the same code that reads the location saves the website.
+            'website' => 'https://new.example.com/a',
+        ];
+        $query = ['city' => 'Hethel', 'state' => 'Norfolk', 'country' => 'England'];
+
+        $result = $this->invokeEndpoint(self::PAGE, $post, $userId, 'valid', $query, options: ['reauthAgeMinutes' => 0, 'language' => true]);
+
+        $this->assertSame(0, $result['exitCode'], $result['raw']);
+        $this->assertSame([], $result['flash']['error']);
+        $this->assertSame('https://new.example.com/a', $this->ownerRow($userId)['website']);
+        $this->assertEquals($before, $this->db->query('SELECT city, state, country FROM profiles WHERE user_id = ?', [$userId])->first());
+    }
+
+    /** #2891: account-location-picker.js reads the stored location from this attribute. */
+    public function testSettingsPageGivesTheLocationPickerTheStoredLocation(): void
+    {
+        $userId = $this->createSettingsUser();
+        // Characters that can end the attribute or open a tag if the page does not escape them.
+        $city = 'L\'Aquila "Old" <Town>';
+        $this->db->query(
+            "UPDATE profiles SET city = ?, state = 'Abruzzo', country = 'Italy', lat = 0, lon = 13.4 WHERE user_id = ?",
+            [$city, $userId]
+        );
+        $this->assertFalse($this->db->error(), $this->db->errorString());
+
+        $result = $this->invokeEndpoint(self::PAGE, [], $userId, 'omit', method: 'GET', options: ['reauthAgeMinutes' => 0, 'language' => true]);
+
+        $this->assertSame(0, $result['exitCode'], $result['raw']);
+        // Not assertNoPhpErrorText(): the page footer has "TypeError" in a comment.
+        $this->assertStringNotContainsString('PHP Warning:', $result['raw']);
+        $this->assertStringNotContainsString('Fatal error', $result['raw']);
+
+        $document = new DOMDocument();
+        $previous = libxml_use_internal_errors(true);
+        $document->loadHTML($result['raw']);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+
+        $container = $document->getElementById('location-picker-settings');
+        $this->assertNotNull($container, 'The page has no location picker container');
+        $data = json_decode($container->getAttribute('data-picker'), true);
+        $this->assertIsArray($data, 'data-picker is not a complete JSON object');
+
+        $this->assertNotEmpty($data['csrfToken']);
+        $this->assertStringStartsWith('/', $data['urlRoot']);
+        $this->assertStringEndsWith('/', $data['urlRoot']);
+        $this->assertSame([$city, 'Abruzzo', 'Italy'], [$data['city'], $data['state'], $data['country']]);
+        // Strings: the script reads the number 0 as no coordinate.
+        $this->assertSame(['0', '13.4'], [$data['lat'], $data['lon']]);
+
+        $sources = [];
+        foreach ($document->getElementsByTagName('script') as $script) {
+            $sources[] = $script->getAttribute('src');
+        }
+        $this->assertContains(
+            $data['urlRoot'] . 'app/assets/js/account-location-picker.min.js?v=' . ASSET_VERSION,
+            $sources
+        );
     }
 
     /** The test schema can lack the `email` row that the page reads email_act from. */

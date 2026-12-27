@@ -23,15 +23,12 @@ require_once '../users/init.php';
 // Loads the elanregistry child theme, then the upstream prep.php.
 require_once $abs_us_root . $us_url_root . 'usersc/includes/elanregistry_prep.php';
 
+use ElanRegistry\AccountContactSaver;
 use ElanRegistry\Car\CarRepository;
 use ElanRegistry\Car\CarVerificationManager;
 use ElanRegistry\Exceptions\CarDatabaseException;
-use ElanRegistry\Exceptions\OwnerDatabaseException;
-use ElanRegistry\Exceptions\OwnerUpdateException;
-use ElanRegistry\Exceptions\OwnerValidationException;
 use ElanRegistry\Input as ElanInput;
 use ElanRegistry\LogCategories;
-use ElanRegistry\Owner;
 // ELAN: end header
 
 if (!securePage(Server::get('PHP_SELF'))) {
@@ -182,13 +179,9 @@ if (!empty($_POST)) {
     // ELAN: start name length
     // Owner rejects a name over its limit. Reject a longer new name here,
     // before upstream writes it to users.
-    $nameErrors = [];
-    foreach (['fname' => 'GEN_FNAME', 'lname' => 'GEN_LNAME'] as $field => $label) {
-      $name = ElanInput::raw($field);
-      if ($name !== null && $name !== $userdetails->$field && mb_strlen($name) > Owner::NAME_MAX_LENGTH) {
-        $nameErrors[] = lang($label) . ' must be ' . Owner::NAME_MAX_LENGTH . ' characters or less.';
-        $_POST[$field] = $userdetails->$field;
-      }
+    $nameErrors = AccountContactSaver::nameErrors($userdetails, ElanInput::raw('fname'), ElanInput::raw('lname'));
+    foreach (array_keys($nameErrors) as $field) {
+      $_POST[$field] = $userdetails->$field;
     }
     // ELAN: end name length
     //Update first name
@@ -370,136 +363,21 @@ if (!empty($_POST)) {
       }
     }
     // ELAN: start owner contact
-    // The upstream code above does not know the profile or the cars. This block
-    // writes the owner contact fields through Owner, which also copies them to
-    // the owner's cars. A website clear is a separate write.
-    $ownerFields = [];
-    $ownerSuccesses = [];
-    // Added here, so that a long name does not stop a password change.
-    $errors = array_merge($errors, $nameErrors);
-
-    // Upstream stored the names HTML-encoded. Store the raw text. A direct email
-    // change is raw already, but the cars need it. A staged email change writes
-    // only email_new, so users.email is unchanged here and an unconfirmed
-    // address never reaches a car.
-    $storedUser = $db->query('SELECT fname, lname, email FROM users WHERE id = ?', [$ownerId])->first();
-    if ($storedUser->fname != $userdetails->fname) {
-      $ownerFields['fname'] = ucfirst(ElanInput::raw('fname') ?? '');
+    // The upstream code above does not know the profile or the cars. The class
+    // writes the owner contact fields and copies them to the owner's cars.
+    // The name errors are added here, so that a long name does not stop a
+    // password change.
+    $contactInput = [];
+    foreach (['fname', 'lname', 'email', 'city', 'state', 'country', 'lat', 'lon', 'website'] as $field) {
+      // Not trimmed: the location rules count the value as posted.
+      // City, state, and country come from the POST body only, so that a link
+      // cannot set them.
+      $queryOnly = in_array($field, ['city', 'state', 'country'], true) && !isset($_POST[$field]);
+      $contactInput[$field] = $queryOnly ? null : ElanInput::raw($field, false);
     }
-    if ($storedUser->lname != $userdetails->lname) {
-      $ownerFields['lname'] = ucfirst(ElanInput::raw('lname') ?? '');
-    }
-    if ($storedUser->email != $userdetails->email) {
-      $ownerFields['email'] = ElanInput::raw('email') ?? '';
-    }
-
-    // The location picker can post an empty city and country, for example when
-    // no result is selected. Keep the stored location then.
-    $newCity = ElanInput::raw('city') ?? '';
-    $newState = ElanInput::raw('state') ?? '';
-    $newCountry = ElanInput::raw('country') ?? '';
-    $locationChanged = $profiledetails->city != $newCity
-      || $profiledetails->state != $newState
-      || $profiledetails->country != $newCountry;
-    if (($newCity !== '' || $newCountry !== '') && $locationChanged) {
-      $validation->check($_POST, [
-        'city' => ['display' => 'City', 'required' => true, 'min' => 1, 'max' => 100],
-        'state' => ['display' => 'State', 'required' => true, 'min' => 1, 'max' => 100],
-        'country' => ['display' => 'Country', 'required' => true, 'min' => 1, 'max' => 100],
-      ]);
-      if ($validation->passed()) {
-        $ownerFields['city'] = ucfirst($newCity);
-        $ownerFields['state'] = ucfirst($newState);
-        $ownerFields['country'] = ucfirst($newCountry);
-        $newLat = ElanInput::raw('lat') ?? '';
-        $newLon = ElanInput::raw('lon') ?? '';
-        if ($newLat !== '' && $newLon !== '') {
-          $ownerFields['lat'] = $newLat;
-          $ownerFields['lon'] = $newLon;
-          $ownerSuccesses[] = 'Location updated successfully.';
-        } else {
-          $ownerSuccesses[] = 'Location text updated. Use the location picker to add coordinates for map display.';
-        }
-      } else {
-        foreach ($validation->errors() as $error) {
-          $errors[] = $error;
-        }
-      }
-    }
-
-    $clearWebsite = false;
-    $newWebsite = ElanInput::raw('website');
-    if ($newWebsite !== null && $profiledetails->website != $newWebsite) {
-      // Remove the characters that are not legal in a URL.
-      $websiteUrl = (string) preg_replace('/[^a-zA-Z0-9\-._~:\/?#\[\]@!$&\'()*+,;=%]/', '', $newWebsite);
-      $websiteScheme = strtolower((string) parse_url($websiteUrl, PHP_URL_SCHEME));
-      if ($newWebsite === '') {
-        $clearWebsite = true;
-      } elseif (strlen($websiteUrl) > 100) {
-        // profiles.website and cars.website hold 100 characters.
-        $errors[] = 'Website URL must be 100 characters or less.';
-      } elseif (!filter_var($websiteUrl, FILTER_VALIDATE_URL)) {
-        $errors[] = 'Website URL must start with http:// or https:// (e.g. https://example.com)';
-        logger($ownerId, LogCategories::LOG_CATEGORY_VALIDATION_ERROR, "Invalid website URL rejected for user {$ownerId}");
-      } elseif (!in_array($websiteScheme, ['http', 'https'], true)) {
-        $errors[] = 'Website URL must use http:// or https:// (e.g. https://example.com)';
-        logger($ownerId, LogCategories::LOG_CATEGORY_SECURITY, "Non-http/https website scheme rejected for user {$ownerId}: scheme='{$websiteScheme}'");
-      } else {
-        $ownerFields['website'] = $websiteUrl;
-        $ownerSuccesses[] = 'Website updated.';
-      }
-    }
-
-    // No "try again": after a failed car sync, a second submit finds no change
-    // and copies nothing.
-    $partialSaveMessage = 'Some of your changes may not be saved or copied to your cars. Check your details and contact support.';
-    try {
-      $syncResult = null;
-      if ($ownerFields !== []) {
-        $syncResult = (new Owner($ownerId))->updateProfileAndSync($ownerFields);
-        $successes = array_merge($successes, $ownerSuccesses);
-      }
-      if ($clearWebsite) {
-        // Owner::update() drops empty values, so it cannot clear the website.
-        // This runs only after the write above succeeds. A failed write leaves
-        // the website as it was. This sync covers all fields.
-        if ($db->update('profiles', (int) $profiledetails->id, ['website' => ''])) {
-          $successes[] = 'Website removed.';
-          logger($ownerId, LogCategories::LOG_CATEGORY_USER, "Website removed by user {$ownerId}");
-          $syncResult = (new Owner($ownerId))->syncOwnerFieldsToCars();
-        } else {
-          $errors[] = 'Failed to remove website. Please try again.';
-          logger($ownerId, LogCategories::LOG_CATEGORY_DATABASE_ERROR, "Failed to clear website for user {$ownerId}: " . $db->errorString());
-        }
-      }
-
-      if ($syncResult !== null && !$syncResult->isCompleteSuccess()) {
-        // totalCount() includes the skipped cars, so name them too (#1954).
-        $syncError = sprintf(
-          'Owner details saved, but synchronized to only %d of %d car(s). %s',
-          $syncResult->updatedCount(),
-          $syncResult->totalCount(),
-          $syncResult->failedCarsPhrase()
-        );
-        if ($syncResult->skippedCount() > 0) {
-          $syncError .= ' ' . $syncResult->skippedCarsPhrase();
-        }
-        $errors[] = $syncError . ' Please contact support.';
-      } elseif ($syncResult !== null && $syncResult->updatedCount() > 0) {
-        $successes[] = "Owner details synchronized to {$syncResult->updatedCount()} car(s).";
-      }
-    } catch (OwnerValidationException | OwnerUpdateException $e) {
-      // Owner wrote nothing. Upstream can have saved a name or an email already.
-      logger($ownerId, $e->getLogCategory(), "user_settings.php: owner profile update failed for user {$ownerId}: " . $e->getMessage());
-      $errors[] = array_intersect_key($ownerFields, ['fname' => 0, 'lname' => 0, 'email' => 0]) === []
-        ? $e->getUserMessage()
-        : $partialSaveMessage;
-    } catch (OwnerDatabaseException | CarDatabaseException $e) {
-      // The load or the car sync failed. The profile can be saved already, so
-      // the message must not say that nothing was saved.
-      logger($ownerId, LogCategories::LOG_CATEGORY_DATABASE_ERROR, "user_settings.php: owner load or car sync failed for user {$ownerId}: " . $e->getMessage());
-      $errors[] = $partialSaveMessage;
-    }
+    $contact = (new AccountContactSaver(dbi()))->save($ownerId, $userdetails, $profiledetails, $contactInput);
+    $errors = array_merge($errors, array_values($nameErrors), $contact['errors']);
+    $successes = array_merge($successes, $contact['successes']);
     // ELAN: end owner contact
   }
 
@@ -598,7 +476,19 @@ $pausedCarCount = $emailSuppressed ? count($repo->findVerificationStateByOwner($
               <i class="fas fa-info-circle" aria-hidden="true"></i>
               Use GPS button on mobile or search for your location. Your location will be synchronized to all your registered cars.
             </p>
-            <div id="location-picker-settings" class="location-picker-container"></div>
+            <?php
+            // Strings, so that the script reads a coordinate of 0 as a value.
+            $pickerData = [
+              'csrfToken' => Token::generate(),
+              'urlRoot' => $us_url_root,
+              'city' => (string) $profiledetails->city,
+              'state' => (string) $profiledetails->state,
+              'country' => (string) $profiledetails->country,
+              'lat' => (string) $profiledetails->lat,
+              'lon' => (string) $profiledetails->lon,
+            ];
+            ?>
+            <div id="location-picker-settings" class="location-picker-container" data-picker="<?= htmlspecialchars((string) json_encode($pickerData, JSON_THROW_ON_ERROR), ENT_QUOTES, 'UTF-8') ?>"></div>
             </div>
           </div>
           <div class="row mb-3" id="website-group">
@@ -700,39 +590,6 @@ $pausedCarCount = $emailSuppressed ? count($repo->findVerificationStateByOwner($
 <?php // ELAN: start location picker script ?>
 <link rel="stylesheet" href="<?= $us_url_root ?>app/assets/css/location-picker.min.css?v=<?= ASSET_VERSION ?>">
 <script src="<?= $us_url_root ?>app/assets/js/location-picker.min.js?v=<?= ASSET_VERSION ?>"></script>
-<script nonce="<?= htmlspecialchars($userspice_nonce ?? '', ENT_QUOTES, 'UTF-8') ?>">
-  $(document).ready(function() {
-    const pickerId = 'location-picker-settings';
-    new LocationPicker({
-      containerId: pickerId,
-      csrfToken: <?= safeJsonEncodeForJs(Token::generate()) ?>,
-      urlRoot: <?= safeJsonEncodeForJs($us_url_root) ?>,
-      showGPS: true,
-      required: true
-    });
-
-    const current = {
-      city: <?= safeJsonEncodeForJs($profiledetails->city) ?>,
-      state: <?= safeJsonEncodeForJs($profiledetails->state) ?>,
-      country: <?= safeJsonEncodeForJs($profiledetails->country) ?>,
-      lat: <?= safeJsonEncodeForJs($profiledetails->lat) ?>,
-      lon: <?= safeJsonEncodeForJs($profiledetails->lon) ?>
-    };
-    if (!current.city || !current.country) {
-      return;
-    }
-    const displayText = [current.city, current.state, current.country].filter(Boolean).join(', ');
-    document.getElementById(pickerId + '-input').value = displayText;
-    if (!current.lat || !current.lon) {
-      return;
-    }
-    Object.keys(current).forEach(function(field) {
-      document.getElementById(pickerId + '-' + field).value = current[field];
-    });
-    document.getElementById(pickerId + '-selected-text').textContent = displayText;
-    document.getElementById(pickerId + '-coords').textContent = current.lat + ', ' + current.lon;
-    document.getElementById(pickerId + '-selected').classList.remove('d-none');
-  });
-</script>
+<script src="<?= $us_url_root ?>app/assets/js/account-location-picker.min.js?v=<?= ASSET_VERSION ?>"></script>
 <?php // ELAN: end location picker script ?>
 <?php require_once $abs_us_root . $us_url_root . 'users/includes/html_footer.php'; ?>

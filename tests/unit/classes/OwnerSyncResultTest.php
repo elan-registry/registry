@@ -155,7 +155,8 @@ final class OwnerSyncResultTest extends TestCase
     /**
      * Pins the exact concatenated string produced by
      * `failedCarsPhrase() . ' ' . skippedCarsPhrase()` — the pattern all three
-     * call sites (process-owner-sync-location.php x2, user_settings.php) build
+     * callers (process-owner-sync-location.php, process-owner-update.php, and
+     * AccountContactSaver) build
      * by hand when both buckets are non-empty. A single assertion here catches
      * a spacing/ordering regression in either phrase without needing to
      * duplicate it at each call site.

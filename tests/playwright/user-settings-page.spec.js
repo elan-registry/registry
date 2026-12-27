@@ -59,6 +59,21 @@ test.describe('User settings page — #1253', () => {
     await expect(page.locator('#website')).toBeVisible();
   });
 
+  // #2891: account-location-picker.js fills the real picker. The test only reads,
+  // and needs a test account that has a stored location.
+  test('the location picker shows the stored location', async ({ page }) => {
+    await page.goto('usersc/user_settings.php', { waitUntil: 'load' });
+
+    const data = JSON.parse(await page.locator('#location-picker-settings').getAttribute('data-picker'));
+    expect(data.city, 'The test account has no stored city').toBeTruthy();
+    expect(data.country, 'The test account has no stored country').toBeTruthy();
+
+    await expect(page.locator('#location-picker-settings-input'))
+      .toHaveValue([data.city, data.state, data.country].filter(Boolean).join(', '));
+    await expect(page.locator('#location-picker-settings-selected'))
+      .toBeVisible({ visible: Boolean(data.lat && data.lon) });
+  });
+
   // #1512: the picker's select path on User Settings, which loads the same
   // location-picker.min.js as the join form. The search is stubbed.
   test('selecting a stubbed search result fills the hidden location fields', async ({ page }) => {

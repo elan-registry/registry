@@ -61,12 +61,11 @@ try {
     $newQualityScore = $owner->getProfileQualityScore();
     $missingFields = $owner->validateProfileCompleteness();
 
-    // Push the updated contact fields onto the owner's cars, same as
-    // usersc/user_settings.php and process-owner-sync-location.php already
-    // do after their own writes to these fields (#1873). Without this, an
+    // Push the updated contact fields onto the owner's cars, as
+    // AccountContactSaver does after its own write and
+    // process-owner-sync-location.php does on request (#1873). Without this, an
     // admin editing a member's profile here left every car stale until the
-    // owner separately triggered a sync themselves — the one owner-field
-    // write path this milestone otherwise missed.
+    // owner separately triggered a sync themselves.
     $syncMessage = '';
     try {
         $syncResult = $owner->syncOwnerFieldsToCars();
@@ -92,7 +91,7 @@ try {
         // An infrastructure fault mid-sync: syncOwnerFieldsToCars() propagates rather
         // than reporting per-car failures, which discards the result — the profile
         // write above already committed, so this must degrade gracefully rather than
-        // fail the whole request. Matches user_settings.php's precedent for this
+        // fail the whole request. Matches AccountContactSaver's precedent for this
         // exact failure mode.
         logger(
             $user->data()->id,

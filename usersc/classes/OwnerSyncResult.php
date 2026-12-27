@@ -153,7 +153,7 @@ final class OwnerSyncResult
      * wording is unit-testable without exercising the AJAX endpoint, which
      * calls send()/exit and cannot be included directly in PHPUnit.
      *
-     * usersc/user_settings.php deliberately does NOT call this: it reports
+     * AccountContactSaver (Account Settings) deliberately does NOT call this: it reports
      * success only when updatedCount() > 0 and stays silent on a skip-only
      * outcome, since a car the owner no longer owns isn't actionable for them
      * (see the comment at that call site). That is intentionally different

@@ -13,6 +13,7 @@ const jsFiles = [
   'app/assets/js/api-client.js',
   'app/assets/js/statistics.js',
   'app/assets/js/location-picker.js',
+  'app/assets/js/account-location-picker.js',
   'app/assets/js/car_details.js',
   'app/assets/js/imagedisplay.js',
   'app/assets/js/highlightDifferences.js',
