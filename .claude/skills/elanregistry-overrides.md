@@ -25,7 +25,7 @@ HTML output with no further escaping. In a file that imports
 fields with `Input::get()`. So it hashes the HTML-encoded password. Code between `// ELAN: start` and
 `// ELAN: end` markers reads with `Input::raw()`, except the
 `unreadable password` check. The `raw email` block makes the page store the raw
-address (#2853). The `owner contact` block stores the names again as raw text.
+address (#2853). The `owner contact` block calls `AccountContactSaver`, which stores the names again as raw text.
 
 **Server values.** Never read `$_SERVER` or call `Server::get()` /
 `Server::getClientIp()` in application code. `usersc/includes/server_globals.php`

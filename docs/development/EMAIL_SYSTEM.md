@@ -2063,8 +2063,8 @@ the reverse is also true. The hook logs each failure and continues.
 
 - The direct change when email verification is off (`email_act = 0`).
   The upstream code in `usersc/user_settings.php` writes the new `users.email`.
-  The `owner contact` block then passes the address to
-  `Owner::updateProfileAndSync()`, which records it and copies it to the cars.
+  The `owner contact` block then calls `AccountContactSaver::save()`, which
+  passes the address to `Owner::updateProfileAndSync()`, which records it and copies it to the cars.
   No `verifySuccess` hook runs. The flags
   stay in the row. The address no longer matches, so the readers ignore a block
   or bounce for the old address. The page does not call the manager.

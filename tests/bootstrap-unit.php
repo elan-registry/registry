@@ -239,6 +239,21 @@ require_once $projectRoot . '/vendor/autoload.php';
 // every later-registered shutdown function. See tests/bootstrap-integration.php.
 \Tests\Support\PhpBuiltinServer::registerShutdownHook();
 
+// Mock lang function. A test sets $GLOBALS['mockLang'] for real strings.
+if (!function_exists('lang')) {
+    /**
+     * Mock lang function for testing.
+     *
+     * @param string $key Language key
+     * @param mixed $markers Unused
+     * @return string The mocked string, or the key
+     */
+    function lang($key, $markers = null): string
+    {
+        return $GLOBALS['mockLang'][$key] ?? (string) $key;
+    }
+}
+
 // Mock securePage function - only for unit tests
 if (!function_exists('securePage')) {
     function securePage($page): bool {

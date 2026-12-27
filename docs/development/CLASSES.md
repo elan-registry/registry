@@ -412,7 +412,7 @@ zero cars," which still returns an empty, complete-success `OwnerSyncResult` (#1
 `OwnerSyncResult::successMessage()`, currently called only by
 `process-owner-sync-location.php`, words a skip-only outcome
 (`updatedCount() === 0`) as "No cars were synchronized." rather than "...to 0
-car(s).", which would otherwise read as a failure. `usersc/user_settings.php`
+car(s).", which would otherwise read as a failure. `AccountContactSaver`
 deliberately does not call it — it stays silent on a skip-only outcome since
 a car the owner no longer owns isn't actionable for them; this is intentional
 divergence, not drift. Callers with a real failure build their own message
@@ -420,10 +420,11 @@ from `failedCarsPhrase()` instead.
 
 `updateProfileAndSync(array $fields): OwnerSyncResult` writes an owner's
 name, location, website, and email, then pushes them onto the owner's cars.
-Its caller is `usersc/user_settings.php`. There, the upstream code saves the
+Its caller is `AccountContactSaver`, for `usersc/user_settings.php`. There, the
+upstream code saves the
 name first, HTML-encoded, and a direct email change as raw text. This method
 then saves both as raw text. It cannot clear the website to empty, because `update()`
-drops empty values. `user_settings.php` handles that one case with its own
+drops empty values. `AccountContactSaver` handles that one case with its own
 direct write, after any call of this method succeeds, then calls
 `syncOwnerFieldsToCars()`. `app/admin/includes/process-owner-update.php`
 does not use this method yet. It calls `update()` and then
@@ -464,6 +465,28 @@ email eligibility and must not be reset by a mechanical refresh. When the
 owner failed to load, every value is `null`, so callers must check before
 persisting. Consumed by `syncOwnerFieldsToCars()` (which adds its own
 `mtime`) and by `OwnerContactRefresher`.
+
+### AccountContactSaver
+
+`ElanRegistry\AccountContactSaver` holds the save rules of the Account Settings
+page (`usersc/user_settings.php`) for the name, location, and website fields
+(#2891). A unit test cannot include the page, so the rules live here.
+
+**Location**: `/usersc/classes/AccountContactSaver.php`
+
+- `static nameErrors(object $sessionUser, ?string $fname, ?string $lname): array`
+  returns a message for each changed name over `Owner::NAME_MAX_LENGTH`. The
+  page calls it before the upstream code writes `users`, and then restores the
+  stored name in `$_POST`.
+- `__construct(DatabaseInterface $db)`. The page passes `dbi()`.
+- `save(int $ownerId, object $sessionUser, object $profile, array $input): array`
+  writes the owner contact fields through `Owner`, clears the website when the
+  field is empty, and returns `successes` and `errors`. `$input` holds
+  `Input::raw($field, false)` values, not trimmed.
+- The location is written only when it differs from the stored one, and city or
+  country is not empty. Then city, state, and country are each required and hold
+  at most 100 bytes, counted as posted. These rules replace the upstream
+  `Validate` class, which needs a database and cannot run in a unit test.
 
 ### OwnerContactRefresher
 

@@ -289,36 +289,4 @@ final class UserSettingsWiringTest extends TestCase
         $this->assertStringNotContainsString('clearBouncedForEmailChange', $hook);
         $this->assertStringNotContainsString('clearBouncedForUser(', $hook);
     }
-
-    /**
-     * A database failure in the owner load or the car sync must reach the
-     * owner as a message, because the profile can be saved already. This is a
-     * source check, so CI runs it without a database.
-     */
-    public function testOwnerDatabaseFailureIsLoggedAndReported(): void
-    {
-        $block = $this->ownerContactBlock();
-        $header = 'catch (OwnerDatabaseException | CarDatabaseException $e) {';
-        $start = strpos($block, $header);
-        $this->assertIsInt($start, 'The block must catch both database exceptions. They are siblings.');
-        $end = $this->matchingBraceEnd($block, $start);
-        $this->assertIsInt($end, 'Could not find the end of the catch block');
-        $catchBody = substr($block, $start, $end - $start);
-
-        $this->assertStringContainsString('LOG_CATEGORY_DATABASE_ERROR', $catchBody);
-        $this->assertStringContainsString('$errors[] = ', $catchBody);
-        $this->assertStringNotContainsString('Throwable', $block, 'Catch only the typed exceptions');
-    }
-
-    /** The source of the marked block that writes the owner contact fields. */
-    private function ownerContactBlock(): string
-    {
-        $content = $this->readEndpointSource(self::USER_SETTINGS_ENDPOINT);
-        $start = strpos($content, '// ELAN: start owner contact');
-        $end = strpos($content, '// ELAN: end owner contact');
-        $this->assertIsInt($start, 'The owner contact block has no start marker');
-        $this->assertIsInt($end, 'The owner contact block has no end marker');
-
-        return substr($content, $start, $end - $start);
-    }
 }
