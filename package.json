@@ -76,7 +76,7 @@
     "maplibre-gl": "6.23.0"
   },
   "devDependencies": {
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "dotenv": "^18.0.10",
     "eslint": "^10.17.0",
     "markdownlint-cli2": "^0.25.0"
