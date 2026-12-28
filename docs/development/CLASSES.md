@@ -421,9 +421,8 @@ from `failedCarsPhrase()` instead.
 `updateProfileAndSync(array $fields): OwnerSyncResult` writes an owner's
 name, location, website, and email, then pushes them onto the owner's cars.
 Its caller is `AccountContactSaver`, for `usersc/user_settings.php`. There, the
-upstream code saves the
-name first, HTML-encoded, and a direct email change as raw text. This method
-then saves both as raw text. It cannot clear the website to empty, because `update()`
+page code saves a changed name and a direct email change to `users` first, as
+raw text. This method then saves them again and copies them to the cars. It cannot clear the website to empty, because `update()`
 drops empty values. `AccountContactSaver` handles that one case with its own
 direct write, after any call of this method succeeds, then calls
 `syncOwnerFieldsToCars()`. `app/admin/includes/process-owner-update.php`

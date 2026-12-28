@@ -37,6 +37,12 @@ $db->insert('cars', ['color' => $color]); // stored as &amp; etc.
 escaping (the UserSpice convention). For anything going to the database, always use
 `ElanRegistry\Input::raw()`.
 
+**Exception: `usersc/user_settings.php`.** Its upstream lines read account fields
+with `\Input::get()`, so it hashes the HTML-encoded password, which login verifies.
+Do not change those lines. Project code between `// ELAN: start` and
+`// ELAN: end` markers reads with `Input::raw()`, except the
+`unreadable password` check.
+
 See `docs/development/CODING_STANDARDS.md` — Input Handling and Output Encoding.
 
 ### POST/GET presence checks: `existsPost()` / `existsGet()`
@@ -80,7 +86,7 @@ sanitized versions of the most-used server values as plain globals.
 | `$_SERVER['REQUEST_METHOD']` | `$method` |
 | `$_SERVER['CONTENT_LENGTH']` | `$content_length` (int, 0 when missing) |
 | `$_SERVER['REQUEST_URI']` | `$request_uri` |
-| `$_SERVER['REMOTE_ADDR']` | `$remote_addr` (Cloudflare-aware) |
+| `$_SERVER['REMOTE_ADDR']` | `$remote_addr` (validated IP) |
 | `$_SERVER['HTTP_REFERER']` | `$referer` |
 
 ```php
@@ -91,8 +97,8 @@ if (!securePage($php_self)) { die(); }
 if (!securePage($_SERVER['PHP_SELF'])) { die(); }
 ```
 
-`$remote_addr` is already resolved through Cloudflare's proxy headers — do not call
-`Server::getClientIp()` with Cloudflare CIDR lists; the global already handles that.
+`$remote_addr` comes from `REMOTE_ADDR`. The app reads no Cloudflare header, so behind
+Cloudflare it can be an edge address and not the visitor's address (#1952).
 
 See `docs/development/PAGE_LOADING_FLOW.md` for the full global list and initialization details.
 
@@ -183,7 +189,7 @@ See `docs/development/CODING_STANDARDS.md` — PHPStan Baseline Hygiene.
 ## 5. PHP type requirements: strict types and typed signatures everywhere
 
 The shipped prompts show untyped function signatures throughout. ElanRegistry requires
-PHP 8.2+ strict typing on all new files.
+PHP 8.5+ strict typing on all new files.
 
 ```php
 // ✅ REQUIRED in every new PHP file

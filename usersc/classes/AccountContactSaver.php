@@ -101,10 +101,10 @@ final class AccountContactSaver
     /**
      * The name and email fields that upstream changed in this request.
      *
-     * Upstream stored the names HTML-encoded, so store the raw text. A direct
-     * email change is raw already, but the cars need it. A staged email change
-     * writes only email_new, so users.email is unchanged here and an
-     * unconfirmed address never reaches a car.
+     * The page saved a name or a direct email change to users as raw text, and
+     * the cars need it. A staged email change writes only email_new, so
+     * users.email is unchanged here and an unconfirmed address never reaches a
+     * car.
      *
      * @param int    $ownerId     User ID of the owner
      * @param object $sessionUser The users row as it was before this request

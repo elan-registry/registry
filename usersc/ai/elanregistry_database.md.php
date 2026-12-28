@@ -8,11 +8,13 @@ Two authoritative sources together give the complete picture. Use both.
 
 ## DB Explainer: live schema authority
 
-**DB Explainer** (installed at `usersc/plugins/db_explainer/`) exports the live
+**DB Explainer** is an optional UserSpice plugin for development. It exports the live
 database schema — table names, column names, types, lengths, and the relationships
-you've annotated in its UI.
+you've annotated in its UI. Git does not track it and it is not deployed, so a
+checkout can lack `usersc/plugins/db_explainer/`. Then use `DATABASE.md` and
+`database/migrations/`.
 
-Before starting any task that touches the database schema:
+When the plugin is installed, before starting any task that touches the database schema:
 
 1. Open the DB Explainer admin page in your browser.
 2. Select the ElanRegistry database and export as JSON.
@@ -30,10 +32,10 @@ DB Explainer export wins.
 
 - Which tables are related and why (business logic, not just FK constraints)
 - Naming conventions and terminology (e.g., why `user_id` in `cars` maps to the owner)
-- Audit trail design (how `cars_hist` is written by triggers, not application code)
-- What columns mean in domain terms (e.g., what `body_style` values are valid)
+- Audit trail design (how triggers and application code write `cars_hist`)
+- What columns mean in domain terms (e.g., what the `series`, `variant`, and `type` values are)
 
-Read the DB Explainer export for structure; read `DATABASE.md` for meaning.
+Read the DB Explainer export (when installed) for structure; read `DATABASE.md` for meaning.
 
 ---
 
@@ -45,20 +47,22 @@ The shipped `where_to_look` prompt lists the core UserSpice tables (`users`, `pe
 | Table | Purpose |
 |---|---|
 | `cars` | Primary car registry records |
-| `cars_hist` | Immutable audit trail — written by DB triggers, never by application code |
+| `cars_hist` | Audit trail — written by DB triggers and by `CarRepository` |
 | `elan_factory_info` | Factory build data (chassis suffix lookup) |
 | `car_models` | Lotus Elan model definitions and year ranges |
 | `car_transfer_requests` | Ownership transfer requests and history |
 | `profiles` | ElanRegistry owner profile data (extends UserSpice `users`) |
-| `plg_db_explainer_*` | DB Explainer plugin tables (schema metadata, not registry data) |
+| `plg_db_explainer_*` | DB Explainer plugin tables, only where the plugin is installed (schema metadata, not registry data) |
 
 ---
 
 ## Key constraints and conventions
 
-**`cars_hist` is trigger-written — never insert into it directly.**
+**`cars_hist`: do not repeat the trigger's work.**
 Every `INSERT`/`UPDATE`/`DELETE` on `cars` fires a trigger that logs the change.
-Application code never touches `cars_hist` directly.
+Application code writes `cars_hist` only through `CarRepository::insertHistory()`
+(an event row) and `CarRepository::transferHistory()` (a car merge moves the rows
+to the surviving car).
 
 **All writes use parameterized queries via `$db`.** Never concatenate user input into SQL.
 The `Car` class handles all car mutations — use it rather than writing raw SQL for car records.
@@ -75,11 +79,11 @@ JSON functions) not available in MySQL 5.7.
 
 ```php
 // Load a car (prefer the Car class over raw SQL)
-$car = new Car($carId);   // throws CarNotFoundException if missing
+$car = new Car($carId);   // a missing car does not throw; check $car->exists()
 
 // Raw query when you need something the Car class doesn't expose
 $row = $db->query(
-    'SELECT c.*, p.fn, p.ln FROM cars c JOIN profiles p ON c.user_id = p.user_id WHERE c.id = ?',
+    'SELECT c.*, u.fname, u.lname FROM cars c JOIN users u ON u.id = c.user_id WHERE c.id = ?',
     [$carId]
 )->first();
 
@@ -97,8 +101,8 @@ $userId = dbInt($row, 'user_id');   // throws if value is missing or non-numeric
 
 Schema changes are Phinx migrations in `database/migrations/`. See
 `database/migrations/README.md`. Do not write a fix script for a schema change.
-After running a migration, re-export from DB Explainer and update any affected
-annotations so the export stays accurate.
+If DB Explainer is installed, after a migration re-export from it and update any
+affected annotations so the export stays accurate.
 
 See `docs/development/DATABASE.md` for the full schema narrative and
 `database/migrations/README.md` for migration conventions.

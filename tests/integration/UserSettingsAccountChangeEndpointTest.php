@@ -214,6 +214,32 @@ final class UserSettingsAccountChangeEndpointTest extends IntegrationTestCase
         $this->assertTrue(password_verify(self::STRONG_PASSWORD, $this->passwordHash($userId)));
     }
 
+    /** The strength check reads the text as typed, like join.php. `&amp;` is 5 characters. */
+    public function testStrengthRulesCountAnAmpersandAsOneCharacter(): void
+    {
+        $userId = $this->createSettingsUser();
+        // 64 characters, which is the maximum.
+        $password = str_pad('Str0ng!&', 64, 'x');
+
+        $result = $this->postSettings($userId, $this->newPassword($password));
+
+        $this->assertSame([], $result['flash']['error']);
+        // The stored hash is of the encoded text, which the login form verifies.
+        $this->assertTrue(password_verify(htmlspecialchars($password, ENT_QUOTES, 'UTF-8'), $this->passwordHash($userId)));
+    }
+
+    /** The letters of `&amp;` are not lowercase letters that the person typed. */
+    public function testStrengthRulesDoNotCountTheLettersOfAnEncodedAmpersand(): void
+    {
+        $userId = $this->createSettingsUser();
+        $before = $this->passwordHash($userId);
+
+        $result = $this->postSettings($userId, $this->newPassword('STR0NG!&PASSW0RD-XYZ'));
+
+        $this->assertSame($before, $this->passwordHash($userId));
+        $this->assertStringContainsString('Your password is invalid', implode(' ', $result['flash']['error']));
+    }
+
     /** @return array<string, array{string}> */
     public static function disabledRuleProvider(): array
     {
@@ -450,6 +476,41 @@ final class UserSettingsAccountChangeEndpointTest extends IntegrationTestCase
         $expected = [ucfirst($fname), ucfirst($lname), 'https://new.example.com/a'];
         $this->assertSame($expected, [$owner['fname'], $owner['lname'], $owner['website']], 'Owner');
         $this->assertSame($expected, [$car['fname'], $car['lname'], $car['website']], 'Car');
+        // A lowercase first letter is a real change, so only the other names give no name message.
+        if ($fname === ucfirst($fname)) {
+            $this->assertSame(['Website updated.', 'Owner details synchronized to 1 car(s).'], $result['flash']['success']);
+        }
+    }
+
+    /** @return array<string, array{string, string}> */
+    public static function encodedNameProvider(): array
+    {
+        return [
+            'apostrophe' => ['Miles', "O'Brien"],
+            'ampersand' => ['Colin & Hazel', 'Chapman'],
+        ];
+    }
+
+    /** HTML encoding changes these names. A save with no change must write no name. */
+    #[DataProvider('encodedNameProvider')]
+    public function testUnchangedNameThatHtmlEncodingChangesIsNotAChange(string $fname, string $lname): void
+    {
+        $userId = $this->createSettingsUser();
+        $this->db->query('UPDATE users SET fname = ?, lname = ? WHERE id = ?', [$fname, $lname, $userId]);
+        // A car sync would replace these values.
+        $carId = $this->createTestCar($userId, ['fname' => 'Before', 'lname' => 'Before']);
+
+        $result = $this->postSettings($userId, []);
+
+        $this->assertSame([], $result['flash']['error']);
+        $this->assertSame([], $result['flash']['success']);
+        $car = $this->carRow($carId);
+        $this->assertSame(['Before', 'Before'], [$car['fname'], $car['lname']], 'No car sync');
+        $logs = $this->db->query(
+            "SELECT id FROM logs WHERE user_id = ? AND (lognote LIKE 'Changed fname%' OR lognote LIKE 'Changed lname%')",
+            [$userId]
+        );
+        $this->assertSame(0, $logs->count(), 'No name change in the log');
     }
 
     /** The location picker leaves its fields empty when it cannot show the stored location. */

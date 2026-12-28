@@ -186,6 +186,10 @@ if (!empty($_POST)) {
     // ELAN: end name length
     //Update first name
     $fname = ucfirst(Input::get('fname'));
+    // ELAN: start raw first name
+    // Input::get() encodes ' and &, so an unchanged name would look like a change.
+    $fname = ucfirst(ElanInput::raw('fname') ?? '');
+    // ELAN: end raw first name
     if ($userdetails->fname != $fname) {
       $fields = ['fname' => $fname];
       $validation->check($_POST, [
@@ -209,6 +213,10 @@ if (!empty($_POST)) {
     }
     //Update last name
     $lname = ucfirst(Input::get('lname'));
+    // ELAN: start raw last name
+    // The same reason as the raw first name.
+    $lname = ucfirst(ElanInput::raw('lname') ?? '');
+    // ELAN: end raw last name
     if ($userdetails->lname != $lname) {
       $fields = ['lname' => $lname];
       $validation->check($_POST, [
@@ -312,6 +320,11 @@ if (!empty($_POST)) {
         ]);
         if ($pw_settings->meter_active == 1 && $pw_settings->enforce_rules == 1) {
           $doubleCheckPassword = userSpicePasswordStrength(Input::get('password'));
+          // ELAN: start raw password strength
+          // Score the text as typed, like join.php. Input::get() makes & five
+          // characters. The hash below stays on the encoded text, which login verifies.
+          $doubleCheckPassword = userSpicePasswordStrength(ElanInput::raw('password'));
+          // ELAN: end raw password strength
           if ($doubleCheckPassword['isValid'] == false) {
             //inject error before processing
             $validation->addError([lang("JOIN_INVALID_PW"), 'password']);

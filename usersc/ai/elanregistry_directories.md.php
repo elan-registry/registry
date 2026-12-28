@@ -17,7 +17,7 @@ projectroot/
 │   ├── classes/      # Custom PHP classes (Owner, ApiResponse, ...)
 │   │   └── Car/      # Car entity + supporting services (CarRepository, CarValidator, ...)
 │   ├── ai/           # Project AI prompts (this folder; never deployed)
-│   ├── plugins/      # hooker, db_explainer, and others
+│   ├── plugins/      # hooker and others (db_explainer is optional, development only)
 │   ├── includes/     # server_globals.php, custom_functions.php, footer.php, ...
 │   └── templates/    # customizer/ child theme (Bootstrap 5.3.8)
 ├── app/              # ElanRegistry application pages
@@ -40,7 +40,7 @@ projectroot/
 │   │   └── privacy.php
 │   └── views/        # Reusable view partials
 ├── docs/             # User-facing docs (guides/, reference/, stories/)
-├── error/            # Branded HTTP error pages (403, 404, 500)
+├── error/            # 500.php, the one branded page; .htaccess sends each error code to it
 └── z_us_root.php     # Path registry — must be updated for every new directory
 ```
 
@@ -131,8 +131,10 @@ npm run build   # minifies app/assets/js/, app/assets/css/, app/admin/assets/
 Minified output is committed alongside source. Never edit the `.min.js` / `.min.css`
 files directly.
 
-Frontend libraries (Bootstrap, DataTables, etc.) are vendored to `usersc/js/` and
-`usersc/css/` — do not use CDN links. See ADR-015 in `docs/development/adr/`.
+Frontend libraries (DataTables, FilePond, etc.) are vendored to `usersc/js/` and
+`usersc/css/` — do not use CDN links. Bootstrap is the exception: it loads from
+UserSpice's copy in `users/css/` and `users/js/`. See ADR-015 in
+`docs/development/adr/`.
 
 ---
 
@@ -165,7 +167,7 @@ $content_length // int request body size from CONTENT_LENGTH, 0 when missing
 $request_uri  // sanitized REQUEST_URI
 $current_url  // full URL of the current request
 $php_self     // validated PHP_SELF — use in securePage($php_self)
-$remote_addr  // client IP (Cloudflare-resolved)
+$remote_addr  // REMOTE_ADDR; can be a Cloudflare edge address (#1952)
 $referer      // HTTP_REFERER or ''
 $user_agent   // HTTP_USER_AGENT
 ```

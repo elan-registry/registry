@@ -82,8 +82,8 @@ final class OwnerUpdateProfileAndSyncTest extends IntegrationTestCase
     }
 
     /**
-     * #1891: Owner::update() drops empty values, so user_settings.php clears
-     * the website with a direct write plus syncOwnerFieldsToCars(). This
+     * #1891: Owner::update() drops empty values, so AccountContactSaver::write()
+     * clears the website with a direct write plus syncOwnerFieldsToCars(). This
      * runs the same two calls.
      */
     public function testClearedWebsiteReachesCarsViaDirectWriteThenSync(): void
@@ -91,7 +91,7 @@ final class OwnerUpdateProfileAndSyncTest extends IntegrationTestCase
         $userId = $this->createTestUser([], withProfile: true);
         $carId = $this->createTestCar($userId, ['website' => 'https://stale.example.com']);
 
-        // Mirrors the page's own direct write for the empty-website case.
+        // Mirrors the direct write of AccountContactSaver::write() for an empty website.
         $this->db->update('profiles', ['user_id' => $userId], ['website' => '']);
 
         $owner = new Owner($userId);
