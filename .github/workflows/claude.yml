@@ -19,7 +19,7 @@ jobs:
       issues: write
       id-token: write
       actions: read
-    uses: unibrain1/ci/.github/workflows/claude.yml@728683e0fa009804b9de183dff98133145ed48af # v1.13.0
+    uses: unibrain1/ci/.github/workflows/claude.yml@24b761fb8f77bee0f61ed8e1db0dfa80c8701c38 # v1.14.1
     with:
       extra_allowed_tools: "Bash(php -l *)"
     secrets:
