@@ -1,6 +1,7 @@
 # UserSpice audit checklist
 
-Read this file completely before auditing. Apply only the rules below. Search patterns are candidate generators; inspect surrounding executable code before reporting a finding.
+Read this file completely before auditing. Apply only the rules below. Search
+patterns are candidate generators; inspect surrounding executable code before reporting a finding.
 
 ## Contents
 
