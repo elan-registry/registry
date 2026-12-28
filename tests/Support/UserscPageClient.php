@@ -10,6 +10,7 @@ use RuntimeException;
  * Serves one usersc/ page from the built-in web server and requests it with a
  * curl cookie jar. A page such as login.php or join.php needs a real session
  * and a session-bound CSRF token, so an in-process require cannot test it.
+ * A test class can also name more pages of the project.
  *
  * Trait static properties belong to each using class, so each test class
  * gets its own server.
@@ -29,8 +30,10 @@ trait UserscPageClient
      *
      * @param string $page File name in usersc/, e.g. 'login.php'
      * @param string $remoteAddr REMOTE_ADDR that the page sees
+     * @param list<string> $extraPages Other pages to serve, relative to the project
+     *                                 root, e.g. 'users/forgot_password.php'
      */
-    private function startPageClient(string $page, string $remoteAddr): void
+    private function startPageClient(string $page, string $remoteAddr, array $extraPages = []): void
     {
         // The server process reads the test database settings from its environment.
         foreach (self::DB_ENV_VARS as $var) {
@@ -43,12 +46,19 @@ trait UserscPageClient
         if (self::$pageServer === null) {
             $projectRoot = dirname(__DIR__, 2);
             self::$pageName = $page;
+            $extraPageList = var_export($extraPages, true);
             self::$pageServer = PhpBuiltinServer::start($projectRoot, <<<PHP
             require '{$projectRoot}/vendor/autoload.php';
             \\Dotenv\\Dotenv::createMutable('{$projectRoot}', '.env.test.local')->load();
             \$_SERVER['REMOTE_ADDR'] = '{$remoteAddr}';
-            chdir('{$projectRoot}/usersc');
-            require '{$projectRoot}/usersc/{$page}';
+            // A request path in the list gets that page. All other paths get the main page.
+            \$pageClientPath = ltrim((string) parse_url(\$_SERVER['REQUEST_URI'], PHP_URL_PATH), '/');
+            if (!in_array(\$pageClientPath, {$extraPageList}, true)) {
+                \$pageClientPath = 'usersc/{$page}';
+            }
+            // Pages load users/init.php with a relative path, so start in the page's directory.
+            chdir(dirname('{$projectRoot}/' . \$pageClientPath));
+            require '{$projectRoot}/' . \$pageClientPath;
             PHP);
         }
 
@@ -79,15 +89,17 @@ trait UserscPageClient
     }
 
     /**
+     * @param string|null $path Path of an extra page, with an optional query
+     *                          string. Null requests the main page.
      * @return array{status: int, body: string}
      */
-    private function request(string $method, ?string $body): array
+    private function request(string $method, ?string $body, ?string $path = null): array
     {
         if (self::$pageServer === null) {
             throw new RuntimeException('startPageClient() must run before request()');
         }
 
-        $ch = curl_init(self::$pageServer->url('/' . self::$pageName));
+        $ch = curl_init(self::$pageServer->url('/' . ($path ?? self::$pageName)));
         $options = [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_HEADER => false,
@@ -108,7 +120,7 @@ trait UserscPageClient
         $response = curl_exec($ch);
         if ($response === false) {
             $error = curl_error($ch);
-            throw new RuntimeException('curl request to ' . self::$pageName . " failed: {$error}");
+            throw new RuntimeException('curl request to ' . ($path ?? self::$pageName) . " failed: {$error}");
         }
 
         $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);

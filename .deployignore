@@ -6,8 +6,8 @@
 .claude/
 .claude.local.md.example
 
-# UserSpice AI dev plugins (dev tooling only — not needed on server)
-usersc/plugins/ai_prompts/
+# Project AI prompts and UserSpice dev plugins (dev tooling only — not needed on server)
+usersc/ai/
 usersc/plugins/db_explainer/
 
 # GitHub (CI workflows, issue templates, bot configs)

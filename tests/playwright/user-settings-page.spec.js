@@ -1,16 +1,14 @@
 // Coverage for usersc/user_settings.php (issue #1253).
 //
-// This is the ElanRegistry-customized version of the user settings page —
-// not users/user_settings.php, the upstream UserSpice version. It differs
-// from upstream by adding a Location Picker widget and using a literal
-// "Update your user settings" heading (upstream drives its heading off a
-// language string and includes a forceReauth() step-up that could redirect
-// a fresh test session).
+// The page is the upstream users/user_settings.php plus marked custom parts. It calls
+// forceReauth(), so it sends a session to users/reauth.php when its last
+// sign-in or confirmation is older than the reauth window (15 minutes by
+// default). Each test here logs in first, so the reauth window is still open.
 
 const { test, expect } = require('@playwright/test');
 const { ensureLoggedIn } = require('./auth-helper.js');
 
-test.describe('User settings page (customized) — #1253', () => {
+test.describe('User settings page — #1253', () => {
 
   test.beforeEach(async ({ page }) => {
     await ensureLoggedIn(page);
@@ -30,16 +28,50 @@ test.describe('User settings page (customized) — #1253', () => {
     await expect(page.locator('h1:has-text("Update your user settings")')).toBeVisible();
 
     // Form fields — id-based selectors match usersc/user_settings.php's rendered markup.
-    await expect(page.locator('#username')).toBeVisible();
+    // The registry has no username field on this page.
+    await expect(page.locator('#username')).toHaveCount(0);
     await expect(page.locator('#fname')).toBeVisible();
     await expect(page.locator('#lname')).toBeVisible();
     await expect(page.locator('#email')).toBeVisible();
-    await expect(page.locator('#confemail')).toBeVisible();
 
     await expect(page.locator('input[type="submit"]')).toBeVisible();
 
-    // Distinguishing feature vs. the upstream users/user_settings.php page.
-    await expect(page.locator('#location-picker-settings')).toBeVisible();
+    // The registry shows no profile pictures. Upstream has a Gravatar picture and a notice here.
+    await expect(page.locator('img[src*="gravatar.com"], .gravitar-message')).toHaveCount(0);
+
+    // Password checklist from users/includes/password_meter.php.
+    await expect(page.locator('#passwordhelp')).toBeVisible();
+  });
+
+  // Upstream has each button before its input. The registry pages have it after.
+  for (const id of ['password', 'confirm']) {
+    test(`the show button comes after #${id} in the tab order`, async ({ page }) => {
+      await page.goto('usersc/user_settings.php', { waitUntil: 'load' });
+      await page.locator(`#${id}`).focus();
+      await page.keyboard.press('Tab');
+      await expect(page.locator(`#${id} + .password_view_control`)).toBeFocused();
+    });
+  }
+
+  test('renders the location picker', async ({ page }) => {
+    await page.goto('usersc/user_settings.php', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#location-picker-settings-input')).toBeVisible();
+    await expect(page.locator('#website')).toBeVisible();
+  });
+
+  // #2891: account-location-picker.js fills the real picker. The test only reads,
+  // and needs a test account that has a stored location.
+  test('the location picker shows the stored location', async ({ page }) => {
+    await page.goto('usersc/user_settings.php', { waitUntil: 'load' });
+
+    const data = JSON.parse(await page.locator('#location-picker-settings').getAttribute('data-picker'));
+    expect(data.city, 'The test account has no stored city').toBeTruthy();
+    expect(data.country, 'The test account has no stored country').toBeTruthy();
+
+    await expect(page.locator('#location-picker-settings-input'))
+      .toHaveValue([data.city, data.state, data.country].filter(Boolean).join(', '));
+    await expect(page.locator('#location-picker-settings-selected'))
+      .toBeVisible({ visible: Boolean(data.lat && data.lon) });
   });
 
   // #1512: the picker's select path on User Settings, which loads the same

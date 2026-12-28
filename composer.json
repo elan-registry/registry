@@ -34,7 +34,7 @@
     },
     "config": {
         "platform": {
-            "php": "8.5.0"
+            "php": "8.5.14"
         }
     },
     "scripts": {

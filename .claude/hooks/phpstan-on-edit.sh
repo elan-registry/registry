@@ -30,7 +30,7 @@ esac
 # files and untracked plugin/template copies are not analysed.
 case "$rel" in
   /*|users/*|vendor/*|node_modules/*|_noupload/*|docs/plans/*) exit 0 ;;
-  usersc/plugins/hooker/hooks/*|usersc/plugins/ai_prompts/custom_prompts/*) ;;
+  usersc/plugins/hooker/hooks/*) ;;
   usersc/plugins/*|usersc/templates/*|usersc/widgets/*) exit 0 ;;
 esac
 

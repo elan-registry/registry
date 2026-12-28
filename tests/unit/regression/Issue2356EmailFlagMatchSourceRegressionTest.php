@@ -44,7 +44,8 @@ final class Issue2356EmailFlagMatchSourceRegressionTest extends TestCase
      *
      * Kinds:
      * - sets: the file sets both columns itself.
-     * - via_owner: the file writes through Owner::updateProfileAndSync(), which sets them.
+     * - via_saver: the file calls AccountContactSaver::save(), which writes through
+     *   Owner::updateProfileAndSync(). That method sets them.
      * - hook: upstream code writes the email. The verifySuccess hook then sets them.
      * - generic: a shared helper. A caller must set the columns. See the reason.
      * - exception: a known gap. The reason names the accepted risk.
@@ -58,8 +59,10 @@ final class Issue2356EmailFlagMatchSourceRegressionTest extends TestCase
                 . 'Owner::create() is a known exception: it has no production caller.',
         ],
         'usersc/user_settings.php' => [
-            'via_owner',
-            'The email_act == 0 path passes the new address to Owner::updateProfileAndSync().',
+            'via_saver',
+            'The upstream code writes users.email when email_act == 0. The owner contact block then '
+                . 'passes the same address to AccountContactSaver::save(), which passes it to '
+                . 'Owner::updateProfileAndSync(). That method sets both columns.',
         ],
         'app/admin/includes/account-cleanup-helpers.php' => [
             'sets',
@@ -103,8 +106,6 @@ final class Issue2356EmailFlagMatchSourceRegressionTest extends TestCase
             => 'It holds the flag names as constants. It reads no column.',
         'usersc/classes/Migration/DeliverabilityMigrationQueries.php'
             => 'Migration code copies the old columns to the profile.',
-        'usersc/user_settings.php'
-            => 'Fallback when the effective read fails. See testUserSettingsNamesOnlyTheFallbackFlag.',
     ];
 
     /**
@@ -258,8 +259,14 @@ final class Issue2356EmailFlagMatchSourceRegressionTest extends TestCase
                     $this->assertStringContainsString('email_address_since', $code, $relative);
                     $this->assertStringContainsString('email_address_seen', $code, $relative);
                     break;
-                case 'via_owner':
-                    $this->assertStringContainsString('->updateProfileAndSync(', $code, $relative);
+                case 'via_saver':
+                    $this->assertStringContainsString('AccountContactSaver', $code, $relative);
+                    $this->assertStringContainsString('->save(', $code, $relative);
+                    $this->assertStringContainsString(
+                        '->updateProfileAndSync(',
+                        $this->codeOnly('usersc/classes/AccountContactSaver.php'),
+                        $relative
+                    );
                     break;
                 case 'hook':
                     $this->assertStringContainsString("getMyHooks(['page' => 'verifySuccess'])", $code, $relative);
@@ -407,22 +414,6 @@ final class Issue2356EmailFlagMatchSourceRegressionTest extends TestCase
                 "{$relative} no longer names a flag column. Delete the entry."
             );
         }
-    }
-
-    /**
-     * user_settings.php reads the stored block flag only in its fallback.
-     * Any other flag column there must go through effectiveEmailFlags().
-     */
-    public function testUserSettingsNamesOnlyTheFallbackFlag(): void
-    {
-        $code = $this->codeOnly('usersc/user_settings.php');
-
-        $this->assertSame(['email_blocked'], self::storedFlagColumnHits($code));
-        $this->assertSame(
-            1,
-            preg_match_all('/\$emailBlocked = \(int\) \(\$profiledetails->email_blocked \?\? 0\) === 1;/', $code),
-            'The stored block flag is read once, in the fallback after a failed effectiveEmailFlags() read.'
-        );
     }
 
     public function testRepositoryNamesTheStoredFlagColumnsOnlyInAllowedMethods(): void
@@ -926,7 +917,7 @@ final class Issue2356EmailFlagMatchSourceRegressionTest extends TestCase
                 $path = $file->getPathname();
                 if (preg_match('/\.(php|js)$/', $path) !== 1
                     || str_ends_with($path, '.md.php')
-                    || preg_match('#/(vendor|node_modules|updates|ai_prompts|playwright)/#', $path) === 1
+                    || preg_match('#/(vendor|node_modules|updates|playwright)/#', $path) === 1
                 ) {
                     continue;
                 }

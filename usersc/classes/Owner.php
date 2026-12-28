@@ -24,6 +24,9 @@ use ElanRegistry\Exceptions\OwnerValidationException;
 
 class Owner
 {
+    /** The longest first or last name, in characters. The join page counts bytes. */
+    public const int NAME_MAX_LENGTH = 60;
+
     /** Maps DB column → display label for simple profile completeness fields (lat/lon handled separately). */
     private const PROFILE_SIMPLE_FIELD_LABELS = [
         'fname'   => 'First Name',
@@ -461,10 +464,8 @@ class Owner
         } catch (OwnerValidationException | OwnerUpdateException $e) {
             // Nothing was written, so the pre-call snapshot is still accurate.
             // Restore it rather than leave this Owner looking unloaded — a
-            // caller that retries syncOwnerFieldsToCars() on a field it wrote
-            // outside this call (e.g. a website clear written directly, since
-            // update() drops empty values) would otherwise always hit the
-            // "not loaded" guard, even though this Owner really is loaded.
+            // caller that then calls syncOwnerFieldsToCars() would otherwise
+            // hit the "not loaded" guard, even though this Owner is loaded.
             $this->_data = $previousData;
             throw $e;
         } catch (\Throwable $e) {
@@ -1014,8 +1015,8 @@ class Owner
      * of being silently absorbed into "skipped" as if it were an ownership
      * change (#1954). Never weaken this to catch its own errors and return
      * false; that would make a real failure invisible everywhere skips are
-     * treated as non-errors, including places that never surface skips to the
-     * user (e.g. usersc/user_settings.php).
+     * treated as non-errors, including places that show nothing for a skip-only
+     * result (e.g. AccountContactSaver).
      *
      * @param int $carId  Car to check
      * @param int $userId Owner the car must currently belong to
@@ -1097,7 +1098,14 @@ class Owner
                 case 'lname':
                     $this->rejectNonStringField($key, $value, 'A name field has an invalid value.');
                     if (!empty($value)) {
-                        $validatedFields[$key] = InputSanitizer::normalize($value, 25);
+                        // Reject a long name. A silent cut loses data.
+                        $name = trim($value);
+                        if (mb_strlen($name) > self::NAME_MAX_LENGTH) {
+                            $message = self::PROFILE_SIMPLE_FIELD_LABELS[$key]
+                                . ' must be ' . self::NAME_MAX_LENGTH . ' characters or less.';
+                            throw OwnerValidationException::withUserMessage($message, $message);
+                        }
+                        $validatedFields[$key] = $name;
                         if ($validatedFields[$key] === '') {
                             throw OwnerValidationException::withUserMessage(
                                 "{$key} must be at least 1 character long",
@@ -1172,7 +1180,7 @@ class Owner
                                 'Password must be at least 6 characters long.'
                             );
                         }
-                        $validatedFields[$key] = password_hash($value, PASSWORD_BCRYPT, ['cost' => 12]);
+                        $validatedFields[$key] = password_hash($value, PASSWORD_BCRYPT, ['cost' => 13]);
                     }
                     break;
 

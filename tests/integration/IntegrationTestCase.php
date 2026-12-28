@@ -43,6 +43,9 @@ abstract class IntegrationTestCase extends TestCase
     /** @var list<string> HTTP methods that invokeEndpoint() accepts as $method */
     private const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
 
+    /** @var list<string> Keys that invokeEndpoint() accepts in $options */
+    private const ENDPOINT_OPTIONS = ['reauthAgeMinutes', 'cloaked', 'env', 'preload', 'language'];
+
     /** @var array<string, string> $_SERVER keys that invokeEndpoint() sets itself, each with the parameter to use */
     private const HARNESS_SERVER_KEYS = [
         'REQUEST_METHOD' => 'Use the $method parameter.',
@@ -350,6 +353,20 @@ abstract class IntegrationTestCase extends TestCase
      * example `['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']`. The harness
      * refuses the keys that it sets itself. See HARNESS_SERVER_KEYS.
      *
+     * $options sets state that only some pages need. Each key is optional, and
+     * the request does not change when a key is absent:
+     * - `reauthAgeMinutes`: stamp the session as confirmed this many minutes
+     *   ago, as forceReauth() reads it. 0 is now. Absent means no stamp.
+     * - `cloaked`: true makes isCloaked() true.
+     * - `env`: environment variables of the subprocess. The subprocess sets
+     *   them after it loads .env.test.local, so they win over that file.
+     * - `preload`: a PHP file that the subprocess requires before
+     *   users/init.php, for example to define a function that UserSpice
+     *   defines only when it is absent.
+     * - `language`: true loads the en-US strings. users/includes/loader.php
+     *   loads the file for the user's language or settings.default_language,
+     *   and none when that value is empty, so lang() text is then missing.
+     *
      * @param string $endpointFile Repo-relative path (e.g. 'app/api/contact/send-owner-email.php'), or an absolute path inside this repository
      * @param array<string, scalar|null|array<mixed>> $post $_POST fields; values pass through var_export(), so nested arrays of scalars and null are allowed
      * @param int|null $loggedInUserId User to log in inside the subprocess; null = logged out
@@ -357,11 +374,12 @@ abstract class IntegrationTestCase extends TestCase
      * @param array<string, scalar|null|array<mixed>> $get $_GET fields; the same value rules as $post. The subprocess also sets QUERY_STRING and REQUEST_URI from them
      * @param string $method Value for $_SERVER['REQUEST_METHOD'], for example 'GET'
      * @param array<string, string> $server Extra $_SERVER keys and values, for example request headers. The harness owns REQUEST_METHOD, SCRIPT_FILENAME, DOCUMENT_ROOT, QUERY_STRING, REQUEST_URI, PHP_SELF, and SCRIPT_NAME
+     * @param array{reauthAgeMinutes?: int, cloaked?: bool, env?: array<string, string>, preload?: string, language?: bool} $options See above
      * @return array{status: bool|null, message: string, httpCode: int|null, exitCode: int, raw: string, json: array<mixed>|null, flash: array{error: list<string>, success: list<string>, message: list<string>}}
-     * @throws InvalidArgumentException If $csrfMode or $method is unknown, $endpointFile is not a file in this repository, a $post or $get value is not a scalar, null, or an array of those, a $server key or value is not a string, a $server key is one that the harness owns, or a request that is not a POST has a $post value or a $csrfMode other than 'omit'
+     * @throws InvalidArgumentException If $csrfMode or $method is unknown, $endpointFile is not a file in this repository, a $post or $get value is not a scalar, null, or an array of those, a $server key or value is not a string, a $server key is one that the harness owns, a request that is not a POST has a $post value or a $csrfMode other than 'omit', or $options has an unknown key
      * @throws RuntimeException If shell_exec() cannot run the subprocess, or the HTTP marker matched and the flash payload is missing or malformed
      */
-    protected function invokeEndpoint(string $endpointFile, array $post, ?int $loggedInUserId, string $csrfMode = 'valid', array $get = [], string $method = 'POST', array $server = []): array
+    protected function invokeEndpoint(string $endpointFile, array $post, ?int $loggedInUserId, string $csrfMode = 'valid', array $get = [], string $method = 'POST', array $server = [], array $options = []): array
     {
         // Resolve the root too, so the prefix check works in a symlinked checkout.
         $projectRoot = (string) realpath(dirname(__DIR__, 2));
@@ -376,6 +394,12 @@ abstract class IntegrationTestCase extends TestCase
         $this->assertExportableValues($post, 'post');
         $this->assertExportableValues($get, 'get');
         self::assertValidServerEntries($server);
+
+        // A misspelled key would silently give a request without that state.
+        $unknownOptions = array_diff(array_keys($options), self::ENDPOINT_OPTIONS);
+        if ($unknownOptions !== []) {
+            throw new InvalidArgumentException('invokeEndpoint(): unknown $options key ' . implode(', ', $unknownOptions));
+        }
 
         if (!in_array($method, self::HTTP_METHODS, true)) {
             throw new InvalidArgumentException(
@@ -420,6 +444,37 @@ abstract class IntegrationTestCase extends TestCase
 
         $postSnippet = self::exportAssignments('_POST', $post);
 
+        // Dotenv createMutable() overwrites $_ENV and $_SERVER, so these run after it.
+        $envSnippet = '';
+        foreach ($options['env'] ?? [] as $name => $value) {
+            $envSnippet .= sprintf(
+                'putenv(%1$s); $_ENV[%2$s] = $_SERVER[%2$s] = %3$s; ',
+                var_export("{$name}={$value}", true),
+                var_export($name, true),
+                var_export($value, true)
+            );
+        }
+
+        $preloadSnippet = isset($options['preload'])
+            ? sprintf('require %s; ', var_export($options['preload'], true))
+            : '';
+
+        // These need the session, the settings, and the user, so they run after
+        // init.php and the login.
+        $stateSnippet = '';
+        if (isset($options['reauthAgeMinutes'])) {
+            $stateSnippet .= sprintf(
+                'reauthMarkConfirmed(); $_SESSION[reauthSessionKey()]["last_confirm"] = date("Y-m-d H:i:s", time() - %d); ',
+                $options['reauthAgeMinutes'] * 60
+            );
+        }
+        if ($options['cloaked'] ?? false) {
+            $stateSnippet .= sprintf('$_SESSION[cloakKey("to")] = %d; ', (int) $loggedInUserId);
+        }
+        if ($options['language'] ?? false) {
+            $stateSnippet .= sprintf('require %s; ', var_export($projectRoot . '/users/lang/en-US.php', true));
+        }
+
         // Under CLI, Server::get() derives no QUERY_STRING or REQUEST_URI, so
         // the subprocess sets them as a web server would.
         $getSnippet = '';
@@ -451,6 +506,7 @@ abstract class IntegrationTestCase extends TestCase
         $script = sprintf(
             'require %s; ' .
             '\Dotenv\Dotenv::createMutable(%s, ".env.test.local")->load(); ' .
+            '%s' .
             '$_SERVER["DOCUMENT_ROOT"] = %s; ' .
             // Under CLI, Server::get('PHP_SELF') ignores $_SERVER['PHP_SELF'] and
             // derives the web path from SCRIPT_FILENAME, which `php -r` leaves
@@ -458,22 +514,25 @@ abstract class IntegrationTestCase extends TestCase
             // sees the real page.
             '$_SERVER["SCRIPT_FILENAME"] = %s; ' .
             '$_SERVER["REQUEST_METHOD"] = %s; ' .
-            '%s%s' .
+            '%s%s%s' .
             'chdir(%s); ' .
             'require_once %s; ' .
-            '%s %s %s %s ' .
+            '%s %s %s %s %s ' .
             'require %s;',
             var_export($projectRoot . '/vendor/autoload.php', true),
             var_export($projectRoot, true),
+            $envSnippet,
             var_export($projectRoot, true),
             var_export($absoluteFile, true),
             var_export($method, true),
             $serverSnippet,
             $getSnippet,
+            $preloadSnippet,
             var_export(dirname($absoluteFile), true),
             var_export($projectRoot . '/users/init.php', true),
             $csrfSnippet,
             $loginSnippet,
+            $stateSnippet,
             $postSnippet,
             $statusSnippet,
             var_export($absoluteFile, true)
@@ -542,6 +601,8 @@ abstract class IntegrationTestCase extends TestCase
 
     /**
      * Build one PHP assignment statement for each entry of $values, for the subprocess source.
+     * A string value that is not valid UTF-8 travels as base64, because
+     * escapeshellarg() drops those bytes. This does not apply to strings inside arrays.
      *
      * @param string $superglobal Superglobal name without the dollar sign, for example '_POST'
      * @param array<mixed> $values Values that assertExportableValues() accepted
@@ -550,7 +611,10 @@ abstract class IntegrationTestCase extends TestCase
     {
         $snippet = '';
         foreach ($values as $key => $value) {
-            $snippet .= sprintf('$%s[%s] = %s; ', $superglobal, var_export($key, true), var_export($value, true));
+            $source = is_string($value) && !mb_check_encoding($value, 'UTF-8')
+                ? sprintf('base64_decode(%s)', var_export(base64_encode($value), true))
+                : var_export($value, true);
+            $snippet .= sprintf('$%s[%s] = %s; ', $superglobal, var_export($key, true), $source);
         }
 
         return $snippet;

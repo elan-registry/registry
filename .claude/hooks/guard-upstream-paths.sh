@@ -31,11 +31,11 @@ case "$rel" in
     ;;
   usersc/plugins/*)
     case "$rel" in
-      usersc/plugins/hooker/hooks/*|usersc/plugins/ai_prompts/custom_prompts/*)
+      usersc/plugins/hooker/hooks/*)
         exit 0
         ;;
       *)
-        echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"usersc/plugins/ is upstream except hooker/hooks/ and ai_prompts/custom_prompts/. Confirm this file is a tracked exception."}}'
+        echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"usersc/plugins/ is upstream except hooker/hooks/. Confirm this file is a tracked exception."}}'
         exit 0
         ;;
     esac

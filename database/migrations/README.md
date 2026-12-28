@@ -128,7 +128,7 @@ To test `up()` and `down()`, write a sandbox test in
 `tests/integration/database/`. Extend `MigrationSandboxTestCase`. Before the
 first test of the class, the base class creates a throwaway schema
 (`elanregi_migtest_<unixtime>_<rand>`), loads
-`database/vendor/userspice-6.1.7-base.sql`, and runs the Phinx migrations in
+`database/vendor/userspice-6.2.1-base.sql`, and runs the Phinx migrations in
 the test process up to `targetVersion()`. After the last test, it drops the schema.
 
 Rules:
@@ -191,7 +191,8 @@ final class AddExampleColumnSandboxTest extends MigrationSandboxTestCase
 The sandbox tests run with the integration tests: `composer test:integration`,
 `composer test:medium` (the unit tests plus `tests/integration/database`), and the pre-push hook
 when the push changes PHP under `app/`, `usersc/classes/`, `tests/integration/`,
-or `database/migrations/`. They do not run in CI.
+or `database/migrations/`, or changes `usersc/user_settings.php`. They do not run
+in CI.
 
 ## Recovery from a Failed Migration
 

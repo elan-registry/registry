@@ -244,8 +244,10 @@ A trait for an integration test that needs a real session and a session-bound CS
 `usersc/` page (`login.php`, `join.php`). It starts one `PhpBuiltinServer` per test class and
 sends requests through a curl cookie jar. Call `startPageClient($page, $remoteAddr)` in `setUp()`,
 `stopPageClient()` in `tearDown()`, and `self::stopPageServer()` in `tearDownAfterClass()`. Then
-call `$this->request('GET'|'POST', $body)`. Examples: `LoginFailureLoggingTest`,
-`JoinRegistrationClosedTest`.
+call `$this->request('GET'|'POST', $body)`. To request more pages, pass their paths (from the
+project root) as the third argument of `startPageClient()`, and pass one of these paths as the
+third argument of `request()`. Examples: `LoginFailureLoggingTest`, `JoinRegistrationClosedTest`,
+`LoginFailureHelpTest`.
 
 ### `BrevoOverrideStub` — Sweep Leaked Brevo Test Stub
 
@@ -331,10 +333,11 @@ The `settings` row's ElanRegistry default values are applied by the
 (`database/migrations/20260817033111_update_settings_baseline_defaults.php`),
 layered over UserSpice's own column defaults. Those values come from the real
 ElanRegistry production configuration (`site_name`, `permission_restriction`,
-`session_manager`, `req_cap`/`req_num`, `email_login`, etc.), plus a few
-standard UserSpice defaults (`min_pw`/`max_pw`/`min_un`/`max_un`) not tied to
-any ElanRegistry-specific value. Don't assume a setting *not* covered by that
-migration matches production — set it explicitly in your test if it does.
+`session_manager`, `req_cap`/`req_num`, `email_login`, etc.), plus the username
+lengths (`min_un`/`max_un`). Don't assume a setting *not* covered by that
+migration matches production — set it explicitly in your test if it does. A
+later migration, `AlignPasswordLengthLimits`, sets the password lengths
+(`min_pw`/`max_pw`) and inserts the `us_password_strength` row if it is missing.
 
 Every test must create the fixtures it depends on and must never assume
 pre-existing data exists. Tests that relied on ambient data in the old shared

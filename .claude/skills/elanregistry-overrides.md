@@ -6,10 +6,10 @@ ElanRegistry diverges from stock UserSpice. **A project override always wins
 over a skill's default UserSpice guidance.**
 
 The full detail is in the `elanregistry_*` files in
-`usersc/plugins/ai_prompts/custom_prompts/` (overrides, classes, directories,
-database). Read them when you need more than the one-line rule below. Each
-file is markdown behind a `.md.php` security wrapper. Read the whole file. Do
-not rely on headings alone.
+`usersc/ai/` (overrides, classes, directories, database). Read them when you
+need more than the one-line rule below. Each file is markdown behind a
+`.md.php` security wrapper. Read the whole file. Do not rely on headings
+alone.
 
 ## Rules
 
@@ -21,11 +21,18 @@ HTML output with no further escaping. In a file that imports
 `ElanRegistry\Input`, use `Input::existsPost()` / `Input::existsGet()`, not
 `Input::exists('post')` — the wrapper removed `exists()` in v2.26.1.
 
+**Exception: `usersc/user_settings.php`.** The upstream code reads account
+fields with `Input::get()`. So it hashes the HTML-encoded password. Code between `// ELAN: start` and
+`// ELAN: end` markers reads with `Input::raw()`, except the
+`unreadable password` check. The `raw first name`, `raw last name` and
+`raw email` blocks make the page store raw text (#2853). The `owner contact`
+block calls `AccountContactSaver`, which also copies these values to the cars.
+
 **Server values.** Never read `$_SERVER` or call `Server::get()` /
 `Server::getClientIp()` in application code. `usersc/includes/server_globals.php`
 sets validated globals on every request: `$php_self`, `$is_https`, `$host`,
 `$method`, `$content_length`, `$request_uri`, `$current_url`, `$current_origin`,
-`$remote_addr` (already Cloudflare-resolved), `$referer`, `$user_agent`. Use
+`$remote_addr` (`REMOTE_ADDR`, can be a Cloudflare edge address, #1952), `$referer`, `$user_agent`. Use
 `securePage($php_self)`, not `securePage(Server::get('PHP_SELF'))` or
 `securePage($_SERVER['PHP_SELF'])`.
 
@@ -72,8 +79,8 @@ files too. The project-owned exceptions are:
 | Directory | Project-owned files |
 | --- | --- |
 | `usersc/templates/customizer/` | `file_nav_custom.php`, `navigation.php` (tracked, do not edit — UserSpice requires it), the `elanregistry*` and `dashboard.php` child themes, `customizer.css` |
-| `usersc/plugins/` | `hooker/hooks/`, `ai_prompts/custom_prompts/` |
-| `usersc/user_settings.php` | the whole file — it overrides `users/user_settings.php`, which stays untouched |
+| `usersc/plugins/` | `hooker/hooks/` |
+| `usersc/user_settings.php` | the upstream copy of `users/user_settings.php` plus project blocks between `// ELAN: start <name>` and `// ELAN: end <name>` markers. Do not reformat upstream lines. `users/user_settings.php` stays untouched |
 
 A finding inside any other path under `usersc/templates/` or `usersc/plugins/`
 is an upstream-code finding, not a project one — see the audit skill's

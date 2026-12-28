@@ -39,6 +39,7 @@ after an item is written.
 
 - [ ] "When you review error handling" names only the last-resort fallback as an allowed `\Throwable` catch. `ERROR_HANDLING.md` also documents the page-section fault-domain catch (`VerificationTabStatus::read()`, `tab-verification.php`, #2364) as a deliberate exception. Add it to the rule, so reviewers do not flag those files (found in #1844)
 - [ ] ~L24 "Wrap database operations in `try` and `catch`" conflicts with the "No guards" rule in `ERROR_HANDLING.md` and makes reviewers flag correct code. ~L55 documents `ApiResponse::error($message, $context)`, but the second parameter is `int $statusCode`. Correct both lines (found in #2505)
+- [ ] Two lines say to make a schema change with the FIX script pattern. Schema changes are Phinx migrations in `database/migrations/`. Correct both lines (found in #2879)
 
 ### `app/admin/assets/backup-operations.js` (test coverage)
 
@@ -200,11 +201,6 @@ after an item is written.
 - [ ] No test runs the retention purge and the deletion privacy step on the same `plg_sendinblue_messages` rows. Add a case: purge clears an old row of user A and of user B, then delete A; A's row is gone by message ID, B's cleared row stays (found in /finish-milestone v2.30.10)
 - [ ] The rerun-page note about car-only addresses is asserted on the committed path only. Assert it is absent on the refused and failed paths (found in /finish-milestone v2.30.10)
 
-### `tests/integration/UserSettingsResumeVerificationEndpointTest.php`
-
-- [ ] The class has its own `php -r` subprocess copy of the endpoint runner. Use `IntegrationTestCase::invokeEndpoint()` and delete the copy. Since #2400 it also takes `$method`, so it can run GET requests (found in #2165)
-- [ ] The runner reads a missing `___EXIT:` marker as exit code 0 (`array_pad(..., '0')`, ~L209). The migration item above fixes it. (found in #2165)
-
 ### `tests/integration/VerifyCarLandingPageTest.php` (test coverage)
 
 - [ ] Add a render test (as in `tests/unit/views/VehicleInfoCardTest.php`) for the not-an-object log in `_location_map_card.php` (found in #2495)
@@ -357,13 +353,9 @@ after an item is written.
   - Check first: `ApiResponseTest.php` (`testBuilderIsImmutable` row `withLogging`, `testToArrayDoesNotIncludePendingLog`) use `DIAGNOSTICS`. `tests/integration/cars/CarUpdateRepositoryFailureTest.php` names `LOG_CATEGORY_CAR_UPDATE` in an assertion message.
   - Do this with #1997, which splits the overloaded categories in the same file.
 
-### `usersc/classes/Owner.php` + `usersc/user_settings.php` + `app/verify/verify_car.php` + `usersc/classes/Car/EmailEventApplier.php`
+### `usersc/classes/Owner.php` + `app/verify/verify_car.php` + `usersc/classes/Car/EmailEventApplier.php`
 
-- [ ] The `try { logger() } catch { error_log('[ElanRegistry] ...') }` guard is copied at about 7 sites. Rollback guards are in `Owner.php` (1), `user_settings.php` (4), `verify_car.php` (`rollbackQuietly()`) and `EmailEventApplier.php`. Remove all of them and call `logger()` and `rollback()` directly (see ERROR_HANDLING.md): `logger()` throws only when the database already failed the request (see #2449, #2561). Update `UserSettingsResumeVerificationEndpointTest`, which checks the "logger failed" text (found in #2393)
-
-### `usersc/classes/Owner.php`
-
-- [ ] `validateAndSanitizeFields()` (~L1100) cuts `fname` and `lname` to 25 characters with `InputSanitizer::normalize()`. `CarValidator` (#2696) now refuses an over-long value with a message that names the limit. Make the owner name fields follow the same rule (found in /flow:finish-milestone v2.34.0)
+- [ ] The `try { logger() } catch { error_log('[ElanRegistry] ...') }` guard is copied at about 3 sites. Rollback guards are in `Owner.php` (2), `verify_car.php` (`rollbackQuietly()`) and `EmailEventApplier.php`. Remove all of them and call `logger()` and `rollback()` directly (see ERROR_HANDLING.md): `logger()` throws only when the database already failed the request (see #2449, #2561; found in #2393).
 
 ### `usersc/classes/OwnerView.php` + `app/admin/includes/tab-owner_mgmt.php` (est. −11)
 
@@ -389,3 +381,28 @@ after an item is written.
 ### `usersc/includes/rate_limits_dev_override.php`
 
 - [ ] Rename to a general name such as `dev_overrides.php` and update its includes. The file also applies the Brevo SDK host override (#2184), so its name no longer describes its scope. (found in #2385)
+
+### `usersc/classes/AccountContactSaver.php`
+
+- [ ] `save()` does not check that the session user is the same owner as `$ownerId`, `nameErrors` has its own return convention, and `write()` writes `profiles.website` directly. Add `Owner::clearWebsite()` and make the other two consistent (found in /flow:finish-milestone v2.36.0)
+
+### `usersc/classes/Owner.php` + `usersc/join.php` + `usersc/user_settings.php`
+
+- [ ] The bcrypt cost 13 is a repeated literal. Put it in one constant (found in /flow:finish-milestone v2.36.0)
+- [ ] The `NAME_MAX_LENGTH` docblock says that the join page counts bytes. Account Settings counts bytes too (found in /flow:finish-milestone v2.36.0)
+
+### `tests/unit/admin/UserSettingsWiringTest.php`
+
+- [ ] ~L121 asserts the text of an upstream line, so a UserSpice update can fail it with no behavior change (found in /flow:finish-milestone v2.36.0)
+
+### `tests/integration/database/PasswordLengthLimitsTest.php` (test-only)
+
+- [ ] ~L98 and ~L126 repeat cases that the endpoint tests cover. Also, no join test rejects 5 characters or accepts exactly 6 (found in /flow:finish-milestone v2.36.0)
+
+### `tests/playwright/user-settings-page.spec.js` (test coverage)
+
+- [ ] ~L79 does not assert that the location picker fills the `updateAccount` form (found in /flow:finish-milestone v2.36.0)
+
+### `database/migrations/20260709000000_add_elanregistry_baseline.php`
+
+- [ ] The TODOs at ~L66 and ~L669 name no issue number (found in /flow:finish-milestone v2.36.0)

@@ -6,9 +6,9 @@
 # a baked-in copy would only be shadowed by the mount while making the image
 # huge and the build dependent on a clean tree.
 #
-# PHP 8.5 matches test and production (8.5.x) and the composer.json floor
-# (>=8.5). The host sets the patch level, so the tag floats on the minor.
-FROM php:8.5-apache
+# The pin matches production, because the host sets the patch level.
+# After a host update, change this tag and composer.json together.
+FROM php:8.5.14-apache
 
 ARG DEBIAN_FRONTEND=noninteractive
 
@@ -95,6 +95,17 @@ RUN { \
       echo '</Directory>'; \
     } > /etc/apache2/conf-available/registry2-allow-override.conf \
  && a2enconf registry2-allow-override
+
+# mod_php puts header() output in Apache's "onsuccess" table. .htaccess uses
+# "always", so both copies are sent. Production runs LiteSpeed with lsphp and
+# sends only the .htaccess value, so drop the PHP copy here.
+RUN { \
+      echo 'Header onsuccess unset X-Frame-Options'; \
+      echo 'Header onsuccess unset X-Content-Type-Options'; \
+      echo 'Header onsuccess unset Referrer-Policy'; \
+      echo 'Header onsuccess unset Permissions-Policy'; \
+    } > /etc/apache2/conf-available/registry2-single-headers.conf \
+ && a2enconf registry2-single-headers
 
 # Dev php.ini. The php:apache image intentionally installs no php.ini, but it
 # does read every *.ini in conf.d — this is the supported drop-in point.

@@ -85,6 +85,33 @@ test.describe('Toast renderer does not create elements from entity text (#2439)'
     });
 });
 
+// users/js/messages.js (usMessage) shares the toast sanitizer. Without
+// window.usSanitizeMessage it writes plain text, so a rendered <strong> proves
+// that the shared function is in use.
+test.describe('usMessage() uses the toast allowlist sanitizer', () => {
+    test('keeps <strong> and creates no element from other markup', async ({ page }) => {
+        await page.goto(PUBLIC_PAGE, { waitUntil: 'load' });
+        await page.evaluate(() => {
+            // The public page has no such container, so add the one usMessage() writes to.
+            document.body.insertAdjacentHTML(
+                'beforeend',
+                '<div id="msgUserSpiceMessages"><span id="msgUserSpiceMessage"></span></div>'
+            );
+            window.usMessage(
+                '<strong>bold</strong> <a id="xss621a" href="#x">link</a>'
+                + '<img id="xss621b" src="x"> &lt;img id=xss621c src=x&gt;'
+            );
+        });
+
+        const message = page.locator('#msgUserSpiceMessage');
+        await expect(message.locator('strong')).toHaveText('bold');
+        // A real tag outside the allowlist leaves only its text. An entity-encoded
+        // tag shows as the literal tag text.
+        await expect(message).toHaveText('bold link <img id=xss621c src=x>');
+        await expect(message.locator('a, img')).toHaveCount(0);
+    });
+});
+
 // ---------------------------------------------------------------------------
 // Section 2: end to end through the admin contact form. Needs the local admin
 // account and the Docker stack (the fixture runs in the app container, and the

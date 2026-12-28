@@ -1,22 +1,19 @@
 -- =============================================================================
--- UserSpice 6.1.4 — stock framework schema (structure only, no data)
+-- UserSpice 6.2.1 — stock framework schema (structure only, no data)
 -- =============================================================================
 --
--- Source:   Official UserSpice 6.1.4 release, installed by its own installer
---           against an empty scratch database (`elanregi_spice614`). Nothing
---           from ElanRegistry was ever applied to that database — this is the
---           pristine framework floor that every ElanRegistry environment is
---           built on top of.
+-- Source:   Official UserSpice 6.2.1 release, installed by its own installer
+--           against an empty scratch database, with all database updates
+--           applied (through 2026-11-10d). Nothing from ElanRegistry was ever
+--           applied to that database — this is the pristine framework floor
+--           that every ElanRegistry environment is built on top of.
 --
--- Captured: 2026-08-07
---
--- Version:  The file is named for 6.1.7 because UserSpice 6.1.5 to 6.1.7
---           change no table structure. The content is the 6.1.4 capture.
+-- Captured: 2026-12-24
 --
 -- Contents: 58 CREATE TABLE statements. No data, no routines, no triggers,
---           no views — stock UserSpice 6.1.4 defines none of those.
+--           no views — stock UserSpice 6.2.1 defines none of those.
 --
--- Applied:  Directly via `mysql < database/vendor/userspice-6.1.7-base.sql`
+-- Applied:  Directly via `mysql < database/vendor/userspice-6.2.1-base.sql`
 --           by scripts/provision-schema.sh, BEFORE Phinx runs. It is
 --           deliberately not a Phinx migration: it is vendored third-party
 --           schema, not a change this project authored.
@@ -41,10 +38,11 @@
 -- =============================================================================
 
 
+
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
 /*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
 /*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
-/*!40101 SET NAMES utf8 */;
+/*!50503 SET NAMES utf8mb4 */;
 /*!40103 SET @OLD_TIME_ZONE=@@TIME_ZONE */;
 /*!40103 SET TIME_ZONE='+00:00' */;
 /*!40014 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0 */;
@@ -52,7 +50,7 @@
 /*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `audit` (
   `id` int NOT NULL AUTO_INCREMENT,
   `user` int NOT NULL,
@@ -64,7 +62,7 @@ CREATE TABLE `audit` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `crons` (
   `id` int NOT NULL AUTO_INCREMENT,
   `active` int NOT NULL DEFAULT '1',
@@ -78,7 +76,7 @@ CREATE TABLE `crons` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `crons_logs` (
   `id` int NOT NULL AUTO_INCREMENT,
   `cron_id` int NOT NULL,
@@ -88,7 +86,7 @@ CREATE TABLE `crons_logs` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `email` (
   `id` int NOT NULL AUTO_INCREMENT,
   `website_name` varchar(100) COLLATE utf8mb4_general_ci NOT NULL,
@@ -110,7 +108,7 @@ CREATE TABLE `email` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `groups_menus` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `group_id` int unsigned NOT NULL,
@@ -121,7 +119,7 @@ CREATE TABLE `groups_menus` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `keys` (
   `id` int NOT NULL AUTO_INCREMENT,
   `stripe_ts` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
@@ -134,7 +132,7 @@ CREATE TABLE `keys` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `logs` (
   `id` int NOT NULL AUTO_INCREMENT,
   `user_id` int NOT NULL DEFAULT '0',
@@ -148,7 +146,7 @@ CREATE TABLE `logs` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `menus` (
   `id` int NOT NULL AUTO_INCREMENT,
   `menu_title` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
@@ -163,7 +161,7 @@ CREATE TABLE `menus` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `message_threads` (
   `id` int NOT NULL AUTO_INCREMENT,
   `msg_to` int NOT NULL,
@@ -179,7 +177,7 @@ CREATE TABLE `message_threads` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `messages` (
   `id` int NOT NULL AUTO_INCREMENT,
   `msg_from` int NOT NULL,
@@ -193,7 +191,7 @@ CREATE TABLE `messages` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `pages` (
   `id` int NOT NULL AUTO_INCREMENT,
   `page` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
@@ -207,7 +205,7 @@ CREATE TABLE `pages` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `permission_page_matches` (
   `id` int NOT NULL AUTO_INCREMENT,
   `permission_id` int DEFAULT NULL,
@@ -216,7 +214,7 @@ CREATE TABLE `permission_page_matches` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `permissions` (
   `id` int NOT NULL AUTO_INCREMENT,
   `name` varchar(150) COLLATE utf8mb4_general_ci NOT NULL,
@@ -225,7 +223,7 @@ CREATE TABLE `permissions` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `plg_social_logins` (
   `id` int NOT NULL AUTO_INCREMENT,
   `plugin` varchar(50) COLLATE utf8mb4_general_ci NOT NULL,
@@ -238,7 +236,7 @@ CREATE TABLE `plg_social_logins` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `plg_tags` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `tag` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
@@ -247,7 +245,7 @@ CREATE TABLE `plg_tags` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `plg_tags_matches` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `tag_id` int unsigned NOT NULL,
@@ -259,7 +257,7 @@ CREATE TABLE `plg_tags_matches` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `profiles` (
   `id` int NOT NULL AUTO_INCREMENT,
   `user_id` int NOT NULL,
@@ -268,7 +266,7 @@ CREATE TABLE `profiles` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `settings` (
   `id` int NOT NULL AUTO_INCREMENT,
   `recaptcha` int NOT NULL DEFAULT '0',
@@ -343,11 +341,13 @@ CREATE TABLE `settings` (
   `no_passwords` tinyint(1) DEFAULT '0',
   `email_login` tinyint(1) DEFAULT '0',
   `pwl_length` int DEFAULT '5',
+  `behind_reverse_proxy` tinyint(1) DEFAULT '0',
+  `proxy_presets` varchar(255) COLLATE utf8mb4_general_ci NOT NULL DEFAULT '',
+  `cron_ip_source` varchar(10) COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'peer',
   `passkeys` tinyint(1) DEFAULT '0',
   `totp` tinyint(1) DEFAULT '0',
   `oauth_server` tinyint(1) DEFAULT '0',
   `oauth` tinyint(1) DEFAULT '0',
-  `behind_reverse_proxy` tinyint(1) DEFAULT '0',
   `max_users_dt` int NOT NULL DEFAULT '2000',
   `social_login_location` tinyint(1) DEFAULT '1',
   `reauth_timeout` int NOT NULL DEFAULT '15',
@@ -355,7 +355,7 @@ CREATE TABLE `settings` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `updates` (
   `id` int NOT NULL AUTO_INCREMENT,
   `migration` varchar(15) COLLATE utf8mb4_general_ci NOT NULL,
@@ -366,7 +366,7 @@ CREATE TABLE `updates` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `us_announcements` (
   `id` int NOT NULL AUTO_INCREMENT,
   `dismissed` int NOT NULL,
@@ -381,7 +381,7 @@ CREATE TABLE `us_announcements` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `us_email_logins` (
   `id` int NOT NULL AUTO_INCREMENT,
   `user_id` int NOT NULL,
@@ -397,7 +397,7 @@ CREATE TABLE `us_email_logins` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `us_fingerprint_assets` (
   `kFingerprintAssetID` int unsigned NOT NULL AUTO_INCREMENT,
   `fkFingerprintID` int NOT NULL,
@@ -408,7 +408,7 @@ CREATE TABLE `us_fingerprint_assets` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `us_fingerprints` (
   `kFingerprintID` int unsigned NOT NULL AUTO_INCREMENT,
   `fkUserID` int NOT NULL,
@@ -419,7 +419,7 @@ CREATE TABLE `us_fingerprints` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `us_form_validation` (
   `id` int NOT NULL AUTO_INCREMENT,
   `value` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
@@ -429,7 +429,7 @@ CREATE TABLE `us_form_validation` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `us_form_views` (
   `id` int NOT NULL AUTO_INCREMENT,
   `form_name` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
@@ -439,7 +439,7 @@ CREATE TABLE `us_form_views` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `us_forms` (
   `id` int NOT NULL AUTO_INCREMENT,
   `form` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
@@ -447,7 +447,7 @@ CREATE TABLE `us_forms` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `us_ip_blacklist` (
   `id` int NOT NULL AUTO_INCREMENT,
   `ip` varchar(50) COLLATE utf8mb4_general_ci NOT NULL,
@@ -462,7 +462,7 @@ CREATE TABLE `us_ip_blacklist` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `us_ip_list` (
   `id` int NOT NULL AUTO_INCREMENT,
   `ip` varchar(50) COLLATE utf8mb4_general_ci NOT NULL,
@@ -472,7 +472,7 @@ CREATE TABLE `us_ip_list` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `us_ip_whitelist` (
   `id` int NOT NULL AUTO_INCREMENT,
   `ip` varchar(50) COLLATE utf8mb4_general_ci NOT NULL,
@@ -483,7 +483,7 @@ CREATE TABLE `us_ip_whitelist` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `us_login_fails` (
   `id` int NOT NULL AUTO_INCREMENT,
   `login_method` varchar(50) COLLATE utf8mb4_general_ci NOT NULL,
@@ -493,7 +493,7 @@ CREATE TABLE `us_login_fails` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `us_management` (
   `id` int NOT NULL AUTO_INCREMENT,
   `page` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
@@ -504,7 +504,7 @@ CREATE TABLE `us_management` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `us_menu_items` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `menu` int unsigned NOT NULL,
@@ -524,7 +524,7 @@ CREATE TABLE `us_menu_items` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `us_menus` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `menu_name` varchar(255) DEFAULT NULL,
@@ -542,7 +542,7 @@ CREATE TABLE `us_menus` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `us_oauth_client_login_options` (
   `id` int NOT NULL AUTO_INCREMENT,
   `oauth` tinyint(1) DEFAULT '0',
@@ -562,7 +562,7 @@ CREATE TABLE `us_oauth_client_login_options` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `us_oauth_client_login_tokens` (
   `id` int NOT NULL AUTO_INCREMENT,
   `user_id` int DEFAULT NULL,
@@ -575,7 +575,7 @@ CREATE TABLE `us_oauth_client_login_tokens` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `us_oauth_client_logins` (
   `id` int NOT NULL AUTO_INCREMENT,
   `user_id` int DEFAULT NULL,
@@ -585,7 +585,7 @@ CREATE TABLE `us_oauth_client_logins` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `us_oauth_server_clients` (
   `id` int NOT NULL AUTO_INCREMENT,
   `client_name` varchar(80) NOT NULL,
@@ -599,27 +599,33 @@ CREATE TABLE `us_oauth_server_clients` (
   `login_form` varchar(255) DEFAULT 'default_login.php',
   `login_script` varchar(255) DEFAULT 'default_script.php',
   `response_secret` varchar(64) DEFAULT NULL,
+  `client_ver` tinyint(1) NOT NULL DEFAULT '0',
+  `public_client` tinyint(1) NOT NULL DEFAULT '0',
+  `ip_restrict_on` tinyint(1) NOT NULL DEFAULT '0',
+  `cors_origins` varchar(1000) NOT NULL DEFAULT '',
   PRIMARY KEY (`id`),
   UNIQUE KEY `client_id` (`client_id`),
   UNIQUE KEY `client_secret` (`client_secret`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `us_oauth_server_codes` (
   `id` int NOT NULL AUTO_INCREMENT,
-  `client_id` int DEFAULT NULL,
+  `client_id` varchar(80) NOT NULL DEFAULT '',
   `user_id` int DEFAULT NULL,
   `auth_code` varchar(80) NOT NULL,
   `expires_at` datetime NOT NULL,
   `used` tinyint(1) DEFAULT '0',
-  `redirect_uri` tinyint(1) DEFAULT '0',
+  `redirect_uri` varchar(200) DEFAULT NULL,
+  `code_challenge` varchar(128) DEFAULT NULL,
+  `code_challenge_method` varchar(10) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `auth_code` (`auth_code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `us_oauth_server_settings` (
   `id` int NOT NULL AUTO_INCREMENT,
   `other_columns` text,
@@ -628,10 +634,10 @@ CREATE TABLE `us_oauth_server_settings` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `us_oauth_server_tokens` (
   `id` int NOT NULL AUTO_INCREMENT,
-  `client_id` int DEFAULT NULL,
+  `client_id` varchar(80) NOT NULL DEFAULT '',
   `user_id` int DEFAULT NULL,
   `access_token` varchar(80) NOT NULL,
   `refresh_token` varchar(80) DEFAULT NULL,
@@ -641,7 +647,7 @@ CREATE TABLE `us_oauth_server_tokens` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `us_passkeys` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `user_id` int DEFAULT '0',
@@ -665,7 +671,7 @@ CREATE TABLE `us_passkeys` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `us_password_strength` (
   `id` int NOT NULL AUTO_INCREMENT,
   `enforce_rules` tinyint(1) DEFAULT '1',
@@ -688,7 +694,7 @@ CREATE TABLE `us_password_strength` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `us_php_eol` (
   `id` int NOT NULL AUTO_INCREMENT,
   `release_version` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -699,7 +705,7 @@ CREATE TABLE `us_php_eol` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `us_php_known_bad` (
   `id` int NOT NULL AUTO_INCREMENT,
   `version` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -709,7 +715,7 @@ CREATE TABLE `us_php_known_bad` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `us_plugin_hooks` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `page` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
@@ -722,7 +728,7 @@ CREATE TABLE `us_plugin_hooks` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `us_plugins` (
   `id` int NOT NULL AUTO_INCREMENT,
   `plugin` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
@@ -733,7 +739,7 @@ CREATE TABLE `us_plugins` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `us_rate_limit_proxy_settings` (
   `id` int NOT NULL AUTO_INCREMENT,
   `proxy_ip` varchar(45) COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -750,7 +756,7 @@ CREATE TABLE `us_rate_limit_proxy_settings` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `us_rate_limits` (
   `id` int NOT NULL AUTO_INCREMENT,
   `identifier_key` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -765,7 +771,7 @@ CREATE TABLE `us_rate_limits` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `us_reauth_log` (
   `id` int NOT NULL AUTO_INCREMENT,
   `user_id` int NOT NULL,
@@ -781,7 +787,7 @@ CREATE TABLE `us_reauth_log` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `us_saas_levels` (
   `id` int NOT NULL AUTO_INCREMENT,
   `level` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
@@ -791,7 +797,7 @@ CREATE TABLE `us_saas_levels` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `us_saas_orgs` (
   `id` int NOT NULL AUTO_INCREMENT,
   `org` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
@@ -802,7 +808,7 @@ CREATE TABLE `us_saas_orgs` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `us_totp_secrets` (
   `id` int NOT NULL AUTO_INCREMENT,
   `user_id` int NOT NULL,
@@ -816,7 +822,7 @@ CREATE TABLE `us_totp_secrets` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `us_user_sessions` (
   `kUserSessionID` int unsigned NOT NULL AUTO_INCREMENT,
   `fkUserID` int unsigned NOT NULL,
@@ -833,7 +839,7 @@ CREATE TABLE `us_user_sessions` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `us_versions` (
   `id` int NOT NULL AUTO_INCREMENT,
   `release_version` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
@@ -843,7 +849,7 @@ CREATE TABLE `us_versions` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `user_permission_matches` (
   `id` int NOT NULL AUTO_INCREMENT,
   `user_id` int NOT NULL,
@@ -853,7 +859,7 @@ CREATE TABLE `user_permission_matches` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `users` (
   `id` int NOT NULL AUTO_INCREMENT,
   `permissions` tinyint(1) NOT NULL,
@@ -897,7 +903,7 @@ CREATE TABLE `users` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `users_online` (
   `id` int NOT NULL,
   `ip` varchar(15) COLLATE utf8mb4_general_ci NOT NULL,
@@ -908,7 +914,7 @@ CREATE TABLE `users_online` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
+/*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `users_session` (
   `id` int NOT NULL AUTO_INCREMENT,
   `user_id` int NOT NULL,

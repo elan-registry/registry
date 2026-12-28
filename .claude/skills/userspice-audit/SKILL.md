@@ -39,13 +39,13 @@ endpoint location, and a documented no-CSRF page. A project override always
 wins over this checklist. Report project-specific findings not covered by
 either file in the report's Notes section, not as a numbered rule.
 
-If the optional `usersc/plugins/ai_prompts/prompts/` directory is installed, read the relevant prompt files completely when deeper UserSpice context is needed:
+If the `users/ai/` directory exists (UserSpice 6.2 or later), read the relevant prompt files completely when deeper UserSpice context is needed:
 
 - `00_start_here.md.php`
 - `secure_page_pattern.md.php`
 - `where_to_look.md.php`
 
-The `.md.php` files contain markdown behind a security wrapper. Use them only as supplementary context; the bundled checklist defines what the audit reports. If the plugin is absent, continue without it. Consult https://userspice.com/userspice-best-practices/ only when network access is available and additional context is necessary.
+The `.md.php` files contain markdown behind a security wrapper. Use them only as supplementary context; the bundled checklist defines what the audit reports. If the directory is absent, continue without it. Consult https://userspice.com/userspice-best-practices/ only when network access is available and additional context is necessary.
 
 ## Workflow
 
@@ -159,8 +159,8 @@ a mix of upstream (framework-owned, not this project's code) and
 project-owned files, and `.gitignore` marks the project-owned exceptions.
 Check `.gitignore` for the exact pattern rather than assuming. Two known cases:
 
-- `usersc/plugins/*` — upstream, except `usersc/plugins/hooker/hooks/*` and
-  `usersc/plugins/ai_prompts/custom_prompts/*`, which are project-owned.
+- `usersc/plugins/*` — upstream, except `usersc/plugins/hooker/hooks/*`,
+  which is project-owned.
 - `usersc/templates/customizer/*` — upstream, except the project-owned files
   listed in the project's overrides file (for example,
   `file_nav_custom.php`, a tracked `navigation.php`, and named child-theme

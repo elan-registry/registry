@@ -1111,8 +1111,7 @@ The section displays "Registry email is paused for you. This includes
 verification email for {N} of your cars." N is the count of the owner's cars.
 When the owner did not opt out (`email_blocked` only), the first sentence is
 "Some registry email is paused for you." instead, because a block alone does
-not stop a message from an admin. If the count query fails, the section stays
-and shows only the first sentence. The `findVerificationEligible()` query excludes a
+not stop a message from an admin. The `findVerificationEligible()` query excludes a
 car when any of the three flags is 1, or when the owner has no `profiles` row.
 
 The button POSTs with CSRF. The handler clears `profiles.email_opted_out` and
@@ -1139,9 +1138,9 @@ A block wins over a bounce.
 neutral (dark) toast.
 
 The manager locks the profile row, so a double-submit is safe: the second
-request waits for the first to commit, reads 0, and succeeds. If a step after
-the commit fails (flash message or redirect), the owner sees that the request
-was saved, not "Nothing was changed".
+request waits for the first to commit, reads 0, and succeeds. If the clear or
+its audit row fails, the page rolls back both, and the owner sees "Nothing was
+changed".
 
 ### Email-Paused Notice on the Account Page (#1899, #2356)
 
@@ -2013,6 +2012,11 @@ confirmed change is a successful UserSpice email-verification flow (the owner
 clicks the vericode link). The `verifySuccess` hook is the only path that
 clears.
 
+**Password change (#2853):** `usersc/user_settings.php` keeps the email link
+valid when one submit changes the email address and the password. A password
+change in a later submit cancels the pending email change: it sets
+`users.email_new` to NULL, writes a new `users.vericode`, and tells the owner.
+
 **Timing:** The hook runs after a successful vericode confirmation and before
 the owner-field sync that copies the new address to the cars (see
 `usersc/plugins/hooker/hooks/sync_owner_email_on_verify.php`).
@@ -2058,8 +2062,10 @@ the reverse is also true. The hook logs each failure and continues.
 **Paths that do not clear:**
 
 - The direct change when email verification is off (`email_act = 0`).
-  `usersc/user_settings.php` writes the new `users.email` through
-  `Owner::updateProfileAndSync()`, and no `verifySuccess` hook runs. The flags
+  The upstream code in `usersc/user_settings.php` writes the new `users.email`.
+  The `owner contact` block then calls `AccountContactSaver::save()`, which
+  passes the address to `Owner::updateProfileAndSync()`, which records it and copies it to the cars.
+  No `verifySuccess` hook runs. The flags
   stay in the row. The address no longer matches, so the readers ignore a block
   or bounce for the old address. The page does not call the manager.
 - `Owner::update()`. It never clears a flag.
@@ -2837,13 +2843,18 @@ another process uses the same Brevo account at the same time.
 
 ### "Forgot Password" Link Hidden on Login Page
 
-The plugin configuration page shows a warning and hides the forgot-password link when:
+The sign-in page hides the Forgot Password link in each of these conditions:
 
-- The override is active (Brevo plugin is enabled), AND
-- UserSpice still contains placeholder SMTP values
+- The login in the UserSpice `email` settings is blank or `yourEmail@gmail.com`.
+- The password in the UserSpice `email` settings is `1234`.
+- Passwords are disabled.
 
-This is a safety indicator. Email delivery is not affected — the plugin routes all emails
-through Brevo regardless. You can safely ignore this warning once Brevo is properly configured.
+The "Trouble signing in?" help text, which a failed sign-in shows (#2831), is hidden under the
+same conditions. See `$showForgot` in `usersc/login.php`.
+
+The Brevo override does not change these conditions. When the override is active and the
+placeholder values remain, the plugin configuration page shows a warning. Brevo still delivers
+email, but the link stays hidden until you change the values.
 
 ### Domain Verification Fails
 

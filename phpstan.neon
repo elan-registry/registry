@@ -45,6 +45,7 @@ parameters:
         - z_us_root.php
         # UserSpice customizations (project-owned)
         - usersc/account.php
+        - usersc/ai
         - usersc/classes
         - usersc/includes
         - usersc/join.php
@@ -52,7 +53,6 @@ parameters:
         - usersc/login.php
         - usersc/oauth_client
         - usersc/oauth_server
-        - usersc/plugins/ai_prompts/custom_prompts
         - usersc/plugins/hooker/hooks
         - usersc/scripts
         - usersc/templates/customizer/assets/child_themes
@@ -125,6 +125,11 @@ parameters:
             # _TEMPLATE_Fix-Script.php exclusion above. Only the real job
             # files and cron.php are project-owned here.
             - users/cron/sample.php
+            # Upstream UserSpice 6.2 and hooker 2.1.2 files that sit inside
+            # project-owned paths. Git ignores them, so CI does not have them:
+            # the (?) marks each path as optional.
+            - users/cron/refresh_cloudflare_ips.php (?)
+            - usersc/plugins/hooker/hooks/hooker_sample_*.php (?)
             # Excluded because its placeholder code generates errors that can never be fixed;
             # keeping it out of scope prevents those errors from entering the baseline.
             - app/admin/scripts/fix/_TEMPLATE_Fix-Script.php
@@ -153,6 +158,12 @@ parameters:
             identifier: elanRegistry.rawDomainLookup
             path: app/api/contact/send-owner-email.php
             count: 1
+
+        # The upstream lines of the page stay unedited, so their log categories stay literals.
+        -
+            identifier: elanRegistry.logCategoryLiteral
+            path: usersc/user_settings.php
+            count: 7
 
         # UserSpice framework classes loaded at runtime via init.php — not autoloadable
         -

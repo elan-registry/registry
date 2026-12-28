@@ -42,7 +42,7 @@ final class MigrationSandbox
      */
     public const NAME_PATTERN = '/^elanregi_migtest_(\d+)_[a-z0-9]+$/D';
 
-    private const VENDOR_SQL = 'database/vendor/userspice-6.1.7-base.sql';
+    private const VENDOR_SQL = 'database/vendor/userspice-6.2.1-base.sql';
 
     private const MIGRATIONS_DIR = 'database/migrations';
 

@@ -31,16 +31,6 @@ class LogCategoriesUsageTest extends TestCase
         $this->assertStringContainsString('LogCategories::LOG_CATEGORY_EMAIL_ERROR', $content);
     }
 
-    /** #657 */
-    public function testUserSettingsPhpLogsEmailFailure(): void
-    {
-        $this->assertStringContainsString(
-            'LogCategories::LOG_CATEGORY_EMAIL_ERROR',
-            $this->read('usersc/user_settings.php'),
-            'user_settings.php must log verify-email failures (#657)'
-        );
-    }
-
     /** #658 */
     public function testEditPhpCatchBlocksUseGetUserMessage(): void
     {
@@ -65,7 +55,7 @@ class LogCategoriesUsageTest extends TestCase
     /** #650, #701: an empty email_body() is a template failure and must not be sent. */
     public function testEmailBodyReturnIsCheckedBeforeSending(): void
     {
-        foreach (['app/admin/includes/process-admin-contact.php', 'usersc/join.php', 'usersc/user_settings.php'] as $file) {
+        foreach (['app/admin/includes/process-admin-contact.php', 'usersc/join.php'] as $file) {
             $this->assertStringContainsString("\$body === ''", $this->read($file), "$file must check email_body() for ''");
         }
     }

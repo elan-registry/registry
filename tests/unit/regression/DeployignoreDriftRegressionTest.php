@@ -175,7 +175,7 @@ final class DeployignoreDriftRegressionTest extends TestCase
      */
     public function testProtectedRuleMatchesWholePathSegments(): void
     {
-        $this->assertSame([], $this->protectedPathEntries(['usersc/', 'usersc/plugins/ai_prompts/'], ['users/']));
+        $this->assertSame([], $this->protectedPathEntries(['usersc/', 'usersc/plugins/db_explainer/'], ['users/']));
         $this->assertCount(1, $this->protectedPathEntries(['users'], ['users/']));
     }
 

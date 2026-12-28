@@ -374,7 +374,7 @@ class CodingStandardsChecker
         $this->filesChecked++;
 
         // Everything after __halt_compiler() is inert data (e.g. the raw
-        // markdown in usersc/plugins/ai_prompts/custom_prompts/*.md.php),
+        // markdown in usersc/ai/*.md.php),
         // not live PHP — do not scan it. Locate the real token rather than a
         // substring match, so a comment or string merely mentioning
         // "__halt_compiler()" (like this one) can't truncate the file's own

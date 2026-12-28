@@ -413,6 +413,15 @@ else
         "status: $STATUS23" "output: [$OUT23]"
 fi
 
+# --- Case 33: the one gated file outside the gated directories ------
+git checkout -q -b issue/settings "$MAIN_C3"
+mkdir -p usersc
+write_file usersc/user_settings.php "<?php // settings"
+write_file usersc/other.php "<?php // other"
+SET_C1="$(commit_all "settings: add usersc/user_settings.php and another page")"
+assert_eq "Case 33: usersc/user_settings.php is gated, another usersc/ page is not" \
+    "usersc/user_settings.php" "$(_gated_files_for_ref "$MAIN_C3" "$SET_C1")"
+
 # =========================================================================
 # Cache scenarios
 # =========================================================================

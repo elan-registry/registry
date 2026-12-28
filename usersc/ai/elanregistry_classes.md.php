@@ -22,7 +22,7 @@ remain unchanged — these classes extend and wrap them.
 | Decide whether a flag stops verification, owner contact, or admin contact mail | `SendPolicy` | `usersc/classes/Car/SendPolicy.php` |
 | Verify/re-verify car ownership | `CarVerificationManager` | `usersc/classes/Car/CarVerificationManager.php` |
 | Build the home-page cycling car showcase pool | `CarShowcaseService` | `usersc/classes/Car/CarShowcaseService.php` |
-| Display car images, specs, carousels (no DB writes) | `CarView` | `usersc/classes/CarView.php` |
+| Display car images and carousels (no DB writes) | `CarView` | `usersc/classes/CarView.php` |
 | Load/update an owner's registry profile | `Owner` | `usersc/classes/Owner.php` |
 | Return a JSON response from an AJAX endpoint | `ApiResponse` | `usersc/classes/ApiResponse.php` |
 | Log an action or error to the audit trail | `logger()` + `LogCategories` | `usersc/classes/LogCategories.php` |
@@ -43,18 +43,21 @@ ElanRegistry\Reference\   → usersc/classes/Reference/  (read-only reference da
 
 Entity classes (`Car`, `Owner`) represent registry records with full CRUD.
 Reference classes (`CarModel`) represent external authoritative data from
-Lotus — read-only, static methods only, no insert/update/delete.
+Lotus — read-only, no insert/update/delete. Instantiate one (`new CarModel($db)`;
+the handle is optional) and call its instance methods.
 
 ---
 
 ## Car
 
 Full car lifecycle: create, read, update, delete, history tracking, image management.
-History is written automatically by database triggers — never manually.
+Database triggers write history for each change to `cars`. Some events also add a row
+through `CarRepository::insertHistory()`.
 
 ```php
 // Load
-$car = new Car($carId);  // throws CarNotFoundException if not found
+$car = new Car($carId);  // does not throw when the car is missing
+if (!$car->exists()) { /* handle the missing car */ }
 $data = $car->data();    // stdObject with all car columns
 
 // Create — CSRF is validated by the HTTP-layer caller (see save.php) before
@@ -84,7 +87,7 @@ $car->update([
 $car->delete('Reason for deletion', currentUserId());
 ```
 
-**Key database tables:** `cars` (primary), `cars_hist` (trigger-written audit trail),
+**Key database tables:** `cars` (primary), `cars_hist` (audit trail),
 `elan_factory_info`.
 
 **Exception hierarchy** (all extend `CarException` in `ElanRegistry\Exceptions\`):
@@ -117,7 +120,6 @@ $owner->update([
     'city'    => 'Portland',
     'state'   => 'Oregon',
     'country' => 'United States',
-    'csrf'    => Token::generate(),
 ]);
 ```
 
@@ -231,13 +233,16 @@ Never put an email address in a contact log line.
 
 ## CarView (display only)
 
-Static utility class for rendering car images, carousels, and spec tables.
+Static utility class for rendering car images and carousels, and for building a car
+page's title, description, and schema data.
 No database writes — view layer only.
 
 ```php
-CarView::loadCarPic($imageData, true);      // true = thumbnail
-CarView::generateCarousel($images, rand(1000, 9999));
-CarView::displayCarSpecs($carData);
+CarView::loadPicture($image, true);        // one image array; true = thumbnail
+CarView::displayCarousel($car, $carId);    // $car is a Car object
+CarView::buildPageTitle($carData, $modelKnown);
+CarView::buildPageDescription($carData, $modelKnown);
+CarView::buildCarSchema($carData, $currentUrl);
 ```
 
 ---

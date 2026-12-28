@@ -58,6 +58,41 @@ if (!function_exists('registerHooks')) {
     }
 }
 
+// UserSpice helpers that usersc/user_settings.php calls
+if (!function_exists('forceReauth')) {
+    /**
+     * @param array<string, mixed> $opts
+     */
+    function forceReauth(string $returnTo = '', string $purpose = '', array $opts = []): void
+    {
+    }
+}
+
+if (!function_exists('fetchProfilePicture')) {
+    function fetchProfilePicture(int|string $userid): string
+    {
+        return '';
+    }
+}
+
+if (!function_exists('display_errors')) {
+    /**
+     * @param array<int|string, mixed> $errors
+     */
+    function display_errors(array $errors = []): void
+    {
+    }
+}
+
+if (!function_exists('display_successes')) {
+    /**
+     * @param array<int|string, mixed> $successes
+     */
+    function display_successes(array $successes = []): void
+    {
+    }
+}
+
 // tests/bootstrap-integration.php defines this at PHPUnit's real runtime bootstrap
 // (see phpunit-integration.xml), which PHPStan never executes — declared here so
 // TESTING_ROOT resolves during analysis of integration tests that reference it (#1555).

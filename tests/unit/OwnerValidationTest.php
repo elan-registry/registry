@@ -197,6 +197,65 @@ final class OwnerValidationTest extends TestCase
     }
 
     // -------------------------------------------------------------------------
+    // Name limit of 60 characters and password cost 13 (#2892)
+    // -------------------------------------------------------------------------
+
+    /**
+     * @return array<string, array{string, string, string}>
+     */
+    public static function acceptedNameProvider(): array
+    {
+        $cases = [];
+        foreach (['fname', 'lname'] as $field) {
+            $ascii = str_repeat('x', 60);
+            // 120 bytes: the limit counts characters, not bytes.
+            $multibyte = str_repeat('é', 60);
+            $cases["{$field} 60 ASCII characters"] = [$field, $ascii, $ascii];
+            $cases["{$field} 60 multibyte characters"] = [$field, $multibyte, $multibyte];
+            $cases["{$field} 60 characters and outer spaces"] = [$field, "  {$ascii}  ", $ascii];
+        }
+
+        return $cases;
+    }
+
+    #[DataProvider('acceptedNameProvider')]
+    public function testNameOf60CharactersIsAccepted(string $field, string $name, string $expected): void
+    {
+        $result = $this->callValidateAndSanitize([$field => $name]);
+        $this->assertSame($expected, $result[$field]);
+    }
+
+    /**
+     * @return array<string, array{string, string, string}>
+     */
+    public static function rejectedNameProvider(): array
+    {
+        return [
+            'fname 61 characters' => ['fname', str_repeat('x', 61), 'First Name must be 60 characters or less.'],
+            'lname 61 characters' => ['lname', str_repeat('x', 61), 'Last Name must be 60 characters or less.'],
+        ];
+    }
+
+    #[DataProvider('rejectedNameProvider')]
+    public function testNameOf61CharactersIsRejected(string $field, string $name, string $userMessage): void
+    {
+        try {
+            $this->callValidateAndSanitize([$field => $name]);
+            $this->fail('Expected OwnerValidationException was not thrown');
+        } catch (OwnerValidationException $e) {
+            $this->assertSame($userMessage, $e->getUserMessage());
+        }
+    }
+
+    public function testPasswordIsHashedWithBcryptCost13(): void
+    {
+        $result = $this->callValidateAndSanitize(['password' => 'Str0ng!Passw0rd-xyz']);
+
+        $this->assertTrue(password_verify('Str0ng!Passw0rd-xyz', $result['password']));
+        $this->assertSame(13, password_get_info($result['password'])['options']['cost'] ?? null);
+    }
+
+    // -------------------------------------------------------------------------
     // city/state/country length cap raised from 50 → 100 (issue #1233 fix 1)
     // -------------------------------------------------------------------------
 

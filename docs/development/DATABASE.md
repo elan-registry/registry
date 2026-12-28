@@ -450,6 +450,18 @@ id=5, years=1971-1974, series="S4", variant="FHC", type_code="36", model_value="
 Single-row config table, mostly legacy UserSpice/site-settings fields — see
 the migration history in `database/migrations/` for the rest.
 
+**Password length limits are in two tables.** The form validation on join,
+reset and User Settings reads `settings.min_pw` and `settings.max_pw`. The
+checklist and the strength check on join, reset and User Settings read
+`us_password_strength.min_length` and `max_length`. Keep the pairs equal (6 and
+64). The upstream reset page reads the password with `Input::get()`, so its
+strength check reads the HTML-encoded value. There, `&`, `<`, `>` and quotes
+count as 4 to 6 characters. Join and User Settings check the text as typed. The
+UserSpice admin page
+changes only the
+`us_password_strength` values. Change both tables in a migration instead
+(#2814).
+
 #### `er_verification_settings` - Verification system configuration and telemetry (singleton row, `id = 1`)
 
 | Column | Type | Description |

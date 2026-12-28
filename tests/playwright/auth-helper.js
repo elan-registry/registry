@@ -82,6 +82,43 @@ async function login(page, username = process.env.E2E_DEV_ADMIN_USERNAME || 'tes
 }
 
 /**
+ * Pass the step-up check, if the page is users/reauth.php. A page that calls
+ * forceReauth() sends a session there when its last sign-in or confirmation is
+ * older than the reauth window (15 minutes by default), for example a saved
+ * storageState. On any other page, do nothing. After the password, reauth
+ * must return to the page first requested. It does not after a lockout.
+ * @param {import('@playwright/test').Page} page - Playwright page object
+ * @param {string} password - Password of the logged-in account
+ * @param {string} requestedPath - Path of the page first requested, for example 'usersc/user_settings.php'
+ */
+async function passReauth(page, password, requestedPath) {
+  const onReauthPage = () => new URL(page.url()).pathname.endsWith('/users/reauth.php');
+  if (!onReauthPage()) {
+    return;
+  }
+  if (!password) {
+    throw new Error('passReauth: the page is users/reauth.php, but no password was given. Set it in .env.local.');
+  }
+
+  // A late load event of this page must not count as the one after the submit.
+  await page.waitForLoadState('load');
+  await page.locator('#reauth_password').fill(password);
+  const loaded = page.waitForEvent('load');
+  await page.locator('#reauth_password').press('Enter');
+  await loaded;
+
+  if (onReauthPage()) {
+    throw new Error(
+      'passReauth: still on users/reauth.php after the password was sent. ' +
+      'Check that the password belongs to the logged-in account.'
+    );
+  }
+  if (!new URL(page.url()).pathname.endsWith(`/${requestedPath}`)) {
+    throw new Error(`passReauth: reauth ended on ${new URL(page.url()).pathname}, not on ${requestedPath}.`);
+  }
+}
+
+/**
  * Check if user is already logged in
  * @param {import('@playwright/test').Page} page - Playwright page object
  * @returns {boolean} - True if user appears to be logged in
@@ -303,6 +340,7 @@ async function assertPageTitle(page, { expectedTitle, expectedDescription, check
 
 module.exports = {
   login,
+  passReauth,
   isLoggedIn,
   logout,
   ensureLoggedIn,

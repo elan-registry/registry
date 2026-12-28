@@ -113,8 +113,7 @@ try {
     // \Throwable, not Exception: PHP's Error hierarchy (TypeError et al.) does
     // not extend Exception, and syncOwnerFieldsToCars() builds its field bundle
     // from untyped $_data properties. A TypeError is not a database fault, so
-    // this branch logs under SYSTEM_ERROR rather than DATABASE_ERROR — matching
-    // usersc/user_settings.php's two-tier precedent. This is a silent background
+    // this branch logs under SYSTEM_ERROR rather than DATABASE_ERROR. This is a silent background
     // repair — nothing here may surface to the user or interrupt verify.php.
     logger($userId, \ElanRegistry\LogCategories::LOG_CATEGORY_SYSTEM_ERROR,
         'sync_owner_email_on_verify: unexpected ' . get_class($e)

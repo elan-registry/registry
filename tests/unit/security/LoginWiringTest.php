@@ -8,8 +8,8 @@ use PHPUnit\Framework\TestCase;
 /**
  * SOURCE-WIRING PIN TEST for usersc/login.php. It reads the file as text and
  * does not run it, because the page needs a session, a CSRF token and a
- * database. It pins two sets of calls so that an edit or an upstream merge
- * cannot remove them without a failing test.
+ * database. It pins these calls so that an edit or an upstream merge cannot
+ * remove them without a failing test.
  *
  * - The #2189 wiring: only a matched account passes `$knownIdentifier` to the
  *   rate limiter, and an unmatched attempt logs the fixed `(unrecognised)`.
@@ -19,6 +19,7 @@ use PHPUnit\Framework\TestCase;
  *   message, the `recordLogin` call after TOTP, the `loginEmail()` call that
  *   skips the early login count, `$currentSessionName` set on every path, and
  *   the session unset in each inline TOTP branch without a verified code.
+ * - The UserSpice 6.2.1 port: a `post` hook can replace `$validation`.
  *
  * @see usersc/login.php
  * @see tests/integration/LoginFailureLoggingTest.php
@@ -144,6 +145,20 @@ final class LoginWiringTest extends TestCase
         );
     }
 
+    /** A `post` hook can reject a login by setting $hookData['validation'] in $hookData. */
+    public function test_validationFromThePostHookIsReadBeforeTheResultIsChecked(): void
+    {
+        $this->assertMatchesRegularExpression(
+            "/includeHook\\(\\\$hooks,\\s*'post'\\);\\s*"
+            . "if\\s*\\(isset\\(\\\$hookData\\['validation'\\]\\)\\)\\s*\\{\\s*"
+            . "\\\$validation\\s*=\\s*\\\$hookData\\['validation'\\];\\s*\\}\\s*"
+            . "(?:\\/\\/[^\\n]*\\n\\s*)*"
+            . "\\\$validated\\s*=\\s*\\\$validation->passed\\(\\);/",
+            $this->source,
+            'login.php must take $hookData[\'validation\'] after the post hook and before it reads passed()'
+        );
+    }
+
     private function sliceBetween(string $start, string $end): string
     {
         $from = strpos($this->source, $start);
@@ -172,5 +187,18 @@ final class LoginWiringTest extends TestCase
             "/'username_attempted'\\s*=>\\s*\\\$knownIdentifier\\s*\\?\\?\\s*'\\(unrecognised\\)'/",
             $this->source
         );
+    }
+
+    /**
+     * UserSpice 6.2.1 takes the passkey destination from the session, so the
+     * page sends no `dest` and goes to the upstream finisher. Source pin:
+     * passkeys are off, so no behavior test can run this path.
+     */
+    public function testPasskeyLoginFinishesOnTheUpstreamPage(): void
+    {
+        $source = (string) file_get_contents(dirname(__DIR__, 3) . '/usersc/login.php');
+
+        $this->assertStringContainsString('users/passkeys.php?passkeySuccess=true', $source);
+        $this->assertStringNotContainsString('result.redirect', $source);
     }
 }

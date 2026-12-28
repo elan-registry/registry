@@ -44,7 +44,8 @@ remote_name="${1:-}"
 # outcome, an unnecessary ~47s run is acceptable.
 #
 # A push is gated when its diff touches
-# ^(app|usersc/classes|tests/integration|database/migrations)/.*\.php$.
+# ^(app|usersc/classes|tests/integration|database/migrations)/.*\.php$, or
+# touches usersc/user_settings.php (the reauth and account change tests run it).
 # database/migrations is gated because a migration edit can break its
 # migration test, and no other check runs those tests before deploy.
 # The diff for each ref is:
@@ -96,7 +97,7 @@ remote_name="${1:-}"
 
 # The optional quotes match a path git still C-quotes under
 # core.quotepath=false (one containing a tab, newline, quote or backslash).
-integration_gate_paths='^"?(app|usersc/classes|tests/integration|database/migrations)/.*\.php"?$'
+integration_gate_paths='^"?((app|usersc/classes|tests/integration|database/migrations)/.*\.php|usersc/user_settings\.php)"?$'
 zero_sha="0000000000000000000000000000000000000000"
 gate_failed=0
 
@@ -291,8 +292,8 @@ EOF
         cat <<EOF
 
   Integration-test gate: push to '$branch' touches app/, usersc/classes/,
-  tests/integration/, or database/migrations/. Running the full integration
-  suite before allowing this push (composer test:integration, ~47s against the
+  tests/integration/, database/migrations/, or usersc/user_settings.php.
+  Running the full integration suite before allowing this push (composer test:integration, ~47s against the
   test schema)...
 
 EOF
