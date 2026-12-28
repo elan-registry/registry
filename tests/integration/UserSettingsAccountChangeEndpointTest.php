@@ -218,6 +218,7 @@ final class UserSettingsAccountChangeEndpointTest extends IntegrationTestCase
     public function testStrengthRulesCountAnAmpersandAsOneCharacter(): void
     {
         $userId = $this->createSettingsUser();
+        $this->changeSetting('us_password_strength', 'max_length', 64);
         // 64 characters, which is the maximum.
         $password = str_pad('Str0ng!&', 64, 'x');
 

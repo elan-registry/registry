@@ -381,3 +381,28 @@ after an item is written.
 ### `usersc/includes/rate_limits_dev_override.php`
 
 - [ ] Rename to a general name such as `dev_overrides.php` and update its includes. The file also applies the Brevo SDK host override (#2184), so its name no longer describes its scope. (found in #2385)
+
+### `usersc/classes/AccountContactSaver.php`
+
+- [ ] `save()` does not check that the session user is the same owner as `$ownerId`, `nameErrors` has its own return convention, and `write()` writes `profiles.website` directly. Add `Owner::clearWebsite()` and make the other two consistent (found in /flow:finish-milestone v2.36.0)
+
+### `usersc/classes/Owner.php` + `usersc/join.php` + `usersc/user_settings.php`
+
+- [ ] The bcrypt cost 13 is a repeated literal. Put it in one constant (found in /flow:finish-milestone v2.36.0)
+- [ ] The `NAME_MAX_LENGTH` docblock says that the join page counts bytes. Account Settings counts bytes too (found in /flow:finish-milestone v2.36.0)
+
+### `tests/unit/admin/UserSettingsWiringTest.php`
+
+- [ ] ~L121 asserts the text of an upstream line, so a UserSpice update can fail it with no behavior change (found in /flow:finish-milestone v2.36.0)
+
+### `tests/integration/database/PasswordLengthLimitsTest.php` (test-only)
+
+- [ ] ~L98 and ~L126 repeat cases that the endpoint tests cover. Also, no join test rejects 5 characters or accepts exactly 6 (found in /flow:finish-milestone v2.36.0)
+
+### `tests/playwright/user-settings-page.spec.js` (test coverage)
+
+- [ ] ~L79 does not assert that the location picker fills the `updateAccount` form (found in /flow:finish-milestone v2.36.0)
+
+### `database/migrations/20260709000000_add_elanregistry_baseline.php`
+
+- [ ] The TODOs at ~L66 and ~L669 name no issue number (found in /flow:finish-milestone v2.36.0)

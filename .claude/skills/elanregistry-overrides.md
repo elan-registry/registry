@@ -24,14 +24,15 @@ HTML output with no further escaping. In a file that imports
 **Exception: `usersc/user_settings.php`.** The upstream code reads account
 fields with `Input::get()`. So it hashes the HTML-encoded password. Code between `// ELAN: start` and
 `// ELAN: end` markers reads with `Input::raw()`, except the
-`unreadable password` check. The `raw email` block makes the page store the raw
-address (#2853). The `owner contact` block calls `AccountContactSaver`, which stores the names again as raw text.
+`unreadable password` check. The `raw first name`, `raw last name` and
+`raw email` blocks make the page store raw text (#2853). The `owner contact`
+block calls `AccountContactSaver`, which also copies these values to the cars.
 
 **Server values.** Never read `$_SERVER` or call `Server::get()` /
 `Server::getClientIp()` in application code. `usersc/includes/server_globals.php`
 sets validated globals on every request: `$php_self`, `$is_https`, `$host`,
 `$method`, `$content_length`, `$request_uri`, `$current_url`, `$current_origin`,
-`$remote_addr` (already Cloudflare-resolved), `$referer`, `$user_agent`. Use
+`$remote_addr` (`REMOTE_ADDR`, can be a Cloudflare edge address, #1952), `$referer`, `$user_agent`. Use
 `securePage($php_self)`, not `securePage(Server::get('PHP_SELF'))` or
 `securePage($_SERVER['PHP_SELF'])`.
 

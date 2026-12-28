@@ -14,7 +14,9 @@ Read this file completely before auditing. Apply only the rules below. Search pa
 
 - Flag direct `$_POST[...]`, `$_GET[...]`, or `$_REQUEST[...]` access outside framework/bootstrap code.
 - Do not flag `Validate->check($_POST, ...)`; passing the whole array to the validator is idiomatic.
-- Treat rich-text editor fields as a contextual exception with LOW severity. Summernote, TinyMCE, CKEditor, ProseMirror, Quill, and similar editors intentionally submit raw HTML. Replacing that access with `Input::get()` can double-encode saved content.
+- Treat rich-text editor fields as a contextual exception with LOW severity. Summernote, TinyMCE, CKEditor,
+  ProseMirror, Quill, and similar editors intentionally submit raw HTML. Replacing that access with
+  `Input::get()` can double-encode saved content.
 - Raw `php://input` and `$_FILES` are outside this rule.
 - Default fix: `Input::get('field')` or `Input::exists()`.
 - **Project override:** in a repository with an `ElanRegistry\Input` class
@@ -27,7 +29,10 @@ Read this file completely before auditing. Apply only the rules below. Search pa
   for the full rule and the `existsPost()`/`existsGet()` replacement for
   `Input::exists()` in files that import the wrapper.
 
-For brownfield applications, do not mechanically replace raw input on an existing save path. New rows may become HTML-encoded while old rows remain raw. Prefer fixing the matching display path with `safeReturn()` or `trustedHtml()` as appropriate, and explain any migration cost. Greenfield code may validate input and escape output.
+For brownfield applications, do not mechanically replace raw input on an existing save path. New rows may
+become HTML-encoded while old rows remain raw. Prefer fixing the matching display path with `safeReturn()` or
+`trustedHtml()` as appropriate, and explain any migration cost. Greenfield code may validate input and escape
+output.
 
 ## Rule 03 — CSRF tokens (HIGH)
 
@@ -53,15 +58,16 @@ For brownfield applications, do not mechanically replace raw input on an existin
 - **Project override:** in a repository with `usersc/includes/server_globals.php`,
   the fix is the matching validated global (`$php_self`, `$is_https`, `$host`,
   `$method`, `$content_length`, `$request_uri`, `$current_url`,
-  `$current_origin`, `$remote_addr`, `$referer`, `$user_agent`), not a `Server::` call. `$remote_addr` is already
-  Cloudflare-resolved — do not recommend `Server::getClientIp()` alongside it.
+  `$current_origin`, `$remote_addr`, `$referer`, `$user_agent`), not a `Server::` call. `$remote_addr` comes from
+  `REMOTE_ADDR` and can be a Cloudflare edge address (#1952). Do not recommend
+  `Server::getClientIp()` alongside it.
 
 ## Rule 06 — Output escaping (MEDIUM)
 
 Select the helper by content type and verify its live signature first:
 
 | Helper | Use for |
-|---|---|
+| --- | --- |
 | `safeReturn($value)` | Plain text such as names, emails, and titles |
 | `safeReturn($value, true)` | Plain text already encoded once on input; recommend only if this overload exists in the installed version |
 | `trustedHtml($value)` | Intentionally rendered trusted HTML or parsed Markdown |
@@ -119,7 +125,8 @@ below), verify all applicable controls:
 2. Re-check authentication with `securePage(...)`, `$user->isLoggedIn()`, or an equivalent installed pattern.
 3. Re-check any permission enforced by the parent page.
 
-Flag missing CSRF, authentication, or required permission checks as HIGH. Also flag an AJAX endpoint outside the project's normal endpoint location when the UserSpice URL rewriter would mangle it.
+Flag missing CSRF, authentication, or required permission checks as HIGH.
+Also flag an AJAX endpoint outside the project's normal endpoint location when the UserSpice URL rewriter would mangle it.
 
 - **Project override:** a repository may put AJAX endpoints somewhere other
   than `parsers/` (for example, `app/api/*`) and may deliberately keep most
