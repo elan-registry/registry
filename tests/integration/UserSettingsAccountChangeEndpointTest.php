@@ -235,7 +235,7 @@ final class UserSettingsAccountChangeEndpointTest extends IntegrationTestCase
         $userId = $this->createSettingsUser();
         $before = $this->passwordHash($userId);
 
-        $result = $this->postSettings($userId, $this->newPassword('STR0NG!&PASSW0RD-XYZ'));
+        $result = $this->postSettings($userId, $this->newPassword('STR0NG!&PASSW0RD-XYZ')); // ggignore: test password, not a credential
 
         $this->assertSame($before, $this->passwordHash($userId));
         $this->assertStringContainsString('Your password is invalid', implode(' ', $result['flash']['error']));
