@@ -148,8 +148,8 @@ final class Issue2916RegressionTest extends TestCase
 
     /**
      * Checks out each script as Git for Windows does (core.autocrlf=true).
-     * checkout-index writes the index content through the attributes of the
-     * working tree.
+     * checkout-index writes the index content. It applies the working tree
+     * .gitattributes, or the copy in the index when that file is absent.
      */
     public function testScriptsKeepLfWhenCheckedOutWithAutocrlf(): void
     {

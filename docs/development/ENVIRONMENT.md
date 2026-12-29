@@ -541,6 +541,15 @@ container writes have the wrong owner.
 
 On WSL2, clone the repository inside the WSL filesystem.
 
+A checkout that already has CRLF scripts keeps them after a pull. To write them
+again, run these commands in Git Bash, at the root of the checkout. They discard
+uncommitted changes in the scripts and hooks.
+
+```bash
+git ls-files -z -- '*.sh' '.githooks/*' scripts/server-hooks/post-receive | xargs -0 rm -f
+git checkout -- '*.sh' .githooks scripts/server-hooks/post-receive
+```
+
 ### Brevo Plugin Local Setup
 
 Git does not track the sendinblue plugin. A fresh clone does not have it. Do

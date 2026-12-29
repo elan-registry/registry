@@ -392,9 +392,10 @@ class SecurityHeadersTest extends TestCase
      * the CSP allowlist — see commit b85453c5 and #1486.
      *
      * Extraction notes:
-     *  - header.php and customize.php select2 block: opening tag contains a PHP nonce
-     *    attribute that ends with the PHP closing sequence followed by '">'. We locate
-     *    the body by finding that known suffix after the PHP close sequence.
+     *  - header.php: the opening tag is an inline <script> whose nonce attribute holds
+     *    a PHP expression. We match the whole tag, because other tags end the same way.
+     *  - customize.php select2 block: we find the body after the known end of its
+     *    opening tag (the PHP closing sequence, then '" type="text/javascript">').
      *  - customize.php accordion and modal blocks: plain <script> tag with no attrs.
      *  - autoassignun: the whole file is a single <script> block.
      *
