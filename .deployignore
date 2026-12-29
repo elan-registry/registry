@@ -19,6 +19,7 @@ usersc/plugins/db_explainer/
 
 # Git config files (not needed on server)
 .githooks/
+.gitattributes
 .gitignore
 .gitmessage
 

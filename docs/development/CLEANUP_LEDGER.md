@@ -209,6 +209,14 @@ after an item is written.
 
 - [ ] The class does not delete the `logs` rows that its endpoint calls write (`AccessDenied`, `user_id = 0`, and `VerificationConfigChanged` rows), so they build up on every run. Use the `logIdFloor` and per-user `DELETE` pattern from `AdminAjaxGuardBehaviorTest` (found in #2165)
 
+### `tests/integration/VerifyCarLandingPageTest.php`
+
+- [ ] Tests that compare two page bodies can fail at random when the checkout has no `VERSION` file, because `app/version.php` then stamps the current time. Normalize the version meta tag before the comparison (found in #2916)
+
+### `tests/playwright-compose.test.js`
+
+- [ ] Imports `js-yaml`, which is only a transitive dependency (through `markdownlint-cli2`), so a dependency update can break the test. Add `js-yaml` to `devDependencies` (found in #2916)
+
 ### `tests/playwright/admin-verification-dashboard.spec.js` (test coverage)
 
 - [ ] No test covers the queue and activity forms binding when the switch is absent (#2457). The probe-failure path needs a failing DB (see the comment above `expectBrevoRow()` in the spec) (found in /flow:finish-milestone v2.31.0)

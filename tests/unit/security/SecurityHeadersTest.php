@@ -475,13 +475,15 @@ class SecurityHeadersTest extends TestCase
         // 1. header.php dark-mode restore
         //    Opening tag: <script nonce="<?= ... {phpClose}">
         //    Body starts immediately after {phpClose}"> and runs to </script>.
+        //    Match the whole tag: newer templates have an earlier <style nonce>
+        //    tag with the same ending, and a <script nonce> tag with a src.
         $hdrFile = $root . '/usersc/templates/customizer/header.php';
         if (is_file($hdrFile)) {
-            $src   = (string) file_get_contents($hdrFile);
-            $after = $phpClose . '">';
-            $pos   = strpos($src, $after);
-            if ($pos !== false) {
-                $start = $pos + strlen($after);
+            $src     = (string) file_get_contents($hdrFile);
+            $close   = preg_quote($phpClose, '/');
+            $openTag = '/<script nonce="<\?=(?:(?!' . $close . ').)*' . $close . '">/';
+            if (preg_match($openTag, $src, $open, PREG_OFFSET_CAPTURE)) {
+                $start = $open[0][1] + strlen($open[0][0]);
                 $end   = strpos($src, '</script>', $start);
                 if ($end !== false) {
                     $bodies['header.php: dark-mode restore'] = substr($src, $start, $end - $start);
