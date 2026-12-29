@@ -443,6 +443,8 @@ UserSpice version: 6.2.1). It reads
 Worktrees under `Registry-worktrees/` get the same treatment: give the
 worktree's `.env` the next row of ports.
 
+On Linux and WSL2, first set your own IDs. See [Linux and WSL2](#linux-and-wsl2).
+
 ```bash
 docker compose up -d
 docker compose exec -u www-data app composer install
@@ -480,8 +482,8 @@ guide covers application configuration.
 **Always pass `-u www-data` to `exec`** — it has no compose-file default
 and otherwise runs as root, which would root-own anything written into the
 bind mount. See the `docker-compose.yml` header comment for the full
-rationale, the port table, and the one per-checkout setting outside `.env`
-(`APP_UID`/`APP_GID`, if a different host user works on the checkout).
+rationale and the port table. On Linux and WSL2, see
+[Linux and WSL2](#linux-and-wsl2).
 
 **MAMP is retired (#2180 supersedes #2120).** Docker is the only supported
 local environment for the Registry. #2120 had planned for MAMP and Docker to
@@ -521,6 +523,32 @@ production (#2722).
 A running `app` container keeps its old image. After you pull this change,
 rebuild it: `docker compose up -d --build app`. Until then,
 `SecurityHeaderCountTest` and `clickjacking.spec.js` fail.
+
+#### Linux and WSL2
+
+The app container writes files as `APP_UID:APP_GID`. The defaults are 501 and
+20, the macOS IDs, so macOS needs no entry. On Linux and WSL2, set your own
+IDs before you use the stack. Do not run the stack as `root`.
+
+1. Run `id -u` and `id -g`.
+2. Write the two numbers in the checkout's `.env` as `APP_UID` and `APP_GID`.
+   Write numbers only, because `.env` does not run commands.
+3. Run `docker compose up -d --build app`. An existing image keeps its old IDs
+   until you rebuild it.
+
+With the wrong IDs, you can get "permission denied" errors, or files that the
+container writes have the wrong owner.
+
+On WSL2, clone the repository inside the WSL filesystem.
+
+A checkout that already has CRLF scripts keeps them after a pull. To write them
+again, run these commands in Git Bash, at the root of the checkout. They discard
+uncommitted changes in the scripts and hooks.
+
+```bash
+git ls-files -z -- '*.sh' '.githooks/*' scripts/server-hooks/post-receive | xargs -0 rm -f
+git checkout -- '*.sh' .githooks scripts/server-hooks/post-receive
+```
 
 ### Brevo Plugin Local Setup
 
@@ -670,6 +698,9 @@ the browser cannot parse the JSON message. Test and production have
    See "Database Access" section above for connecting to databases.
 
 2. **Create `.env` from `.env.example`**:
+
+   On Linux and WSL2, also set `APP_UID` and `APP_GID`. See
+   [Linux and WSL2](#linux-and-wsl2).
 
    ```bash
    # Copy the public template
