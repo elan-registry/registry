@@ -604,8 +604,8 @@ for the interval rules, allowlist table, and cron job requirements.
 Git does not track the sendinblue plugin. A fresh clone does not have it.
 `scripts/setup.sh` installs the plugin at a pinned version, activates it and
 its override, sets "Tag untagged mail" to "Calling file name" and saves a dummy
-API key. It keeps settings that have a value. It writes `BREVO_API_HOST` only in
-a new `.env`. See [CONTRIBUTING.md, "Email"](../../CONTRIBUTING.md#email).
+API key. It fills only empty or stock settings. It writes `BREVO_API_HOST` only
+in a new `.env`. See [CONTRIBUTING.md, "Email"](../../CONTRIBUTING.md#email).
 
 The state that local Brevo tests need:
 

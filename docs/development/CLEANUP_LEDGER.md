@@ -180,6 +180,20 @@ after an item is written.
 
 - [ ] The script exits 0 when its own verification fails and prints only "completed with warnings". Exit non-zero when `VERIFICATION_PASSED=false` (found in #2924)
 
+### `scripts/setup/SetupEnvironment.php`
+
+- [ ] `exportToFramework()` must run before `users/init.php`, but only the docblock says so (~L183). Throw when `users/init.php` is already in `get_included_files()` (found in /flow:finish-milestone v2.37.0)
+- [ ] `connect()` also sets the process-wide PHP time zone (~L159), and `date()` in `create-admin.php` depends on it. State the side effect in the docblock, or move the call into `load()` (found in /flow:finish-milestone v2.37.0)
+- [ ] Declare `$database` (~L32) as `array{DB_HOST: string, DB_PORT: string, DB_NAME: string, DB_USER: string, DB_PASS: string}`, so PHPStan checks the keys that `connect()` reads (found in /flow:finish-milestone v2.37.0)
+
+### `scripts/setup/create-admin.php` + `scripts/setup/activate-plugins.php` + `scripts/setup/db-state.php`
+
+- [ ] The `noowner` account name is a constant in `create-admin.php` (~L37) and a literal in `activate-plugins.php` (~L232) and `db-state.php` (~L56). Use one public constant on `SetupEnvironment` (found in /flow:finish-milestone v2.37.0)
+
+### `tests/Support/SetupFixture.php`
+
+- [ ] `$pins` is a public mutable array (~L45), and each caller must call `writePins()` after a change. Add a `setPin()` method that writes the file (found in /flow:finish-milestone v2.37.0)
+
 ### `tests/integration/AdminDeliverabilityActionsAuthTest.php`
 
 - [ ] The class has its own `php -r` subprocess copy of the endpoint runner. Use `IntegrationTestCase::invokeEndpoint()` and delete the copy (found in #2165)
@@ -297,6 +311,10 @@ after an item is written.
 ### `tests/unit/system/PageRobotsTest.php`
 
 - [ ] The regex test that `verify_car.php` does not assign `$current_url` (~L116) copies `HeadTagsCanonicalRenderTest::testVerifyCarCanonicalOmitsTheVericode`. Delete it (found in /flow:finish-milestone v2.33.0)
+
+### `tests/unit/system/SetupScriptTest.php`
+
+- [ ] The data-set label `'removed basic level'` (~L88) describes history. Name the present behaviour, for example `'unknown option --basic'` (found in /flow:finish-milestone v2.37.0)
 
 ### `tools/phpstan/` (test-only, no estimate)
 
