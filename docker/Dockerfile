@@ -19,8 +19,8 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 # Host user identity, matched by the Apache worker below. Overridable at build
 # time (`--build-arg APP_UID=...`) so this image is not permanently welded to
-# one developer's Mac, but the defaults are the current host: jimboone (501),
-# staff (20).
+# one developer's Mac. The defaults are the macOS IDs (501:20). On other
+# hosts, set them in .env.
 ARG APP_UID=501
 ARG APP_GID=20
 
@@ -114,7 +114,7 @@ COPY php.ini-overrides.ini /usr/local/etc/php/conf.d/zz-elanregistry-dev.ini
 # --- Host UID/GID matching --------------------------------------------------
 #
 # /var/www/html is a bind mount of the host checkout, whose files are owned by
-# jimboone:staff (501:20). Apache's worker processes must write into it —
+# the host user (APP_UID:APP_GID). Apache's worker processes must write into it —
 # userimages/, usersc/cache, users/logs, .phpunit.cache, .phpstan-cache — and
 # files Apache creates must stay editable from the host afterwards. With the
 # stock www-data (33:33) both directions break, and the usual workarounds
@@ -142,6 +142,10 @@ COPY php.ini-overrides.ini /usr/local/etc/php/conf.d/zz-elanregistry-dev.ini
 # design. Fine for a spike; worth a real allocation strategy if this pattern
 # sees wider use.
 RUN set -eux; \
+    if [ "${APP_UID}" -eq 0 ] || [ "${APP_GID}" -eq 0 ]; then \
+      echo "ERROR: APP_UID and APP_GID must not be 0. A 0 renames root in the image. Run the stack as a non-root user." >&2; \
+      exit 1; \
+    fi; \
     if getent group "${APP_GID}" >/dev/null; then \
       existing_group="$(getent group "${APP_GID}" | cut -d: -f1)"; \
       if [ "$existing_group" != "www-data" ]; then \
@@ -160,7 +164,7 @@ RUN set -eux; \
 
 # The container still STARTS as root — apache2-foreground needs that to bind
 # port 80 and read its config — then drops each worker to www-data, which is
-# now 501:20. That is the process that actually serves requests and touches the
+# now APP_UID:APP_GID. That is the process that actually serves requests and touches the
 # bind mount, so this is what matters. Do not add a top-level `USER www-data`:
 # it breaks Apache's startup without improving the permission story.
 

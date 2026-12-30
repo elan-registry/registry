@@ -48,7 +48,7 @@ project, structured for different audiences and use cases.
 New to the project? Four documents, in this order:
 
 1. **[SYSTEM_OVERVIEW.md](development/SYSTEM_OVERVIEW.md)** — what the registry does, who can do what, and what is deliberately not built
-2. **[Registry Installation Guide][install-wiki]** — get it running
+2. **[CONTRIBUTING.md](../CONTRIBUTING.md)** — get it running
 3. **[CLAUDE.md](../CLAUDE.md)** — conventions, commands, development workflow
 4. **[CODING_STANDARDS.md](development/CODING_STANDARDS.md)** — how to write code here
 
@@ -77,6 +77,7 @@ order.
 - **[CLASSES.md](development/CLASSES.md)** - Custom application class documentation
 - **[CSS_AND_ASSETS.md](development/CSS_AND_ASSETS.md)** - CSS file structure and build process
 - **[DATATABLES.md](development/DATATABLES.md)** - DataTables configuration and server-side processing
+- **[CONTRIBUTING.md](../CONTRIBUTING.md)** - Local setup, tests and pull requests
 - **[ENVIRONMENT.md](development/ENVIRONMENT.md)** - Environment setup and configuration
 - **[LOG_CATEGORIES.md](development/LOG_CATEGORIES.md)** - Audit logging constants for `logger()` calls
 - **[RELEASE_NOTES_TEMPLATE.md](development/RELEASE_NOTES_TEMPLATE.md)** - Template for creating release notes
@@ -125,4 +126,3 @@ You do not need to run a build step.
 
 [arch-wiki]: https://github.com/elan-registry/registry/wiki/Elan-Registry-Architecture-and-Database-Design
 [us-wiki]: https://github.com/elan-registry/registry/wiki/Customization-and-Integration-Patterns
-[install-wiki]: https://github.com/elan-registry/registry/wiki/Registry-Installation

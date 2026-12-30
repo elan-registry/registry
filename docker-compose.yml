@@ -23,8 +23,9 @@
 # The network and volume need no per-checkout change: Compose prefixes both
 # with the project name (the checkout's directory), so Registry/ gets
 # registry_elan and registry_db_data, separate from
-# Registry2's. `APP_UID`/`APP_GID` below still need changing if the checkout
-# is worked on by a different host user.
+# Registry2's. The `APP_UID`/`APP_GID` build args below come from the
+# checkout's .env (defaults 501/20, macOS). After you change them, run
+# `docker compose up -d --build app`.
 #
 #   docker compose up -d
 #   docker compose --profile cron up -d   # also run local cron (see `cron`)
@@ -52,8 +53,8 @@ services:
       context: ./docker
       dockerfile: Dockerfile
       args:
-        APP_UID: "501"
-        APP_GID: "20"
+        APP_UID: "${APP_UID:-501}"
+        APP_GID: "${APP_GID:-20}"
     restart: "no"
     ports:
       - "127.0.0.1:${APP_HOST_PORT:-8001}:80"
@@ -123,7 +124,7 @@ services:
     # its web inbox at http://localhost:$MOCK_BREVO_HOST_PORT.
     # The maintained fork, pinned to an exact version so every checkout runs
     # the same mock. Why the fork, and how to upgrade: ENVIRONMENT.md.
-    image: ghcr.io/unibrain1/mock-brevo:1.4.0
+    image: ghcr.io/unibrain1/mock-brevo:1.4.1
     restart: "no"
     environment:
       MOCK_BREVO_DB_PATH: /app/data/brevo
@@ -187,7 +188,7 @@ services:
     # and denies every other caller, for example a Cloudflare tunnel.
     # cron.php returns 200 for a denied request too, so a status=200 line
     # does not prove that the jobs ran. See docs/development/ENVIRONMENT.md,
-    # "Development Setup", step 6 "Local Cron Trigger".
+    # "Local cron".
     #
     # The first loop waits until Apache answers, so the first request does
     # not fail while `app` starts. The cron request itself has no --retry.

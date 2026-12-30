@@ -457,7 +457,9 @@ Verified against code. Each of these is a real gap, not a documentation error.
 | Email configuration | [EMAIL_SYSTEM.md](EMAIL_SYSTEM.md) |
 | Backups | [BACKUP_SYSTEM.md](BACKUP_SYSTEM.md) |
 | Why decisions were made | [adr/](adr/) |
-| Installation and onboarding | [GitHub Wiki](https://github.com/elan-registry/registry/wiki) |
+| Local setup and first change | [CONTRIBUTING.md](../../CONTRIBUTING.md) |
+| Installation on a server | [Production installation guide](https://github.com/elan-registry/registry/wiki/Registry-Installation-Production) (wiki) |
+| Concepts and onboarding | [GitHub Wiki](https://github.com/elan-registry/registry/wiki) |
 
 ---
 

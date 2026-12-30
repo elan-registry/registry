@@ -139,13 +139,25 @@ after an item is written.
 
 - [ ] The "Back to all options" `btn-link` is about 38px high, below the 44px touch target. The `#verify-actions` target cannot take focus, so a screen reader announces nothing after the jump. Add `tabindex="-1"` and a group label (found in #2495)
 
-### `database/4-sample-data.sql`
-
-- [ ] Sample car 1 (1973, chassis `7301019999B`) fails the 1972-1974 9-character rule, and its comment still says "Post-1970 format: YYMMBBXXXXC". Change the chassis to a 9-character value such as `73081602L` and fix the comment. `tests/playwright/fixtures.js` notes the failure on `CAR_ID_OWNED_BY_ADMIN` (found in #2387)
-
 ### `database/migrations/20261117000000_widen_car_color_columns.php` (test coverage)
 
 - [ ] No test covers the `down()` refusal (~L45) that protects color values longer than 25 characters, including `cars_hist` rows, from truncation. `tests/integration/database/CarVerificationTimestampMigrationTest.php` shows the pattern (found in /flow:finish-milestone v2.34.0)
+
+### `docs/development/CLASSES.md`
+
+- [ ] The links to the wiki pages `/Architecture` and `/Integration` near the end are dead. Use `Elan-Registry-Architecture-and-Database-Design` and `Customization-and-Integration-Patterns` (found in #2920)
+
+### `docs/development/QUICK_REFERENCE.md`
+
+- [ ] The "Tests fail" row says "PHP 8.2 or later". The floor is PHP 8.5 (`composer.json`). Change the version (found in #2919)
+
+### `docs/development/adr/ADR-013-pdf-reference-library-storage.md`
+
+- [ ] The link to the wiki page `/Integration` is dead. Use `Customization-and-Integration-Patterns` (found in #2920)
+
+### `tests/integration/database/SetupDbStateTest.php`
+
+- [ ] The docblock lists the classes that use `SetupHelperProcess` and omits `SampleDataSeedTest`. Replace the list with "Other setup tests use it too" (found in #2919)
 
 ### `docs/pdf-viewer.php`
 
@@ -163,6 +175,24 @@ after an item is written.
 ### `playwright.config.js`
 
 - [ ] The `Mobile Chrome` project uses `devices['iPhone SE']`, which runs WebKit, so the name is wrong and no test runs Chromium at mobile width. Rename the project, or add a Chromium mobile device (found in #2716)
+
+### `scripts/setup-git-hooks.sh`
+
+- [ ] The script exits 0 when its own verification fails and prints only "completed with warnings". Exit non-zero when `VERIFICATION_PASSED=false` (found in #2924)
+
+### `scripts/setup/SetupEnvironment.php`
+
+- [ ] `exportToFramework()` must run before `users/init.php`, but only its docblock says so (~L183). Add a comment at the call in `activate-plugins.php` (~L423) that states the order (found in /flow:finish-milestone v2.37.0)
+- [ ] `connect()` also sets the process-wide PHP time zone (~L159), and `date()` in `create-admin.php` depends on it. State the side effect in the docblock, or move the call into `load()` (found in /flow:finish-milestone v2.37.0)
+- [ ] Declare `$database` (~L32) as `array{DB_HOST: string, DB_PORT: string, DB_NAME: string, DB_USER: string, DB_PASS: string}`, so PHPStan checks the keys that `connect()` reads (found in /flow:finish-milestone v2.37.0)
+
+### `scripts/setup/create-admin.php` + `scripts/setup/activate-plugins.php` + `scripts/setup/db-state.php`
+
+- [ ] The `noowner` name is a local constant in `create-admin.php` (~L37) and a literal in `activate-plugins.php` (~L232) and `db-state.php` (~L56). Use `AppConstants::NOOWNER_USERNAME` in all three (found in /flow:finish-milestone v2.37.0)
+
+### `tests/Support/SetupFixture.php`
+
+- [ ] `$pins` is a public mutable array (~L45), and each caller must call `writePins()` after a change. Add a `setPin()` method that writes the file (found in /flow:finish-milestone v2.37.0)
 
 ### `tests/integration/AdminDeliverabilityActionsAuthTest.php`
 
@@ -208,6 +238,10 @@ after an item is written.
 ### `tests/integration/VerificationToggleEndpointBehaviorTest.php`
 
 - [ ] The class does not delete the `logs` rows that its endpoint calls write (`AccessDenied`, `user_id = 0`, and `VerificationConfigChanged` rows), so they build up on every run. Use the `logIdFloor` and per-user `DELETE` pattern from `AdminAjaxGuardBehaviorTest` (found in #2165)
+
+### `tests/playwright-compose.test.js`
+
+- [ ] Imports `js-yaml`, which is only a transitive dependency (through `markdownlint-cli2`), so a dependency update can break the test. Add `js-yaml` to `devDependencies` (found in #2916)
 
 ### `tests/playwright/admin-verification-dashboard.spec.js` (test coverage)
 
@@ -277,6 +311,10 @@ after an item is written.
 ### `tests/unit/system/PageRobotsTest.php`
 
 - [ ] The regex test that `verify_car.php` does not assign `$current_url` (~L116) copies `HeadTagsCanonicalRenderTest::testVerifyCarCanonicalOmitsTheVericode`. Delete it (found in /flow:finish-milestone v2.33.0)
+
+### `tests/unit/system/SetupScriptTest.php`
+
+- [ ] The data-set label `'removed basic level'` (~L88) describes history. Name the present behaviour, for example `'unknown option --basic'` (found in /flow:finish-milestone v2.37.0)
 
 ### `tools/phpstan/` (test-only, no estimate)
 
@@ -402,6 +440,10 @@ after an item is written.
 ### `tests/playwright/user-settings-page.spec.js` (test coverage)
 
 - [ ] ~L79 does not assert that the location picker fills the `updateAccount` form (found in /flow:finish-milestone v2.36.0)
+
+### `database/4-sample-data.sql`
+
+- [ ] The end notes repeat values from the SQL, give generic security advice, and suggest use in production, which the header forbids (found in #2919)
 
 ### `database/migrations/20260709000000_add_elanregistry_baseline.php`
 

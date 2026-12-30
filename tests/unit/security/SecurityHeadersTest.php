@@ -392,9 +392,10 @@ class SecurityHeadersTest extends TestCase
      * the CSP allowlist — see commit b85453c5 and #1486.
      *
      * Extraction notes:
-     *  - header.php and customize.php select2 block: opening tag contains a PHP nonce
-     *    attribute that ends with the PHP closing sequence followed by '">'. We locate
-     *    the body by finding that known suffix after the PHP close sequence.
+     *  - header.php: the opening tag is an inline <script> whose nonce attribute holds
+     *    a PHP expression. We match the whole tag, because other tags end the same way.
+     *  - customize.php select2 block: we find the body after the known end of its
+     *    opening tag (the PHP closing sequence, then '" type="text/javascript">').
      *  - customize.php accordion and modal blocks: plain <script> tag with no attrs.
      *  - autoassignun: the whole file is a single <script> block.
      *
@@ -475,13 +476,15 @@ class SecurityHeadersTest extends TestCase
         // 1. header.php dark-mode restore
         //    Opening tag: <script nonce="<?= ... {phpClose}">
         //    Body starts immediately after {phpClose}"> and runs to </script>.
+        //    Match the whole tag: newer templates have an earlier <style nonce>
+        //    tag with the same ending, and a <script nonce> tag with a src.
         $hdrFile = $root . '/usersc/templates/customizer/header.php';
         if (is_file($hdrFile)) {
-            $src   = (string) file_get_contents($hdrFile);
-            $after = $phpClose . '">';
-            $pos   = strpos($src, $after);
-            if ($pos !== false) {
-                $start = $pos + strlen($after);
+            $src     = (string) file_get_contents($hdrFile);
+            $close   = preg_quote($phpClose, '/');
+            $openTag = '/<script nonce="<\?=(?:(?!' . $close . ').)*' . $close . '">/';
+            if (preg_match($openTag, $src, $open, PREG_OFFSET_CAPTURE)) {
+                $start = $open[0][1] + strlen($open[0][0]);
                 $end   = strpos($src, '</script>', $start);
                 if ($end !== false) {
                     $bodies['header.php: dark-mode restore'] = substr($src, $start, $end - $start);

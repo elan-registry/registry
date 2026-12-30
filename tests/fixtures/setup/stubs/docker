@@ -1,0 +1,130 @@
+#!/bin/bash
+# Docker stub for SetupScriptTest. It answers from files in $SETUP_STUB_STATE:
+# a `fail_<step>` file makes that step fail, and the other files hold the state
+# of the containers and databases. It also runs the role of each helper that
+# scripts/setup.sh starts in the app container.
+S="${SETUP_STUB_STATE}"
+printf 'docker %s\n' "$*" >> "${S}/calls.log"
+
+get() { if [[ -f "${S}/$1" ]]; then cat "${S}/$1"; else printf '%s\n' "$2"; fi; }
+set_state() { printf '%s\n' "$2" > "${S}/$1"; }
+fail_if() {
+    [[ -e "${S}/fail_$1" ]] || return 0
+    cat "${S}/fail_$1" >&2
+    exit 1
+}
+
+for name in DB_HOST DB_PORT DB_NAME DB_USER DB_PASS APP_UID APP_GID BREVO_WEBHOOK_TOKEN ADMIN_PASSWORD GENERATED_PASSWORD password prepared; do
+    # An old value of the caller is not a leak of the new password.
+    [[ "${!name-}" != old || ( "${name}" != password && "${name}" != prepared ) ]] || continue
+    [[ -z "${!name+x}" ]] || echo "docker:${name}" >> "${S}/leaked_env"
+done
+if [[ -n "${SETUP_ADMIN_PASSWORD+x}" && "$*" != *create-admin.php* ]]; then
+    echo "docker:SETUP_ADMIN_PASSWORD" >> "${S}/leaked_env"
+fi
+
+if [[ "$1 $2" == "context inspect" ]]; then get endpoint unix:///var/run/docker.sock; exit 0; fi
+if [[ "$1" == info ]]; then fail_if info; exit 0; fi
+# The folder of each container of the project, and its database volume.
+if [[ "$1" == ps ]]; then fail_if ps; get containers ''; exit 0; fi
+if [[ "$1 $2" == "volume ls" ]]; then fail_if volumes; get volumes ''; exit 0; fi
+[[ "$1" == compose ]] || exit 64
+shift
+
+case "$1" in
+    version) get compose_version 2.29.0; exit 0 ;;
+    up)
+        fail_if up
+        set_state containers "${PWD}"
+        set_state volumes repo_db_data
+        exit 0
+        ;;
+    ps) fail_if compose_ps; get running $'app\ndb'; exit 0 ;;
+    exec) shift ;;
+    *) exit 64 ;;
+esac
+
+forwarded=0
+while [[ "$1" == -* ]]; do
+    case "$1" in
+        -T) shift ;;
+        -u) shift 2 ;;
+        -e) forwarded=1; shift 2 ;;
+        *) exit 64 ;;
+    esac
+done
+service="$1"
+shift
+if [[ "${service}" == db ]]; then
+    fail_if ping
+    left="$(get ping_failures 0)"
+    if [[ ${left} -gt 0 ]]; then set_state ping_failures "$((left - 1))"; exit 1; fi
+    exit 0
+fi
+
+db=""
+previous=""
+username="admin"
+for arg in "$@"; do
+    if [[ "${previous}" == --env-file ]]; then
+        case "${arg}" in
+            .env) db=dev ;;
+            .env.test.local) db="test" ;;
+            *) exit 64 ;;
+        esac
+    fi
+    [[ "${arg}" != --username=* ]] || username="${arg#*=}"
+    previous="${arg}"
+done
+
+case "$*" in
+    'composer install'*)
+        fail_if composer_install
+        mkdir -p vendor && : > vendor/autoload.php
+        ;;
+    'composer migrate') fail_if migrate; set_state migration_dev current ;;
+    'composer test:quick') fail_if unit_tests ;;
+    *db-state.php*) fail_if "dbstate_${db}"; get "dbstate_${db}" empty ;;
+    *setup-migration-state.sh*) fail_if "migration_${db}"; get "migration_${db}" behind ;;
+    *provision-schema.sh*)
+        # What the test can see of the marker while the rebuild runs.
+        [[ ! -e users/.setup-test-database ]] || : > "${S}/marker_seen_${db}"
+        fail_if "provision_${db}"
+        set_state "migration_${db}" current
+        [[ "${db}" != dev ]] || set_state dbstate_dev has-data
+        ;;
+    *create-admin.php*--new-password*)
+        printf 'username=%s\npassword=Stub-Generated-Passw0rd\n' "${username}" # gitleaks:allow ggignore - test value
+        ;;
+    *create-admin.php*)
+        # Like Docker, the container gets the variable only with -e.
+        given=""
+        if [[ ${forwarded} -eq 1 ]]; then
+            given="${SETUP_ADMIN_PASSWORD}"
+            printf '%s' "${given}" > "${S}/admin_password_received"
+        fi
+        # Compose exits 130 on Ctrl-C, while the helper in the container goes on.
+        if [[ -e "${S}/interrupt_create_admin" ]]; then : > "${S}/admin_exists"; exit 130; fi
+        # An answer that setup.sh cannot read, with no username line.
+        if [[ -e "${S}/noisy_create_admin" ]]; then printf 'PHP Warning: something\nexists\n'; exit 0; fi
+        if [[ -e "${S}/admin_exists" ]]; then
+            echo exists
+        else
+            printf 'created\nemail=admin@example.com\nusername=%s\n' "${username}"
+            [[ -n "${given}" ]] || echo 'password=Stub-Generated-Passw0rd' # gitleaks:allow ggignore - test value
+            : > "${S}/admin_exists"
+        fi
+        fail_if create_admin
+        ;;
+    *'activate-plugins.php --check'*)
+        fail_if "check_${db}"
+        if [[ -e "${S}/activated_${db}" ]]; then get "gaps_${db}" ''; else echo 'The plugins are not active.'; fi
+        ;;
+    *activate-plugins.php*)
+        fail_if "activate_${db}"
+        mkdir -p usersc/plugins
+        printf 'hooker = 1\nsendinblue = 1\ngetsettings = 1\nautoassignun = 1\n' > usersc/plugins/plugins.ini.php
+        : > "${S}/activated_${db}"
+        ;;
+    *) exit 64 ;;
+esac

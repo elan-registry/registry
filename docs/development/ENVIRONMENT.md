@@ -373,7 +373,20 @@ project. Only the admin role has a test or production project.
 
 ## Setup & Configuration
 
+### Setup Script
+
+`scripts/setup.sh` makes the local site. For the procedure, see
+[CONTRIBUTING.md](../../CONTRIBUTING.md#run-the-setup-script). For the options,
+`--check`, the refusals and the old-volume case, see
+[scripts/README.md, "setup.sh"](../../scripts/README.md#setupsh).
+
+The sections below are the reference for the stack.
+
 ### Docker Dev Environment
+
+Keep `DB_USER=elanregi_spice` in `.env`. MySQL does not accept `root` as
+`MYSQL_USER`, and `docker/mysql-init/` gives only this user access to the test
+database.
 
 The repository provides a Docker Compose stack for each checkout. The stack
 is the only supported local environment for the Registry (#2180). It needs
@@ -443,20 +456,11 @@ UserSpice version: 6.2.1). It reads
 Worktrees under `Registry-worktrees/` get the same treatment: give the
 worktree's `.env` the next row of ports.
 
-```bash
-docker compose up -d
-docker compose exec -u www-data app composer install
-docker compose exec -u www-data app composer test:full
-```
-
-To run local cron as well, start the stack with `--profile cron`. See
-[Development Setup](#development-setup), step 6.
-
-The stack has five services, plus the opt-in `cron` service (see step 6 of
-[Development Setup](#development-setup)). `app` runs PHP 8.5. `db` runs
+The stack has five services, plus the opt-in `cron` service (see
+[Local cron](#local-cron)). `app` runs PHP 8.5. `db` runs
 MySQL 8.0 and has no host port. `phpmyadmin` provides database inspection.
 `mock-brevo` runs the local mock of Brevo's transactional email API
-(`ghcr.io/unibrain1/mock-brevo:1.4.0`) and provides a web inbox. `landing`
+(`ghcr.io/unibrain1/mock-brevo:1.4.1`) and provides a web inbox. `landing`
 serves the landing page. Use the port table above. The `app` container reaches
 `mock-brevo` at `http://mock-brevo:8080/v3` on the `elan` network.
 
@@ -480,8 +484,8 @@ guide covers application configuration.
 **Always pass `-u www-data` to `exec`** — it has no compose-file default
 and otherwise runs as root, which would root-own anything written into the
 bind mount. See the `docker-compose.yml` header comment for the full
-rationale, the port table, and the one per-checkout setting outside `.env`
-(`APP_UID`/`APP_GID`, if a different host user works on the checkout).
+rationale and the port table. On Linux and WSL2, see
+[CONTRIBUTING.md, "Linux and WSL2"](../../CONTRIBUTING.md#linux-and-wsl2).
 
 **MAMP is retired (#2180 supersedes #2120).** Docker is the only supported
 local environment for the Registry. #2120 had planned for MAMP and Docker to
@@ -522,26 +526,102 @@ A running `app` container keeps its old image. After you pull this change,
 rebuild it: `docker compose up -d --build app`. Until then,
 `SecurityHeaderCountTest` and `clickjacking.spec.js` fail.
 
+#### Linux and WSL2
+
+For the user ID steps and the CRLF repair, see
+[CONTRIBUTING.md, "Linux and WSL2"](../../CONTRIBUTING.md#linux-and-wsl2).
+
+#### Local cron
+
+UserSpice's Cron Manager does nothing until something requests
+`users/cron/cron.php` on a schedule. The `cron` service in
+`docker-compose.yml` does this. It is behind the Compose profile `cron`,
+because `cron.php` runs real scheduled jobs, such as the verification batch
+send. A plain `docker compose up -d` does not start it. For the start and stop
+commands, see [CONTRIBUTING.md, "Local cron"](../../CONTRIBUTING.md#local-cron).
+
+- The `cron` service shares the `app` container's network namespace
+  (`network_mode: "service:app"`). It requests
+  `http://127.0.0.1/users/cron/cron.php` when Apache answers, then 600
+  seconds after each request ends. This is close to test and production
+  (every 10 minutes). The request has no retry, because each retry would
+  run every cron job again.
+- Because the request shares `app`'s network namespace, `cron.php` sees
+  the request's `REMOTE_ADDR` as `127.0.0.1`.
+- The request sends `Host: localhost:$APP_HOST_PORT` (default 8001), the
+  same Host header as the browser. Apache then reports that port, so
+  links in emails that a job sends, for example the verification batch,
+  point at `http://localhost:$APP_HOST_PORT`, not `http://127.0.0.1`.
+- Until Apache answers, the service prints
+  `<ISO-8601 timestamp> waiting for app at http://127.0.0.1/` about once
+  a minute.
+- Each request prints one line:
+  `<ISO-8601 timestamp> status=<code> exit=<curl exit code> size=<bytes> <curl error message>`.
+  `status=000` with a nonzero exit means curl got no HTTP response at
+  all. The error message says why (for example connection refused or a
+  timeout).
+- After 3 requests in a row with a nonzero curl exit, the service prints
+  a stop message and exits, so `docker compose ps` no longer shows it as
+  running.
+- Use `--profile cron` with `down` too. A plain `docker compose down`
+  does not stop `cron`.
+- If `app` is recreated or restarted alone (for example
+  `docker compose restart app`, or `docker compose up -d` without the
+  profile after an image change), `cron` loses its network, logs
+  `status=000 exit=7`, and stops after 3 requests. Run
+  `docker compose --profile cron up -d` again.
+
+**`status=200` does not prove that a job ran.** `cron.php` returns HTTP
+200 also when the `cron_ip` allowlist denies the request. An accepted
+request updates `er_verification_settings.last_cron_request_at`
+(Admin → Verification). A denied request adds a `CronRequest` row to the
+`logs` table: `Cron request DENIED from <ip>.`
+
+**Local development uses `cron_ip` = `off`.** `scripts/setup.sh` sets it when
+the value is empty. `off` is UserSpice's
+sentinel for "allow `127.0.0.1` only" — see
+[DEPLOYMENT.md's `cron_ip` semantics table](DEPLOYMENT.md#cron-transport-userspice-cron-manager).
+Because the `cron` service's request arrives as `127.0.0.1`, `off` admits
+it. `off` also denies every other caller, including a Cloudflare tunnel
+set up for Turnstile testing (see "Cloudflare Turnstile CAPTCHA" above) —
+a request through the published port instead arrives as the Docker
+bridge IP (for example `172.20.0.1`) and is denied.
+
+A local database from before Docker can still hold an old value. An
+empty string admits every caller, the tunnel included. `::1` acts like
+`off`, because the gate always admits `127.0.0.1`, but set `off` so the
+value states the intent.
+`scripts/refresh-local-db.sh` does not copy the `settings` table, so the
+old value stays until you change it: in Admin → Settings, or with
+`docker compose exec db mysql -u [DB_USER] -p -D [DB_NAME] -e
+"UPDATE settings SET cron_ip='off'"`.
+
+See [DEPLOYMENT.md — Cron Transport](DEPLOYMENT.md#cron-transport-userspice-cron-manager)
+for the interval rules, allowlist table, and cron job requirements.
+
 ### Brevo Plugin Local Setup
 
-Git does not track the sendinblue plugin. A fresh clone does not have it. Do
-these steps once per clone, after the stack runs:
+Git does not track the sendinblue plugin. A fresh clone does not have it.
+`scripts/setup.sh` installs the plugin at a pinned version, activates it and
+its override, sets "Tag untagged mail" to "Calling file name" and saves a dummy
+API key. It fills only empty or stock settings. It writes `BREVO_API_HOST` only
+in a new `.env`. See [CONTRIBUTING.md, "Email"](../../CONTRIBUTING.md#email).
 
-1. Install the sendinblue plugin, version 1.8.0 or later, with the plugin
-   manager (Admin → Spice Shaker). Run its pending migrations on the plugin
-   page.
-2. Activate the plugin on the Plugins page. UserSpice loads `override.php`
-   only for an active plugin (`sendinblue = 1` in
-   `usersc/plugins/plugins.ini.php`).
-3. Activate the override. A plugin update does not change `override.php`.
-   Readiness does not check the content of `override.php`, and an override
-   from before 1.8.0 drops the verification tag. After each update, open
-   "Show file contents" under "Override Update Available" on the plugin page.
-   Then click "Replace my override.php with the bundled version".
-4. Set "Tag untagged mail" to "Calling file name".
-5. Save a dummy API key (for example `local-test`) in the plugin.
-6. Set `BREVO_API_HOST=http://mock-brevo:8080/v3` in `.env`. Keep
-   `US_ENVIRONMENT=development`.
+The state that local Brevo tests need:
+
+- The sendinblue plugin is version 1.8.0 or later, with no pending migration.
+- The plugin is active. UserSpice loads `override.php` only for an active plugin
+  (`sendinblue = 1` in `usersc/plugins/plugins.ini.php`).
+- "Tag untagged mail" is "Calling file name", and the plugin has a dummy API
+  key.
+- `.env` has `BREVO_API_HOST=http://mock-brevo:8080/v3` and
+  `US_ENVIRONMENT=development`.
+
+**After each plugin update, update the override.** A plugin update does not
+change `override.php`. Readiness does not check the content of `override.php`,
+and an override from before 1.8.0 drops the verification tag. Open "Show file
+contents" under "Override Update Available" on the plugin page. Then click
+"Replace my override.php with the bundled version".
 
 **Warning:** Without `BREVO_API_HOST`, local mail goes to the REAL Brevo with
 the key you saved. With it, mail goes to mock-brevo and shows in its inbox.
@@ -594,8 +674,8 @@ call `IntegrationTestCase::saveBrevoTestKey()` to make a real send
   `brew link php@8.5 --force --overwrite` and `hash -r`. The shell runs unit
   tests (`composer test:quick`, `test:unit`) and static analysis
   (`composer check:php`, PHPStan) with Homebrew's linked PHP. Integration
-  tests need the database, so run them in the container instead — see step 4
-  below.
+  tests need the database, so run them in the container instead. See
+  [CONTRIBUTING.md, "Test"](../../CONTRIBUTING.md#test).
 
 ### PHP upload and memory limits
 
@@ -658,153 +738,6 @@ the browser cannot parse the JSON message. Test and production have
   with `docker compose exec -u www-data app php -i | grep -E 'upload_max_filesize|post_max_size|max_file_uploads|memory_limit'`.
 - Test and production: cPanel, **Select PHP Version** (PHP Selector), then
   **Options**. One Selector configuration covers both sites.
-
-### Development Setup
-
-1. **Get Database Credentials**:
-
-   Put local development database credentials in `.env` (step 2). The app
-   reads only this file. Playwright reads `.env.local`. Integration tests read
-   `.env.test.local`. See [Which Tools Read Each File](#which-tools-read-each-file).
-
-   See "Database Access" section above for connecting to databases.
-
-2. **Create `.env` from `.env.example`**:
-
-   ```bash
-   # Copy the public template
-   cp .env.example .env
-
-   # Edit with your local credentials
-   # Example contents:
-   # DB_HOST=db
-   # DB_PORT=3306
-   # DB_USER=elanregi_spice
-   # DB_PASS=password
-   # DB_NAME=elanregi_spice
-   ```
-
-   `DB_HOST=db` and `DB_PORT=3306` point the app at the Docker stack's `db`
-   service. Keep `DB_USER=elanregi_spice`: Compose passes it to MySQL as
-   `MYSQL_USER`, which cannot be `root`, and
-   `docker/mysql-init/01-grant-all-elanregi-schemas.sql` grants only that
-   user. See "Docker Dev Environment" above for the full `.env` port
-   settings.
-
-3. **Set Secure Permissions**:
-
-   ```bash
-   # Restrict to web server user only
-   chmod 600 .env
-   ```
-
-4. **Start the Stack and Set Up the Integration Test Database**:
-
-   Integration tests run against a dedicated test schema to avoid damaging the dev database.
-
-   ```bash
-   # Start the Docker stack (see "Docker Dev Environment" above)
-   docker compose up -d
-
-   # Copy the test database template
-   cp .env.test.local.sample .env.test.local
-
-   # Edit with your test database password (other fields are pre-filled)
-   nano .env.test.local
-
-   # Set secure permissions
-   chmod 600 .env.test.local
-
-   # Provision the test schema (stock UserSpice base + migrations + seeds)
-   # Run inside the container — do not run this script from the host shell
-   docker compose exec -u www-data app scripts/provision-schema.sh
-
-   # Run integration tests inside the container
-   docker compose exec -u www-data app composer test:integration
-   ```
-
-5. **Set Up Claude Code Local Overrides (optional)**:
-
-   Personal/machine-specific paths that Claude Code needs (e.g. the local
-   GitHub Wiki clone path — see `CLAUDE.md`'s GitHub Wiki section) go in
-   `.claude.local.md`, gitignored and not shared with the team.
-
-   ```bash
-   cp .claude.local.md.example .claude.local.md
-   # Edit with your own local paths
-   ```
-
-6. **Local Cron Trigger (optional)**:
-
-   UserSpice's Cron Manager does nothing until something requests
-   `users/cron/cron.php` on a schedule. The `cron` service in
-   `docker-compose.yml` does this. It is behind the Compose profile `cron`,
-   because `cron.php` runs real scheduled jobs, such as the verification
-   batch send. A plain `docker compose up -d` does not start it.
-
-   ```bash
-   docker compose --profile cron up -d     # start the stack with cron
-   docker compose logs -f cron             # one line per request
-   docker compose --profile cron down      # stop everything, cron included
-   ```
-
-   - The `cron` service shares the `app` container's network namespace
-     (`network_mode: "service:app"`). It requests
-     `http://127.0.0.1/users/cron/cron.php` when Apache answers, then 600
-     seconds after each request ends. This is close to test and production
-     (every 10 minutes). The request has no retry, because each retry would
-     run every cron job again.
-   - Because the request shares `app`'s network namespace, `cron.php` sees
-     the request's `REMOTE_ADDR` as `127.0.0.1`.
-   - The request sends `Host: localhost:$APP_HOST_PORT` (default 8001), the
-     same Host header as the browser. Apache then reports that port, so
-     links in emails that a job sends, for example the verification batch,
-     point at `http://localhost:$APP_HOST_PORT`, not `http://127.0.0.1`.
-   - Until Apache answers, the service prints
-     `<ISO-8601 timestamp> waiting for app at http://127.0.0.1/` about once
-     a minute.
-   - Each request prints one line:
-     `<ISO-8601 timestamp> status=<code> exit=<curl exit code> size=<bytes> <curl error message>`.
-     `status=000` with a nonzero exit means curl got no HTTP response at
-     all. The error message says why (for example connection refused or a
-     timeout).
-   - After 3 requests in a row with a nonzero curl exit, the service prints
-     a stop message and exits, so `docker compose ps` no longer shows it as
-     running.
-   - Use `--profile cron` with `down` too. A plain `docker compose down`
-     does not stop `cron`.
-   - If `app` is recreated or restarted alone (for example
-     `docker compose restart app`, or `docker compose up -d` without the
-     profile after an image change), `cron` loses its network, logs
-     `status=000 exit=7`, and stops after 3 requests. Run
-     `docker compose --profile cron up -d` again.
-
-   **`status=200` does not prove that a job ran.** `cron.php` returns HTTP
-   200 also when the `cron_ip` allowlist denies the request. An accepted
-   request updates `er_verification_settings.last_cron_request_at`
-   (Admin → Verification). A denied request adds a `CronRequest` row to the
-   `logs` table: `Cron request DENIED from <ip>.`
-
-   **Set `cron_ip` to `off` for local development.** `off` is UserSpice's
-   sentinel for "allow `127.0.0.1` only" — see
-   [DEPLOYMENT.md's `cron_ip` semantics table](DEPLOYMENT.md#cron-transport-userspice-cron-manager).
-   Because the `cron` service's request arrives as `127.0.0.1`, `off` admits
-   it. `off` also denies every other caller, including a Cloudflare tunnel
-   set up for Turnstile testing (see "Cloudflare Turnstile CAPTCHA" above) —
-   a request through the published port instead arrives as the Docker
-   bridge IP (for example `172.20.0.1`) and is denied.
-
-   A local database from before Docker can still hold an old value. An
-   empty string admits every caller, the tunnel included. `::1` acts like
-   `off`, because the gate always admits `127.0.0.1`, but set `off` so the
-   value states the intent.
-   `scripts/refresh-local-db.sh` does not copy the `settings` table, so the
-   old value stays until you clear it: in Admin → Settings, or with
-   `docker compose exec db mysql -u [DB_USER] -p -D [DB_NAME] -e
-   "UPDATE settings SET cron_ip='off'"`.
-
-   See [DEPLOYMENT.md — Cron Transport](DEPLOYMENT.md#cron-transport-userspice-cron-manager)
-   for the interval rules, allowlist table, and cron job requirements.
 
 ### Test Database Isolation
 

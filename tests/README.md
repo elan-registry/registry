@@ -459,6 +459,19 @@ aren't tracked).
 - `composer test:quick`/`composer test:regression` (no `:ci` suffix) still run these tests, so a
   developer with a full local UserSpice install gets real verification when running the full suite.
 
+## The `setup-script` Group — Slow Tests of `scripts/setup.sh`
+
+`SetupScriptTest` runs `scripts/setup.sh` many times in a fake clone. This takes less than a
+minute in the app container, but some minutes on macOS.
+
+- The pre-commit hook excludes the group unless one of these files is staged: `scripts/setup.sh`,
+  `scripts/lib/setup-*.sh`, `scripts/setup/`, `scripts/setup-git-hooks.sh`,
+  `scripts/provision-schema.sh`, the test, `tests/Support/SetupFixture.php`,
+  `tests/fixtures/setup/`, `.githooks/pre-commit` or `.gitignore`. A delete or a rename of one
+  of these files also counts.
+- `composer test:quick` and CI (`test:quick:ci`) run the group.
+- To run only this group: `vendor/bin/phpunit -c phpunit-unit.xml --group setup-script`
+
 ## The `regression` Group Exclusion in `test:quick:ci` — Keeping the Two CI Steps Disjoint
 
 A third `--exclude-group` tag exists in `test:quick:ci`, but for a different reason than either

@@ -24,8 +24,9 @@ use PHPUnit\Framework\TestCase;
  * `users/**` is gitignored, so CI has only the few tracked upstream files.
  * When `users/verify.php` is missing, the writer checks skip the upstream
  * `users/` rows and still scan the project code. Outside CI, a missing
- * upstream tree fails testUpstreamWriterRowsAreChecked(), so a local run
- * cannot skip those rows without a signal.
+ * upstream tree fails testUpstreamWriterRowsAreChecked(). A run that excludes
+ * the `requires-upstream-install` group does not run that test. It then skips
+ * the upstream rows with no signal.
  *
  * @issue 2356
  * @link https://github.com/elan-registry/registry/issues/2356
@@ -297,10 +298,11 @@ final class Issue2356EmailFlagMatchSourceRegressionTest extends TestCase
 
     /**
      * The upstream writer rows are checked only when the upstream tree is
-     * present. CI has no such tree, so the test skips there. A local run
-     * without the tree fails, because the writer checks then drop the
+     * present. CI has no such tree, so the test skips there. Another run of
+     * this test without the tree fails, because the writer checks then drop the
      * upstream rows with no signal.
      */
+    #[Group('requires-upstream-install')]
     public function testUpstreamWriterRowsAreChecked(): void
     {
         if (!$this->hasUpstreamUsersTree()) {
@@ -311,7 +313,7 @@ final class Issue2356EmailFlagMatchSourceRegressionTest extends TestCase
             }
             $this->fail(
                 'users/verify.php is missing. Install the UserSpice users/ tree '
-                    . '(README.md, "Developer Setup", "Requirements": UserSpice 6), then run this test again. '
+                    . '(CONTRIBUTING.md, "Run the setup script"), then run this test again. '
                     . 'Without it, the upstream rows of USERS_EMAIL_WRITERS are not checked.'
             );
         }

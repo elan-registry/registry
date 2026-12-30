@@ -1,0 +1,6 @@
+# Shell scripts and hooks must keep LF. A CRLF line ending breaks them,
+# and Git for Windows can add one (core.autocrlf=true).
+*.sh text eol=lf
+.githooks/* text eol=lf
+scripts/server-hooks/post-receive text eol=lf
+tests/fixtures/setup/stubs/* text eol=lf
