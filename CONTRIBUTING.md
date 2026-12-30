@@ -11,7 +11,7 @@ Install these tools before you run the setup script.
 | Tool | Why you need it |
 | --- | --- |
 | git | Gets the code |
-| Node.js 20 or later, and npm | Builds the frontend |
+| Node.js 22 or later, and npm | Builds the frontend |
 | curl and unzip | The setup script downloads UserSpice and the plugins |
 | `sha256sum` or `shasum` | The setup script verifies the downloads |
 | Docker with Compose 2 or later | Runs the site and the database |
@@ -19,7 +19,8 @@ Install these tools before you run the setup script.
 | `jq` | Only for Claude Code users. The project hooks need it |
 | [pre-commit](https://pre-commit.com) | Optional. The git hooks use it to scan for secrets |
 
-The setup script checks the first five rows. It installs none of them.
+The setup script checks the first five rows. It installs none of them. It accepts
+Node.js 20, but the Markdown check in the pre-commit hook declares Node.js 22.
 
 ### macOS
 
@@ -101,7 +102,8 @@ To see what is missing without any change, run this command:
 For the options and the full list of steps, see
 [scripts/README.md](scripts/README.md#setupsh).
 
-The script does not do these steps:
+The script leaves these steps to you. Each one changes your computer, needs your
+own account or keys, or is for an optional tool:
 
 - Install the host tools above.
 - Get Cloudflare Turnstile keys, only if you want to test Turnstile. Put them in

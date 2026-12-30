@@ -86,8 +86,8 @@ final class Issue2919RegressionTest extends TestCase
     }
 
     /**
-     * Each pattern must match inside one paragraph or list block, so two
-     * unrelated words far apart do not count as the fact.
+     * All patterns of one set must match in the same paragraph or list block, so
+     * two unrelated words far apart do not count as the fact.
      *
      * @return array<string, array{0: list<string>}>
      */

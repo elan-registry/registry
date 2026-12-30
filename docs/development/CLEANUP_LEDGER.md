@@ -423,6 +423,10 @@ after an item is written.
 
 - [ ] ~L79 does not assert that the location picker fills the `updateAccount` form (found in /flow:finish-milestone v2.36.0)
 
+### `database/4-sample-data.sql`
+
+- [ ] The end notes repeat values from the SQL, give generic security advice, and suggest use in production, which the header forbids (found in #2919)
+
 ### `database/migrations/20260709000000_add_elanregistry_baseline.php`
 
 - [ ] The TODOs at ~L66 and ~L669 name no issue number (found in /flow:finish-milestone v2.36.0)

@@ -126,7 +126,7 @@ WHERE NOT EXISTS (SELECT 1 FROM `profiles` WHERE `user_id` = @sample_user_id);
 -- ==================================================================
 
 -- Add user to standard User permission (permission_id = 1)
--- This is typically handled automatically by UserSpice, but we'll ensure it's set.
+-- A direct SQL insert gives the user no permission row, so add it here.
 -- The table has no unique key on this pair, so check before the insert.
 INSERT INTO `user_permission_matches` (`user_id`, `permission_id`)
 SELECT @sample_user_id, 1  -- Standard User permission
@@ -139,7 +139,7 @@ WHERE NOT EXISTS (
 -- 4. SAMPLE CAR RECORD
 -- ==================================================================
 
--- Add sample cars owned by sample user. Each keeps a fixed ID, because
+-- Add sample cars owned by sample user, with the fixed IDs 1 and 2.
 -- tests/playwright/fixtures.js uses car 1. That file also expects the E2E admin
 -- to own car 1, which this data does not do. A car is added only if its ID is free.
 --
