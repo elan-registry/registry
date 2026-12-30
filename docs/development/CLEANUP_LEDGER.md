@@ -182,13 +182,13 @@ after an item is written.
 
 ### `scripts/setup/SetupEnvironment.php`
 
-- [ ] `exportToFramework()` must run before `users/init.php`, but only the docblock says so (~L183). Throw when `users/init.php` is already in `get_included_files()` (found in /flow:finish-milestone v2.37.0)
+- [ ] `exportToFramework()` must run before `users/init.php`, but only its docblock says so (~L183). Add a comment at the call in `activate-plugins.php` (~L423) that states the order (found in /flow:finish-milestone v2.37.0)
 - [ ] `connect()` also sets the process-wide PHP time zone (~L159), and `date()` in `create-admin.php` depends on it. State the side effect in the docblock, or move the call into `load()` (found in /flow:finish-milestone v2.37.0)
 - [ ] Declare `$database` (~L32) as `array{DB_HOST: string, DB_PORT: string, DB_NAME: string, DB_USER: string, DB_PASS: string}`, so PHPStan checks the keys that `connect()` reads (found in /flow:finish-milestone v2.37.0)
 
 ### `scripts/setup/create-admin.php` + `scripts/setup/activate-plugins.php` + `scripts/setup/db-state.php`
 
-- [ ] The `noowner` account name is a constant in `create-admin.php` (~L37) and a literal in `activate-plugins.php` (~L232) and `db-state.php` (~L56). Use one public constant on `SetupEnvironment` (found in /flow:finish-milestone v2.37.0)
+- [ ] The `noowner` name is a local constant in `create-admin.php` (~L37) and a literal in `activate-plugins.php` (~L232) and `db-state.php` (~L56). Use `AppConstants::NOOWNER_USERNAME` in all three (found in /flow:finish-milestone v2.37.0)
 
 ### `tests/Support/SetupFixture.php`
 
