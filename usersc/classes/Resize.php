@@ -78,18 +78,18 @@ class Resize
                 imageflip($image, IMG_FLIP_VERTICAL);
                 break;
             case 5:
-                // Horizontal flip + 90° CCW rotation
+                // Horizontal flip + 90° CCW rotation (transpose)
                 imageflip($image, IMG_FLIP_HORIZONTAL);
-                $image = imagerotate($image, -90, 0);
+                $image = imagerotate($image, 90, 0);
                 break;
             case 6:
                 // 90° CW rotation (most common mobile issue)
                 $image = imagerotate($image, -90, 0);
                 break;
             case 7:
-                // Horizontal flip + 90° CW rotation
+                // Horizontal flip + 90° CW rotation (transverse)
                 imageflip($image, IMG_FLIP_HORIZONTAL);
-                $image = imagerotate($image, 90, 0);
+                $image = imagerotate($image, -90, 0);
                 break;
             case 8:
                 // 90° CCW rotation
