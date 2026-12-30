@@ -153,11 +153,12 @@ final class Issue2916RegressionTest extends TestCase
      */
     public function testScriptsKeepLfWhenCheckedOutWithAutocrlf(): void
     {
-        $files = $this->git("ls-files -- '*.sh' '.githooks/*' scripts/server-hooks/post-receive");
+        $files = $this->git("ls-files -- '*.sh' '.githooks/*' scripts/server-hooks/post-receive 'tests/fixtures/setup/stubs/*'");
         // Each group must be in the list, or the loop below proves less than it claims.
         $this->assertNotEmpty(preg_grep('/\.sh$/', $files), 'no tracked *.sh file');
         $this->assertNotEmpty(preg_grep('#^\.githooks/#', $files), 'no tracked .githooks/ file');
         $this->assertContains('scripts/server-hooks/post-receive', $files);
+        $this->assertNotEmpty(preg_grep('#^tests/fixtures/setup/stubs/#', $files), 'no tracked setup stub');
 
         $target = sys_get_temp_dir() . '/issue2916-' . bin2hex(random_bytes(8));
         $this->assertTrue(mkdir($target, 0700), "cannot create {$target}");

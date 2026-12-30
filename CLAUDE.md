@@ -42,8 +42,8 @@ Cloudflare provides edge caching and CDN (US, EU, AU users).
 
 ## Development Setup
 
-Full setup, ports, and the Brevo plugin setup that the integration tests
-need: `ENVIRONMENT.md`, "Docker Dev Environment".
+Setup: `ENVIRONMENT.md`, "Setup Script". Ports and manual steps:
+"Docker Dev Environment". Script options: `scripts/README.md`.
 
 - PHP 8.5.x everywhere (local, CI, test, production). `composer.json` sets
   8.5 as the floor.
@@ -53,10 +53,10 @@ need: `ENVIRONMENT.md`, "Docker Dev Environment".
   the host.
 
 ```bash
-docker compose up -d
-docker compose exec -u www-data app composer install
-npm install && npm run build       # Frontend is build output; rebuild after install
-./scripts/setup-git-hooks.sh       # Once per developer
+scripts/setup.sh                   # New clone: full setup. Safe to run again
+scripts/setup.sh --check           # Report what is missing, change nothing
+docker compose up -d               # Start the stack after setup
+npm run build                      # Frontend is build output; rebuild after a source change
 
 scripts/run-verification-suite.sh  # Unit + integration (in the container) + docs + PHPStan
 docker compose exec -u www-data app composer test:integration  # Integration tests

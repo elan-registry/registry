@@ -35,6 +35,11 @@ after an item is written.
 
 ## Items
 
+### `.githooks/pre-commit`
+
+- [ ] `SETUP_FILES` uses `--diff-filter=ACMR` and omits `.gitignore`, `scripts/setup-git-hooks.sh` and `scripts/provision-schema.sh`, so a delete or a change to them skips the `setup-script` group locally. CI still runs it (found in #2924)
+- [ ] The unit test failure advice says `composer test:quick`, which also fails in a `--basic` clone. Print the command that the hook ran, with `$EXCLUDED_GROUPS` (found in #2924)
+
 ### `.claude/rules/php-code.md`
 
 - [ ] "When you review error handling" names only the last-resort fallback as an allowed `\Throwable` catch. `ERROR_HANDLING.md` also documents the page-section fault-domain catch (`VerificationTabStatus::read()`, `tab-verification.php`, #2364) as a deliberate exception. Add it to the rule, so reviewers do not flag those files (found in #1844)
@@ -163,6 +168,10 @@ after an item is written.
 ### `playwright.config.js`
 
 - [ ] The `Mobile Chrome` project uses `devices['iPhone SE']`, which runs WebKit, so the name is wrong and no test runs Chromium at mobile width. Rename the project, or add a Chromium mobile device (found in #2716)
+
+### `scripts/setup-git-hooks.sh`
+
+- [ ] The script exits 0 when its own verification fails and prints only "completed with warnings". Exit non-zero when `VERIFICATION_PASSED=false` (found in #2924)
 
 ### `tests/integration/AdminDeliverabilityActionsAuthTest.php`
 
@@ -293,6 +302,11 @@ after an item is written.
 ### `tests/unit/system/RobotsTxtPolicyTest.php`
 
 - [ ] The `testTestEnvironmentLockdownFilesExist` docblock (~L133) says the Test override files stop indexing. Since #2246, `robots-test.txt` allows crawl and the `.htaccess` `X-Robots-Tag` header stops indexing. Reword the docblock and the method name (found in #2246)
+
+### `tests/unit/system/SetupScriptTest.php`
+
+- [ ] `stagedFiles` has no row for `scripts/setup.sh`, `scripts/setup/*`, `tests/Support/SetupFixture.php` or `.githooks/pre-commit`, so a broken part of the `SETUP_FILES` pattern passes (found in #2924)
+- [ ] No test runs from a folder such as `My.Registry`, so the folder name to Compose project name rules in `read_compose_project` are untested (found in #2924)
 
 ### `usersc/classes/AppConstants.php` + `usersc/classes/Car/CarAdministrationService.php` + `app/admin/scripts/maintenance/26-Reconcile-Owner-Fields.php` + `app/admin/index.php` + `app/admin/includes/tab-verification.php` + `app/admin/includes/account-cleanup-helpers.php` + `app/verify/verify_car.php`
 

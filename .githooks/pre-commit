@@ -18,7 +18,8 @@
 #      checkRegressionTestStructure() in scripts/check-coding-standards.php,
 #      the single source of truth for that check as of #1559)
 #   2. Markdown Linting (formatting)
-#   3. Unit Tests (if critical files changed) — runs concurrently with #4
+#   3. Unit Tests (if critical files changed) — runs concurrently with #4.
+#      The slow setup-script group runs only if setup files are staged
 #   4. PHPStan Static Analysis (if PHP files changed) — runs concurrently with #3
 #   5. JavaScript Linting (if JS files changed and ESLint available)
 #   6. Documentation Consistency (composer check:docs, if PHP or Markdown
@@ -67,6 +68,13 @@ STAGED_JS_FILES=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '\.
 # Check if any critical files are modified (tests, core classes, etc.)
 CRITICAL_FILES=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '\.(php|json)$|phpunit\.xml' || true)
 
+# The files that SetupScriptTest covers, which includes this hook. They are
+# critical files too, because a shell script does not match the pattern above.
+SETUP_FILES=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '^(scripts/setup\.sh|scripts/lib/setup-[^/]+\.sh|scripts/setup/.+|tests/unit/system/SetupScriptTest\.php|tests/Support/SetupFixture\.php|tests/fixtures/setup/.+|\.githooks/pre-commit)$' || true)
+if [ -n "$SETUP_FILES" ]; then
+    CRITICAL_FILES="$CRITICAL_FILES $SETUP_FILES"
+fi
+
 if [ -z "$STAGED_PHP_FILES" ] && [ -z "$STAGED_MD_FILES" ] && [ -z "$STAGED_JS_FILES" ] && [ -z "$CRITICAL_FILES" ]; then
     echo "✅ No relevant files staged, skipping quality checks"
     exit 0
@@ -74,7 +82,7 @@ fi
 
 # Create temporary directory for staged files
 TEMP_DIR=$(mktemp -d)
-trap "rm -rf $TEMP_DIR" EXIT
+trap 'rm -rf "$TEMP_DIR"' EXIT
 
 echo "📁 Checking staged files only..."
 
@@ -122,6 +130,7 @@ if [ -n "$STAGED_MD_FILES" ]; then
         fi
     done
 
+    # shellcheck disable=SC2086 # one word for each file
     if npx markdownlint-cli2 $MD_FILES_LIST 2>/dev/null; then
         echo "✅ Passed"
     else
@@ -150,10 +159,22 @@ if [ -n "$CRITICAL_FILES" ]; then
         echo "⚠️  Step 3: Skipping — composer dependencies not installed"
     else
         RUN_TESTS=true
+        EXCLUDED_GROUPS="--exclude-group known-broken"
+        # A clone from `scripts/setup.sh --basic` has no UserSpice files.
+        if [ ! -f "users/includes/user_spice_ver.php" ]; then
+            EXCLUDED_GROUPS="$EXCLUDED_GROUPS --exclude-group requires-upstream-install"
+            echo "⚠️  Step 3: users/ has no UserSpice files. Tests in group requires-upstream-install are NOT run."
+        fi
+        # These tests take minutes on macOS. See tests/README.md, "The
+        # `setup-script` Group".
+        if [ -z "$SETUP_FILES" ]; then
+            EXCLUDED_GROUPS="$EXCLUDED_GROUPS --exclude-group setup-script"
+        fi
         # No -d memory_limit here: PHPUnit takes it from phpunit.xml (512M,
         # #2134), applied with ini_set() so it would override a -d flag
         # anyway. See tests/README.md "Suite Dies with ...".
-        vendor/bin/phpunit --testsuite=Unit --exclude-group known-broken > "$TEST_OUT" 2>&1 &
+        # shellcheck disable=SC2086 # one word for each option
+        vendor/bin/phpunit --testsuite=Unit $EXCLUDED_GROUPS > "$TEST_OUT" 2>&1 &
         TEST_PID=$!
     fi
 else
@@ -224,6 +245,7 @@ if [ -n "$STAGED_JS_FILES" ]; then
             fi
         done
 
+        # shellcheck disable=SC2086 # one word for each file
         if npx eslint $JS_FILES_LIST 2>/dev/null; then
             echo "✅ Passed"
         else

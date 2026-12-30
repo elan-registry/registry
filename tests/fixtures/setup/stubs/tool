@@ -1,0 +1,54 @@
+#!/bin/bash
+# Stub for the other tools that scripts/setup.sh calls. SetupFixture installs it
+# under each tool name. It answers from files in $SETUP_STUB_STATE.
+S="${SETUP_STUB_STATE}"
+NAME="${0##*/}"
+
+get() { if [[ -f "${S}/$1" ]]; then cat "${S}/$1"; else printf '%s\n' "$2"; fi; }
+fail_if() {
+    [[ -e "${S}/fail_$1" ]] || return 0
+    cat "${S}/fail_$1" >&2
+    exit 1
+}
+log() { printf '%s %s\n' "${NAME}" "$*" >> "${S}/calls.log"; }
+
+[[ -z "${SETUP_ADMIN_PASSWORD+x}" ]] || echo "${NAME}:SETUP_ADMIN_PASSWORD" >> "${S}/leaked_env"
+
+case "${NAME}" in
+    uname) get uname Linux ;;
+    id)
+        case "$1" in
+            -u) get uid 501 ;;
+            -g) get gid 20 ;;
+            *) exit 64 ;;
+        esac
+        ;;
+    sleep) ;;
+    node) get node_version v22.11.0 ;;
+    npm)
+        log "$@"
+        case "$1" in
+            install) fail_if npm_install; mkdir -p node_modules ;;
+            run)
+                fail_if npm_build
+                mkdir -p usersc/js && echo '{}' > usersc/js/versatiles-colorful.json
+                ;;
+        esac
+        ;;
+    composer)
+        log "$@"
+        case "$1" in
+            install) fail_if composer_install; mkdir -p vendor && : > vendor/autoload.php ;;
+            test:*) fail_if unit_tests ;;
+        esac
+        ;;
+    php)
+        case "$2" in
+            *version_compare*) [[ ! -e "${S}/php_old" ]] ;;
+            *extension_loaded*) [[ ! -e "${S}/php_no_zip" ]] ;;
+            *) echo 8.4.0 ;;
+        esac
+        ;;
+    pre-commit) ;;
+    *) exit 64 ;;
+esac

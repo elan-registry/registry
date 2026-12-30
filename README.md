@@ -35,12 +35,14 @@ PHP 8.2+ · MySQL 8.0+ · UserSpice 6 · Bootstrap 5.3 · Cloudflare
 
 ```bash
 git clone https://github.com/elan-registry/registry.git
-composer install
-npm install
-./scripts/setup-git-hooks.sh   # installs pre-commit quality checks
-cp .env.example .env            # then fill in credentials
-composer test:quick             # verify environment
+cd registry
+./scripts/setup.sh
 ```
+
+The script makes a local site in Docker. It names each missing tool before it
+changes anything. See
+[ENVIRONMENT.md, "Setup Script"](docs/development/ENVIRONMENT.md#setup-script)
+for the needed tools and for a setup without Docker.
 
 For full installation steps, see the [Registry Installation Guide](https://github.com/elan-registry/registry/wiki/Registry-Installation).
 

@@ -39,8 +39,9 @@
     },
     "scripts": {
         "_comment": "Unit tests (mocks, no database) vs Integration tests (real database)",
-        "test:quick": "@php vendor/phpunit/phpunit/phpunit -c phpunit-unit.xml --testsuite=Unit",
+        "test:quick": ["Composer\\Config::disableProcessTimeout", "@php vendor/phpunit/phpunit/phpunit -c phpunit-unit.xml --testsuite=Unit"],
         "test:quick:ci": "@php vendor/phpunit/phpunit/phpunit -c phpunit-unit.xml --testsuite=Unit --exclude-group known-broken --exclude-group requires-upstream-install --exclude-group regression",
+        "test:quick:no-upstream": ["Composer\\Config::disableProcessTimeout", "@php vendor/phpunit/phpunit/phpunit -c phpunit-unit.xml --testsuite=Unit --exclude-group known-broken --exclude-group requires-upstream-install"],
         "test:unit": "@php vendor/phpunit/phpunit/phpunit -c phpunit-unit.xml --testsuite=Unit",
         "test:regression": "@php vendor/phpunit/phpunit/phpunit -c phpunit-unit.xml --testsuite=Unit --group regression",
         "test:regression:ci": "@php vendor/phpunit/phpunit/phpunit -c phpunit-unit.xml --testsuite=Unit --group regression --exclude-group known-broken",

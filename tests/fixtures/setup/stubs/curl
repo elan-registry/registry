@@ -1,0 +1,23 @@
+#!/bin/bash
+# curl stub. It answers the final check of the site from $SETUP_STUB_STATE, and
+# gives each download (file:// URLs) to the real curl.
+S="${SETUP_STUB_STATE}"
+printf 'curl %s\n' "$*" >> "${S}/calls.log"
+[[ -z "${SETUP_ADMIN_PASSWORD+x}" ]] || echo "curl:SETUP_ADMIN_PASSWORD" >> "${S}/leaked_env"
+
+body=""
+site=0
+previous=""
+for arg in "$@"; do
+    [[ "${previous}" != -o ]] || body="${arg}"
+    [[ "${arg}" != -w ]] || site=1
+    previous="${arg}"
+done
+[[ ${site} -eq 1 ]] || exec "${SETUP_REAL_CURL}" "$@"
+
+if [[ -e "${S}/fail_site" ]]; then
+    echo 'curl: (7) Failed to connect' >&2
+    exit 7
+fi
+if [[ -f "${S}/home_body" ]]; then cat "${S}/home_body" > "${body}"; else echo '<html><body><h1>Elan Registry</h1></body>' > "${body}"; fi
+if [[ -f "${S}/home_code" ]]; then cat "${S}/home_code"; else printf '200'; fi

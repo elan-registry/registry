@@ -373,6 +373,35 @@ project. Only the admin role has a test or production project.
 
 ## Setup & Configuration
 
+### Setup Script
+
+Use `scripts/setup.sh` for a new clone. It needs no web installer. Install git,
+Node.js 20 or later, npm, curl, unzip and Docker with Compose 2 or later first.
+
+```bash
+git clone https://github.com/elan-registry/registry.git
+cd registry
+./scripts/setup.sh
+```
+
+At the end, the script shows the site URL and the steps that remain manual. For
+a new admin account with no given password, it also shows the password. Save it,
+because the script does not show it again.
+
+| Level | Command | Use it when | Unit tests that it runs |
+| --- | --- | --- | --- |
+| Full | `./scripts/setup.sh` | You need the site | `composer test:quick` |
+| Basic | `./scripts/setup.sh --basic` | You have no Docker. Needs PHP 8.5 with the `zip` extension and Composer on the host | `composer test:quick:no-upstream` |
+
+The basic level has no UserSpice files. Its command leaves out only the
+`known-broken` and `requires-upstream-install` test groups.
+
+For the options, `--check`, the refusals and the old-volume case, see
+[scripts/README.md, "setup.sh"](../../scripts/README.md#setupsh).
+
+The sections below are the manual fallback and the reference for the stack.
+The manual steps do not download UserSpice or create an admin account.
+
 ### Docker Dev Environment
 
 The repository provides a Docker Compose stack for each checkout. The stack
@@ -443,7 +472,8 @@ UserSpice version: 6.2.1). It reads
 Worktrees under `Registry-worktrees/` get the same treatment: give the
 worktree's `.env` the next row of ports.
 
-On Linux and WSL2, first set your own IDs. See [Linux and WSL2](#linux-and-wsl2).
+For a manual start on Linux and WSL2, first set your own IDs. See
+[Linux and WSL2](#linux-and-wsl2).
 
 ```bash
 docker compose up -d
@@ -530,6 +560,10 @@ The app container writes files as `APP_UID:APP_GID`. The defaults are 501 and
 20, the macOS IDs, so macOS needs no entry. On Linux and WSL2, set your own
 IDs before you use the stack. Do not run the stack as `root`.
 
+`scripts/setup.sh` writes these IDs when it creates `.env`. It does not change
+an existing `.env`. On Linux and WSL2, it warns you when the IDs do not match.
+To set them yourself, do these steps:
+
 1. Run `id -u` and `id -g`.
 2. Write the two numbers in the checkout's `.env` as `APP_UID` and `APP_GID`.
    Write numbers only, because `.env` does not run commands.
@@ -539,7 +573,8 @@ IDs before you use the stack. Do not run the stack as `root`.
 With the wrong IDs, you can get "permission denied" errors, or files that the
 container writes have the wrong owner.
 
-On WSL2, clone the repository inside the WSL filesystem.
+On WSL2, clone the repository inside the WSL filesystem. The setup script
+refuses a clone under `/mnt/<drive>/`.
 
 A checkout that already has CRLF scripts keeps them after a pull. To write them
 again, run these commands in Git Bash, at the root of the checkout. They discard
@@ -552,8 +587,12 @@ git checkout -- '*.sh' .githooks scripts/server-hooks/post-receive
 
 ### Brevo Plugin Local Setup
 
-Git does not track the sendinblue plugin. A fresh clone does not have it. Do
-these steps once per clone, after the stack runs:
+Git does not track the sendinblue plugin. A fresh clone does not have it. The
+full level of `scripts/setup.sh` does steps 1 to 6 for you. It keeps settings
+that have a value. It does not add `BREVO_API_HOST` to an existing `.env`, so do
+step 6 then. After a plugin update, do step 3 yourself.
+
+For a manual setup, do these steps once per clone, after the stack runs:
 
 1. Install the sendinblue plugin, version 1.8.0 or later, with the plugin
    manager (Admin → Spice Shaker). Run its pending migrations on the plugin
@@ -689,6 +728,9 @@ the browser cannot parse the JSON message. Test and production have
 
 ### Development Setup
 
+These are the manual steps. Use them only if you cannot use the
+[setup script](#setup-script).
+
 1. **Get Database Credentials**:
 
    Put local development database credentials in `.env` (step 2). The app
@@ -740,7 +782,8 @@ the browser cannot parse the JSON message. Test and production have
    # Copy the test database template
    cp .env.test.local.sample .env.test.local
 
-   # Edit with your test database password (other fields are pre-filled)
+   # Set DB_USER and DB_PASS to the values in .env.
+   # The sample already sets DB_NAME=elanregi_spice_test.
    nano .env.test.local
 
    # Set secure permissions
