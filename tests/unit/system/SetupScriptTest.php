@@ -37,7 +37,7 @@ final class SetupScriptTest extends TestCase
     }
 
     // ------------------------------------------------------------------
-    // Levels and order
+    // Order of the steps
     // ------------------------------------------------------------------
 
     public function testFullRunOnFreshCloneCallsStepsInOrderAndExitsZero(): void
@@ -65,26 +65,6 @@ final class SetupScriptTest extends TestCase
         self::assertStringContainsString("The setup is complete.\nSite: http://localhost:8001/", $result['out']);
     }
 
-    public function testBasicRunLeavesOutUpstreamTestsAndNeverCallsDocker(): void
-    {
-        $result = $this->fixture->run(['--basic']);
-
-        self::assertSame(0, $result['status'], $result['all']);
-        self::assertSame(
-            [
-                'composer install --no-interaction --no-progress',
-                'npm install --no-audit --no-fund',
-                'npm run build',
-                'composer test:quick:no-upstream',
-            ],
-            $this->fixture->calls()
-        );
-        self::assertSame('.githooks', $this->fixture->git(['config', 'core.hooksPath']));
-        self::assertFalse($this->fixture->exists('.env'));
-        self::assertStringContainsString('run scripts/setup.sh without --basic', $result['out']);
-        self::assertStringContainsString('SKIP_INTEGRATION_GATE=1 git push', $result['out']);
-    }
-
     public function testHelpOptionShowsUsageAndChangesNothing(): void
     {
         $before = $this->fixture->snapshot();
@@ -105,6 +85,7 @@ final class SetupScriptTest extends TestCase
     {
         return [
             'unknown option' => [['--verbose'], "Unknown option '--verbose'"],
+            'removed basic level' => [['--basic'], "Unknown option '--basic'"],
             'value missing at end' => [['--admin-email'], 'Option --admin-email needs a value'],
             'value is another option' => [['--admin-username', '--check'], 'Option --admin-username needs a value'],
             'empty value' => [['--admin-password-file='], 'Option --admin-password-file needs a value'],
@@ -113,7 +94,6 @@ final class SetupScriptTest extends TestCase
             'username too short' => [['--admin-username', 'abcd'], 'must have 5 to 30 characters'],
             'username too long' => [['--admin-username', str_repeat('a', 31)], 'must have 5 to 30 characters'],
             'username with shell text' => [['--admin-username', 'admin;id'], 'must have 5 to 30 characters'],
-            'admin option at basic level' => [['--basic', '--admin-email', 'a@example.com'], 'has no effect with --basic'],
             'password file missing' => [['--admin-password-file', '/nonexistent/pw'], 'Cannot read the password file'],
             'password file is a directory' => [['--admin-password-file', 'scripts'], 'Cannot read the password file'],
         ];
@@ -167,57 +147,45 @@ final class SetupScriptTest extends TestCase
     // Preflight: tools
     // ------------------------------------------------------------------
 
-    /** @return array<string, array{list<string>, list<string>, string}> */
+    /** @return array<string, array{list<string>, string}> */
     public static function missingTools(): array
     {
         return [
-            'git' => [[], ['git'], '  - git. Get it:'],
-            'curl' => [[], ['curl'], '  - curl. Get it:'],
-            'unzip' => [[], ['unzip'], '  - unzip. Get it:'],
-            'checksum tools' => [[], ['sha256sum', 'shasum'], '  - sha256sum or shasum. Get it:'],
-            'docker' => [[], ['docker'], '  - docker. Get it:'],
-            'node' => [[], ['node'], '  - node 20 or later. Get it:'],
-            'npm' => [[], ['npm'], '  - npm. It comes with Node.js.'],
-            'php at basic level' => [['--basic'], ['php'], '  - php 8.5 or later. Get it:'],
-            'composer at basic level' => [['--basic'], ['composer'], '  - composer. Get it:'],
+            'git' => [['git'], '  - git. Get it:'],
+            'curl' => [['curl'], '  - curl. Get it:'],
+            'unzip' => [['unzip'], '  - unzip. Get it:'],
+            'checksum tools' => [['sha256sum', 'shasum'], '  - sha256sum or shasum. Get it:'],
+            'docker' => [['docker'], '  - docker. Get it:'],
+            'node' => [['node'], '  - node 20 or later. Get it:'],
+            'npm' => [['npm'], '  - npm. It comes with Node.js.'],
         ];
     }
 
-    /**
-     * @param list<string> $arguments
-     * @param list<string> $tools
-     */
+    /** @param list<string> $tools */
     #[DataProvider('missingTools')]
-    public function testMissingToolIsNamedAndNothingChanges(array $arguments, array $tools, string $message): void
+    public function testMissingToolIsNamedAndNothingChanges(array $tools, string $message): void
     {
         $this->fixture->removeTool(...$tools);
 
-        $this->assertStopsWithoutChange($arguments, [], $message);
+        $this->assertStopsWithoutChange([], [], $message);
     }
 
-    /** @return array<string, array{list<string>, string, string, string}> */
+    /** @return array<string, array{string, string, string}> */
     public static function unusableTools(): array
     {
         return [
-            'old node' => [[], 'node_version', 'v18.19.0', "node 20 or later (found 'v18.19.0')"],
-            'Compose 1' => [[], 'compose_version', '1.29.2', 'Docker Compose 2 or later'],
-            'daemon down' => [[], 'fail_info', '', 'A Docker daemon that runs'],
-            'old php' => [['--basic'], 'php_old', '', "php 8.5 or later (found '8.4.0')"],
-            'php with no zip extension' => [['--basic'], 'php_no_zip', '', 'The PHP extension zip'],
+            'old node' => ['node_version', 'v18.19.0', "node 20 or later (found 'v18.19.0')"],
+            'Compose 1' => ['compose_version', '1.29.2', 'Docker Compose 2 or later'],
+            'daemon down' => ['fail_info', '', 'A Docker daemon that runs'],
         ];
     }
 
-    /** @param list<string> $arguments */
     #[DataProvider('unusableTools')]
-    public function testUnusableToolIsNamedAndNothingChanges(
-        array $arguments,
-        string $state,
-        string $value,
-        string $message
-    ): void {
+    public function testUnusableToolIsNamedAndNothingChanges(string $state, string $value, string $message): void
+    {
         $this->fixture->set($state, $value);
 
-        $this->assertStopsWithoutChange($arguments, [], $message);
+        $this->assertStopsWithoutChange([], [], $message);
     }
 
     public function testTwoMissingToolsAreBothNamedInOneRun(): void
@@ -463,6 +431,18 @@ final class SetupScriptTest extends TestCase
         self::assertSame(0, $result['status'], $result['all']);
         $this->assertCalled('^docker ps -a .*project=second ');
         $this->assertNotCalled('project=repo');
+    }
+
+    /** Docker Compose makes this change to a folder name: lower case, no dot, no leading `_`. */
+    public function testProjectNameFromTheFolderNameIsTheNameThatComposeUses(): void
+    {
+        $this->fixture->remove();
+        $this->fixture = new SetupFixture('_My.Registry');
+
+        $result = $this->fixture->run();
+
+        self::assertSame(0, $result['status'], $result['all']);
+        $this->assertCalled('^docker ps -a .*project=myregistry ');
     }
 
     /** Without the line in .env, a later `docker compose up` uses the other project. */
@@ -1293,19 +1273,6 @@ final class SetupScriptTest extends TestCase
         $this->assertNotCalled('compose (ps|exec|up)');
     }
 
-    public function testCheckAtBasicLevelReportsOnlyBasicGaps(): void
-    {
-        $before = $this->fixture->snapshot();
-
-        $result = $this->fixture->run(['--basic', '--check']);
-
-        self::assertSame(1, $result['status'], $result['all']);
-        self::assertStringContainsString('Not set up: The PHP dependencies', $result['out']);
-        self::assertStringNotContainsString('.env', $result['out']);
-        self::assertSame($before, $this->fixture->snapshot());
-        self::assertSame([], $this->fixture->calls());
-    }
-
     // ------------------------------------------------------------------
     // Platforms, manual steps, bash 3.2
     // ------------------------------------------------------------------
@@ -1426,23 +1393,30 @@ final class SetupScriptTest extends TestCase
     // Pre-commit hook: groups of the unit tests
     // ------------------------------------------------------------------
 
-    /** @return array<string, array{string, bool, list<string>}> */
+    /** @return array<string, array{string, list<string>}> */
     public static function stagedFiles(): array
     {
         return [
-            'PHP file, no UserSpice' => ['app/page.php', false, ['known-broken', 'requires-upstream-install', 'setup-script']],
-            'PHP file, with UserSpice' => ['app/page.php', true, ['known-broken', 'setup-script']],
-            'only a setup library' => ['scripts/lib/setup-new.sh', true, ['known-broken']],
-            'setup test' => ['tests/unit/system/SetupScriptTest.php', true, ['known-broken']],
-            'stub with no extension' => ['tests/fixtures/setup/stubs/new', true, ['known-broken']],
+            'PHP file' => ['app/page.php', ['known-broken', 'setup-script']],
+            'setup script' => ['scripts/setup.sh', ['known-broken']],
+            'only a setup library' => ['scripts/lib/setup-new.sh', ['known-broken']],
+            'setup PHP helper' => ['scripts/setup/db-state.php', ['known-broken']],
+            'git hooks script' => ['scripts/setup-git-hooks.sh', ['known-broken']],
+            'schema script' => ['scripts/provision-schema.sh', ['known-broken']],
+            'ignore file' => ['.gitignore', ['known-broken']],
+            'pre-commit hook' => ['.githooks/pre-commit', ['known-broken']],
+            'setup test' => ['tests/unit/system/SetupScriptTest.php', ['known-broken']],
+            'setup fixture' => ['tests/Support/SetupFixture.php', ['known-broken']],
+            'stub with no extension' => ['tests/fixtures/setup/stubs/new', ['known-broken']],
         ];
     }
 
     /** @param list<string> $excluded */
     #[DataProvider('stagedFiles')]
-    public function testPreCommitHookExcludesOnlyTheGroupsThatDoNotApply(string $file, bool $userSpice, array $excluded): void
+    public function testPreCommitHookExcludesOnlyTheGroupsThatDoNotApply(string $file, array $excluded): void
     {
-        $this->prepareHook($file, $userSpice);
+        $this->prepareHook();
+        $this->stageChange($file);
 
         $result = $this->fixture->run([], [], '.githooks/pre-commit');
 
@@ -1453,19 +1427,50 @@ final class SetupScriptTest extends TestCase
         );
     }
 
-    public function testPreCommitHookSaysWhenItLeavesOutTheUpstreamTests(): void
+    /** @return array<string, array{list<string>}> */
+    public static function removedSetupFiles(): array
     {
-        $this->prepareHook('app/page.php', false);
+        return [
+            'deleted' => [['rm', '--quiet', 'scripts/provision-schema.sh']],
+            'renamed to a path outside the setup files' => [['mv', 'scripts/provision-schema.sh', 'scripts/schema.sh']],
+        ];
+    }
+
+    /** @param list<string> $gitCommand */
+    #[DataProvider('removedSetupFiles')]
+    public function testPreCommitHookRunsTheSetupTestsWhenASetupFileGoes(array $gitCommand): void
+    {
+        $this->prepareHook();
+        $this->fixture->git($gitCommand);
 
         $result = $this->fixture->run([], [], '.githooks/pre-commit');
 
         self::assertSame(0, $result['status'], $result['all']);
-        self::assertStringContainsString('requires-upstream-install are NOT run', $result['all']);
+        self::assertSame(
+            'phpunit --testsuite=Unit --exclude-group known-broken',
+            $this->fixture->stateContent('phpunit_call')
+        );
+    }
+
+    public function testPreCommitHookFailureAdviceNamesTheCommandThatItRan(): void
+    {
+        $this->prepareHook();
+        $this->fixture->write('vendor/bin/phpunit', "#!/bin/sh\nexit 1\n");
+        $this->stageChange('app/page.php');
+
+        $result = $this->fixture->run([], [], '.githooks/pre-commit');
+
+        self::assertSame(1, $result['status'], $result['all']);
+        self::assertStringContainsString(
+            "Run 'vendor/bin/phpunit --testsuite=Unit --exclude-group known-broken --exclude-group setup-script' to verify.",
+            $result['out']
+        );
     }
 
     public function testPreCommitHookRunsNoUnitTestsForAnotherShellScript(): void
     {
-        $this->prepareHook('scripts/other.sh', true);
+        $this->prepareHook();
+        $this->stageChange('scripts/other.sh');
 
         $result = $this->fixture->run([], [], '.githooks/pre-commit');
 
@@ -1597,10 +1602,8 @@ final class SetupScriptTest extends TestCase
             SH);
     }
 
-    private function prepareHook(string $stagedFile, bool $userSpice): void
+    private function prepareHook(): void
     {
-        $this->fixture->write($stagedFile, "content\n");
-        $this->fixture->git(['add', '-f', $stagedFile]);
         $this->fixture->write('composer.json', '{}');
         $this->fixture->write('vendor/bin/phpunit', <<<'SH'
             #!/bin/sh
@@ -1608,9 +1611,17 @@ final class SetupScriptTest extends TestCase
 
             SH);
         chmod($this->fixture->repo . '/vendor/bin/phpunit', 0755);
-        if ($userSpice) {
-            $this->fixture->write('users/includes/user_spice_ver.php', "<?php\n");
-        }
+    }
+
+    /**
+     * Appends, because the file can be the hook that the test then runs. The
+     * hook ends with no newline, so the added text starts with one.
+     */
+    private function stageChange(string $file): void
+    {
+        $content = $this->fixture->exists($file) ? $this->fixture->read($file) : '';
+        $this->fixture->write($file, $content . "\n# changed\n");
+        $this->fixture->git(['add', '-f', $file]);
     }
 
     private function writeEnvFiles(): void

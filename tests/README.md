@@ -464,9 +464,6 @@ aren't tracked).
   miss in CI output; an explicit skip is visible and self-explanatory).
 - `composer test:quick`/`composer test:regression` (no `:ci` suffix) still run these tests, so a
   developer with a full local UserSpice install gets real verification when running the full suite.
-- `composer test:quick:no-upstream` also leaves this group out. `scripts/setup.sh --basic`
-  runs it, because that level has no UserSpice files.
-- The pre-commit hook leaves this group out when `users/includes/user_spice_ver.php` is missing.
 - `/finish-milestone`'s known-broken check does **not** apply to this group — there's nothing to
   resolve or report on, it's a standing, intentional environment split.
 
@@ -476,9 +473,11 @@ aren't tracked).
 minute in the app container, but some minutes on macOS.
 
 - The pre-commit hook excludes the group unless one of these files is staged: `scripts/setup.sh`,
-  `scripts/lib/setup-*.sh`, `scripts/setup/`, the test, `tests/Support/SetupFixture.php`,
-  `tests/fixtures/setup/` or `.githooks/pre-commit`.
-- `composer test:quick`, `composer test:quick:no-upstream` and CI (`test:quick:ci`) run the group.
+  `scripts/lib/setup-*.sh`, `scripts/setup/`, `scripts/setup-git-hooks.sh`,
+  `scripts/provision-schema.sh`, the test, `tests/Support/SetupFixture.php`,
+  `tests/fixtures/setup/`, `.githooks/pre-commit` or `.gitignore`. A delete or a rename of one
+  of these files also counts.
+- `composer test:quick` and CI (`test:quick:ci`) run the group.
 - To run only this group: `vendor/bin/phpunit -c phpunit-unit.xml --group setup-script`
 
 ## The `regression` Group Exclusion in `test:quick:ci` — Keeping the Two CI Steps Disjoint

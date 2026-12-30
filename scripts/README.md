@@ -12,23 +12,26 @@ procedure and the manual steps, see
 [ENVIRONMENT.md, "Setup Script"](../docs/development/ENVIRONMENT.md#setup-script).
 
 ```bash
-./scripts/setup.sh              # full level
-./scripts/setup.sh --basic      # no Docker, no database
+./scripts/setup.sh              # make the site
 ./scripts/setup.sh --check      # report only, change nothing
 ./scripts/setup.sh --admin-email you@example.com --admin-password-file ~/admin-password
 ```
 
-**Levels:**
+**Needed on the host:**
 
-| Level | Needs on the host | Result |
-| --- | --- | --- |
-| Full (default) | git, Node.js 20 or later, npm, curl, unzip, `sha256sum` or `shasum`, Docker with Compose 2 or later | The site in Docker, both databases, an admin account. Ends with `composer test:quick` |
-| `--basic` | git, Node.js 20 or later, npm, PHP 8.5 or later with the `zip` extension, Composer | Dependencies, frontend build, git hooks. Ends with `composer test:quick:no-upstream` |
+- git
+- Node.js 20 or later, and npm
+- curl and unzip
+- `sha256sum` or `shasum`
+- Docker with Compose 2 or later
+
+**Result:** the site in Docker, both databases and an admin account. The script
+ends with `composer test:quick`.
 
 The script installs none of these tools. It names each missing tool, tells you
 how to get it, and stops before it changes anything.
 
-The full level does these steps in order:
+The script does these steps in order:
 
 1. Creates `.env` and `.env.test.local` (mode 600), with a random database
    password. It adds `APP_UID` and `APP_GID` to a new `.env` when your IDs are
@@ -55,22 +58,20 @@ file that exists. It does not install the UserSpice `install/` folder.
 
 | Option | Effect |
 | --- | --- |
-| `--basic` | Run the basic level |
 | `--check` | Report what is missing and change nothing |
 | `--admin-email <address>` | Admin email. Default: `admin@example.com` |
 | `--admin-username <name>` | Admin username, 5 to 30 characters: letters, digits, `.`, `_`, `-`. Default: `admin` |
 | `--admin-password-file <path>` | File that holds the admin password |
 | `-h`, `--help` | Show the help |
 
-An option value can follow a space or `=`. The three admin options are errors
-with `--basic`, because that level makes no account.
+An option value can follow a space or `=`.
 
-**Check mode:** `--check` reports missing tools, refusals, dependencies, the
-frontend build and the git hooks. At the full level, it also reports env files,
-UserSpice and plugins. It reads the databases only when the `app` container runs.
-It then reports old migrations and plugins that are not active. For the
-development database, it also reports a missing admin account, site language or
-`email` row. It does not run tests or request the site. Exit code 0 means that it found nothing missing. Exit code 1
+**Check mode:** `--check` reports missing tools, refusals, env files, UserSpice,
+plugins, dependencies, the frontend build and the git hooks. It reads the
+databases only when the `app` container runs. It then reports old migrations and
+plugins that are not active. For the development database, it also reports a
+missing admin account, site language or `email` row. It does not run tests or
+request the site. Exit code 0 means that it found nothing missing. Exit code 1
 means that something is missing or that a check failed.
 
 **Admin password:** use one of these methods. There is no password option,
@@ -107,25 +108,25 @@ After a failed run, correct the cause and run the script again.
 
 **Refusals:** the script stops before any change in these cases.
 
-| Case | Levels |
-| --- | --- |
-| You are `root` | Both |
-| The folder is not a git clone | Both |
-| The system is not macOS or Linux (WSL2 counts as Linux) | Both |
-| On WSL2, the clone is under `/mnt/<drive>/` | Both |
-| You run it inside a container | Full |
-| `DB_HOST` is not `db`, in `.env` or `.env.test.local` | Full |
-| `US_ENVIRONMENT` is not `development`, or `.env` does not set it | Full |
-| `DOCKER_HOST` or the Docker context is not a local `unix://` socket | Full |
-| A `DB_HOST`, `DB_PORT` or `DB_NAME` line has quotes, spaces or a comment, or appears twice | Full |
-| A `DB_USER` or `DB_PASS` line has quotes, spaces, a comment, `#`, `$` or `\`, or appears twice | Full |
-| `DB_USER` or `DB_PASS` has no value, or `DB_USER` is the example value `database_user` | Full |
-| The test database name has no `test`, or is the site database name | Full |
-| `APP_HOST_PORT` is not a port number | Full |
-| The containers of the Compose project belong to another folder | Full |
-| The Compose project has a database volume, and neither env file exists | Full |
-| `users/` holds a different UserSpice version | Full |
-| A plugin folder in `usersc/plugins/` is not complete | Full |
+| Case |
+| --- |
+| You are `root` |
+| The folder is not a git clone |
+| The system is not macOS or Linux (WSL2 counts as Linux) |
+| On WSL2, the clone is under `/mnt/<drive>/` |
+| You run it inside a container |
+| `DB_HOST` is not `db`, in `.env` or `.env.test.local` |
+| `US_ENVIRONMENT` is not `development`, or `.env` does not set it |
+| `DOCKER_HOST` or the Docker context is not a local `unix://` socket |
+| A `DB_HOST`, `DB_PORT` or `DB_NAME` line has quotes, spaces or a comment, or appears twice |
+| A `DB_USER` or `DB_PASS` line has quotes, spaces, a comment, `#`, `$` or `\`, or appears twice |
+| `DB_USER` or `DB_PASS` has no value, or `DB_USER` is the example value `database_user` |
+| The test database name has no `test`, or is the site database name |
+| `APP_HOST_PORT` is not a port number |
+| The containers of the Compose project belong to another folder |
+| The Compose project has a database volume, and neither env file exists |
+| `users/` holds a different UserSpice version |
+| A plugin folder in `usersc/plugins/` is not complete |
 
 **Two clones on one computer:** Docker Compose names the project after the
 folder, in lower case. Two folders with the name `registry` would share the

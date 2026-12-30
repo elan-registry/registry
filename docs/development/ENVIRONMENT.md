@@ -388,13 +388,7 @@ At the end, the script shows the site URL and the steps that remain manual. For
 a new admin account with no given password, it also shows the password. Save it,
 because the script does not show it again.
 
-| Level | Command | Use it when | Unit tests that it runs |
-| --- | --- | --- | --- |
-| Full | `./scripts/setup.sh` | You need the site | `composer test:quick` |
-| Basic | `./scripts/setup.sh --basic` | You have no Docker. Needs PHP 8.5 with the `zip` extension and Composer on the host | `composer test:quick:no-upstream` |
-
-The basic level has no UserSpice files. Its command leaves out only the
-`known-broken` and `requires-upstream-install` test groups.
+The script ends with `composer test:quick`.
 
 For the options, `--check`, the refusals and the old-volume case, see
 [scripts/README.md, "setup.sh"](../../scripts/README.md#setupsh).
@@ -587,10 +581,10 @@ git checkout -- '*.sh' .githooks scripts/server-hooks/post-receive
 
 ### Brevo Plugin Local Setup
 
-Git does not track the sendinblue plugin. A fresh clone does not have it. The
-full level of `scripts/setup.sh` does steps 1 to 6 for you. It keeps settings
-that have a value. It does not add `BREVO_API_HOST` to an existing `.env`, so do
-step 6 then. After a plugin update, do step 3 yourself.
+Git does not track the sendinblue plugin. A fresh clone does not have it.
+`scripts/setup.sh` does steps 1 to 6 for you. It keeps settings that have a
+value. It does not add `BREVO_API_HOST` to an existing `.env`, so do step 6
+then. After a plugin update, do step 3 yourself.
 
 For a manual setup, do these steps once per clone, after the stack runs:
 

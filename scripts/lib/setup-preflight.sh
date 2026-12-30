@@ -95,21 +95,6 @@ check_node() {
     command -v npm >/dev/null 2>&1 || missing_tool "npm. It comes with Node.js. Get it: ${how}"
 }
 
-check_php() {
-    local how
-    how="$(get_tool "brew install php@${SETUP_MIN_PHP} && brew link php@${SETUP_MIN_PHP} --force --overwrite" \
-        "https://www.php.net/downloads (version ${SETUP_MIN_PHP} or later)")"
-    if ! command -v php >/dev/null 2>&1; then
-        missing_tool "php ${SETUP_MIN_PHP} or later. Get it: ${how}"
-    elif ! php_is_current; then
-        missing_tool "php ${SETUP_MIN_PHP} or later (found '$(php -r 'echo PHP_VERSION;' 2>/dev/null || true)'). Get it: ${how}"
-    elif ! php -r 'exit(extension_loaded("zip") ? 0 : 1);' >/dev/null 2>&1; then
-        # The unit tests make zip files.
-        missing_tool "The PHP extension zip. Get it: $(get_tool "brew reinstall php@${SETUP_MIN_PHP}" "install the package php${SETUP_MIN_PHP}-zip")"
-    fi
-    need_command composer 'brew install composer' 'https://getcomposer.org/download/'
-}
-
 is_local_endpoint() {
     [[ "$1" == unix://* ]]
 }
@@ -153,10 +138,6 @@ check_docker() {
 check_tools() {
     need_command git 'brew install git' 'install the package git'
     check_node
-    if [[ "${LEVEL}" == basic ]]; then
-        check_php
-        return 0
-    fi
     need_command curl 'brew install curl' 'install the package curl'
     need_command unzip 'brew install unzip' 'install the package unzip'
     if ! command -v sha256sum >/dev/null 2>&1 && ! command -v shasum >/dev/null 2>&1; then
@@ -395,7 +376,6 @@ check_guards() {
     if command -v git >/dev/null 2>&1 && ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
         refuse "${REPO_ROOT} is not a git clone. Get the code with git clone, not as a zip file."
     fi
-    [[ "${LEVEL}" == full ]] || return 0
 
     if [[ -e "${SETUP_DOCKERENV_PATH:-/.dockerenv}" ]]; then
         refuse "This is a container. Run the script on the host. It starts the containers."
@@ -507,19 +487,17 @@ check_databases() {
 
 report_check() {
     print_problems
-    if [[ "${LEVEL}" == full ]]; then
-        [[ -e .env ]] || gap "The file .env."
-        [[ -e .env.test.local ]] || gap "The file .env.test.local."
-        if [[ ! -e users/includes/user_spice_ver.php ]]; then
-            gap "UserSpice ${USERSPICE_VERSION} (users/)."
-        elif ! userspice_is_complete; then
-            gap "UserSpice, which has no record of a complete copy. The setup adds the missing files and keeps the others."
-        fi
-        check_plugins
+    [[ -e .env ]] || gap "The file .env."
+    [[ -e .env.test.local ]] || gap "The file .env.test.local."
+    if [[ ! -e users/includes/user_spice_ver.php ]]; then
+        gap "UserSpice ${USERSPICE_VERSION} (users/)."
+    elif ! userspice_is_complete; then
+        gap "UserSpice, which has no record of a complete copy. The setup adds the missing files and keeps the others."
     fi
+    check_plugins
     check_dependencies
     # With a problem above, the containers can belong to a different target.
-    if [[ "${LEVEL}" == full && ${#MISSING_TOOLS[@]} -eq 0 && ${#REFUSALS[@]} -eq 0 ]]; then
+    if [[ ${#MISSING_TOOLS[@]} -eq 0 && ${#REFUSALS[@]} -eq 0 ]]; then
         check_databases
     fi
     if [[ ${#MISSING_TOOLS[@]} -gt 0 || ${#REFUSALS[@]} -gt 0 || ${GAP_COUNT} -gt 0 ]]; then

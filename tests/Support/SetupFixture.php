@@ -44,14 +44,15 @@ final class SetupFixture
     /** @var array<string, string> Pin name to value. */
     public array $pins = [];
 
-    public function __construct()
+    /** @param string $folder Folder name of the clone. Docker Compose names the project after it. */
+    public function __construct(string $folder = 'repo')
     {
         $this->sourceRoot = dirname(__DIR__, 2);
 
         $base = sys_get_temp_dir() . '/setup-fixture-' . bin2hex(random_bytes(6));
         $this->makeDirectory($base);
         $this->root = (string) realpath($base);
-        $this->repo = $this->root . '/repo';
+        $this->repo = $this->root . '/' . $folder;
         $this->bin = $this->root . '/bin';
         $this->state = $this->root . '/state';
         $this->downloads = $this->root . '/downloads';
