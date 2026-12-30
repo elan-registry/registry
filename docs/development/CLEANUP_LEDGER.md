@@ -143,9 +143,17 @@ after an item is written.
 
 - [ ] No test covers the `down()` refusal (~L45) that protects color values longer than 25 characters, including `cars_hist` rows, from truncation. `tests/integration/database/CarVerificationTimestampMigrationTest.php` shows the pattern (found in /flow:finish-milestone v2.34.0)
 
+### `docs/development/CLASSES.md`
+
+- [ ] The links to the wiki pages `/Architecture` and `/Integration` near the end are dead. Use `Elan-Registry-Architecture-and-Database-Design` and `Customization-and-Integration-Patterns` (found in #2920)
+
 ### `docs/development/QUICK_REFERENCE.md`
 
 - [ ] The "Tests fail" row says "PHP 8.2 or later". The floor is PHP 8.5 (`composer.json`). Change the version (found in #2919)
+
+### `docs/development/adr/ADR-013-pdf-reference-library-storage.md`
+
+- [ ] The link to the wiki page `/Integration` is dead. Use `Customization-and-Integration-Patterns` (found in #2920)
 
 ### `tests/integration/database/SetupDbStateTest.php`
 
