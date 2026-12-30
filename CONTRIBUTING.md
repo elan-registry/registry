@@ -46,6 +46,7 @@ tests, which need these PHP extensions: curl, exif, gd, mbstring, XML and zip.
 ### Windows (WSL2)
 
 Development on Windows, including WSL2, is untested and unsupported.
+These notes are not tested.
 
 Turn on the
 [Docker Desktop WSL integration](https://docs.docker.com/desktop/features/wsl/)
