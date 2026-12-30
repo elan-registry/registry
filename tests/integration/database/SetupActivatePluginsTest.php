@@ -119,7 +119,7 @@ final class SetupActivatePluginsTest extends TestCase
     public function testActivatePluginsValuesThatAreSetAreKept(): void
     {
         $pdo = $this->newSandbox();
-        $pdo->exec("UPDATE settings SET default_language = 'de-DE'");
+        $pdo->exec("UPDATE settings SET default_language = 'de-DE', cron_ip = '203.0.113.7'");
         $pdo->exec("INSERT INTO plg_sendinblue (id, `from`, reply, `key`, from_name)
                     VALUES (1, 'me@real.example', 're@real.example', 'real-key', 'Real Name')");
         $pdo->exec("ALTER TABLE plg_sendinblue ADD COLUMN tag_mode VARCHAR(10) NOT NULL DEFAULT 'off'");
@@ -135,6 +135,7 @@ final class SetupActivatePluginsTest extends TestCase
 
         self::assertSame(0, $result['exit'], $result['stderr']);
         self::assertSame('de-DE', $this->value('SELECT default_language FROM settings'));
+        self::assertSame('203.0.113.7', $this->value('SELECT cron_ip FROM settings'));
         self::assertSame(
             [[
                 'key' => 'real-key',
@@ -208,6 +209,44 @@ final class SetupActivatePluginsTest extends TestCase
         self::assertSame('en-US', $this->value('SELECT default_language FROM settings'));
     }
 
+    /** @return iterable<string, array{string}> SQL value of an empty settings.cron_ip */
+    public static function emptyCronIpProvider(): iterable
+    {
+        yield 'NULL' => ['NULL'];
+        yield 'empty string' => ["''"];
+    }
+
+    /** An empty cron_ip lets each caller run users/cron/cron.php. */
+    #[DataProvider('emptyCronIpProvider')]
+    public function testActivatePluginsEmptyCronIpBecomesOff(string $empty): void
+    {
+        $pdo = $this->newSandbox();
+        $pdo->exec("UPDATE settings SET cron_ip = {$empty}");
+
+        $result = $this->activate();
+
+        self::assertSame(0, $result['exit'], $result['stderr']);
+        self::assertSame('off', $this->value('SELECT cron_ip FROM settings'));
+    }
+
+    #[DataProvider('emptyCronIpProvider')]
+    public function testCheckReportsAnEmptyCronIp(string $empty): void
+    {
+        $pdo = $this->newSandbox();
+        self::assertSame(0, $this->helper('create-admin.php', ['--env-file', $this->envFile()])['exit']);
+        self::assertSame(0, $this->activate()['exit']);
+        $pdo->exec("UPDATE settings SET cron_ip = {$empty}");
+        $before = $this->contentOfEachTable();
+
+        $result = $this->check('site');
+
+        self::assertSame(
+            [0, "The cron allowlist (settings.cron_ip) is empty, so each caller can run cron.php.\n", ''],
+            array_values($result)
+        );
+        self::assertSame($before, $this->contentOfEachTable());
+    }
+
     /**
      * The integration tests expect a test database with none of these values.
      */
@@ -220,6 +259,7 @@ final class SetupActivatePluginsTest extends TestCase
         self::assertSame(0, $result['exit'], $result['stderr']);
         self::assertSame([0, '', ''], array_values($this->check('tests')));
         self::assertNull($this->value('SELECT default_language FROM settings'));
+        self::assertNull($this->value('SELECT cron_ip FROM settings'));
         self::assertSame(0, (int) $this->value('SELECT COUNT(*) FROM email'));
         self::assertSame(
             0,
@@ -336,6 +376,7 @@ final class SetupActivatePluginsTest extends TestCase
                 'There is no admin account. User id 1 is noowner.',
                 'The site language (settings.default_language) is not set.',
                 'The email table has no settings row.',
+                'The cron allowlist (settings.cron_ip) is empty, so each caller can run cron.php.',
                 'The sendinblue installer did not record one active plugin. us_plugins has: no row.',
                 'The getsettings installer did not register its hook for login.php.',
                 'The autoassignun installer did not register its hook for joinAttempt.',
@@ -479,7 +520,7 @@ final class SetupActivatePluginsTest extends TestCase
             'hooks' => $this->rows('SELECT * FROM us_plugin_hooks ORDER BY id'),
             'sendinblue' => $this->rows('SELECT * FROM plg_sendinblue ORDER BY id'),
             'email' => $this->rows('SELECT * FROM email ORDER BY id'),
-            'language' => $this->rows('SELECT default_language FROM settings'),
+            'settings' => $this->rows('SELECT default_language, cron_ip FROM settings'),
             'ini' => $this->ini(),
         ];
     }

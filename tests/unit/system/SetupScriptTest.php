@@ -1340,7 +1340,7 @@ final class SetupScriptTest extends TestCase
         self::assertSame(0, $result['status'], $result['all']);
         $steps = (string) strstr($result['out'], 'Steps that you must do yourself');
         foreach (
-            ['Real email', 'Turnstile', 'Scheduled jobs', 'Git hooks: install PHP 8.5', 'install pre-commit', 'Browser tests']
+            ['do not use a live Brevo key', 'Turnstile', 'Scheduled jobs', 'Git hooks: install PHP 8.5', 'install pre-commit', 'Browser tests']
             as $step
         ) {
             self::assertStringContainsString($step, $steps);

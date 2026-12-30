@@ -9,7 +9,7 @@ helps owners around the world communicate.
 
 ## Tech Stack
 
-PHP 8.2+ · MySQL 8.0+ · UserSpice 6 · Bootstrap 5.3 · Cloudflare
+PHP 8.5+ · MySQL 8.0+ · UserSpice 6 · Bootstrap 5.3 · Cloudflare
 
 ## Features
 
@@ -22,31 +22,11 @@ PHP 8.2+ · MySQL 8.0+ · UserSpice 6 · Bootstrap 5.3 · Cloudflare
 
 ## Developer Setup
 
-### Requirements
+To set up a local site and send a change, read
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
-- PHP 8.2+, MySQL 8.0+, Composer, Node.js
-- Google Maps API Key (map display + geocoding)
-- Cloudflare Turnstile Keys (spam protection)
-- Brevo API Key or SMTP config (email delivery)
-- UserSpice 6 installed — [userspice.com](https://userspice.com)
-- UserSpice AI - [userspice.ai](https://userspice.ai)
-
-### Quick Start
-
-```bash
-git clone https://github.com/elan-registry/registry.git
-cd registry
-./scripts/setup.sh
-```
-
-The script makes a local site in Docker. It names each missing tool before it
-changes anything. See
-[ENVIRONMENT.md, "Setup Script"](docs/development/ENVIRONMENT.md#setup-script)
-for the needed tools.
-
-For full installation steps, see the [Registry Installation Guide](https://github.com/elan-registry/registry/wiki/Registry-Installation).
-
-See [ENVIRONMENT.md](docs/development/ENVIRONMENT.md) for full `.env` configuration.
+To install the registry on a server, read the
+[production installation guide](https://github.com/elan-registry/registry/wiki/Registry-Installation-Production).
 
 ## Documentation
 

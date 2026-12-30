@@ -9,9 +9,10 @@ declare(strict_types=1);
  * The script runs each plugin's own install.php, activate.php and migrate.php as
  * user id 1. For the site database, it then sets each setting that is empty or
  * has the stock value, such as the stock verify_url and tag_mode `off`, and keeps
- * each other value. It also writes sendinblue/override.php if that file does not
- * exist. For the test database (--database tests), it sets none of these, because
- * the integration tests expect no Brevo key and no site language. A second run
+ * each other value. It also sets an empty settings.cron_ip to `off`, and writes
+ * sendinblue/override.php if that file does not exist. For the test database
+ * (--database tests), it sets none of these and no site language, because the
+ * integration tests use the plugin tables but expect no settings. A second run
  * enables the required plugins again in plugins.ini.php, because the site does
  * not work without them.
  *
@@ -22,8 +23,8 @@ declare(strict_types=1);
  *
  * --check changes nothing. It prints one line for each item that the database
  * does not have, and nothing when the database is complete. `tests` checks only
- * the plugins. `site` also checks the admin account, the site language and the
- * email row. It does not read plugins.ini.php.
+ * the plugins. `site` also checks the admin account, the site language, cron_ip
+ * and the email row. It does not read plugins.ini.php.
  *
  * --plugins-dir is a test seam. It replaces usersc/plugins/ for this run: the
  * plugin files, plugins.ini.php and override.php. The plugins find their files through
@@ -235,6 +236,9 @@ function setupSiteGaps(PDO $pdo): array
     if ($language === false || (string) $language === '') {
         $gaps[] = 'The site language (settings.default_language) is not set.';
     }
+    if (SetupEnvironment::run($pdo, "SELECT 1 FROM settings WHERE cron_ip IS NULL OR cron_ip = ''")->fetchColumn()) {
+        $gaps[] = 'The cron allowlist (settings.cron_ip) is empty, so each caller can run cron.php.';
+    }
     if (SetupEnvironment::run($pdo, 'SELECT 1 FROM email LIMIT 1')->fetchColumn() === false) {
         $gaps[] = 'The email table has no settings row.';
     }
@@ -258,6 +262,15 @@ function setupConfigureLanguage(PDO $pdo): void
     if (SetupEnvironment::run($pdo, 'SELECT 1 FROM settings LIMIT 1')->fetchColumn() === false) {
         throw new \RuntimeException('The settings table has no row. Provision the schema again.');
     }
+}
+
+/**
+ * Set cron_ip to `off` if it has no value. A fresh database has none, and
+ * CronRequestGate then admits each caller of users/cron/cron.php.
+ */
+function setupConfigureCron(PDO $pdo): void
+{
+    SetupEnvironment::run($pdo, "UPDATE settings SET cron_ip = 'off' WHERE cron_ip IS NULL OR cron_ip = ''");
 }
 
 /**
@@ -388,6 +401,7 @@ if (SetupEnvironment::run($setupPdo, 'SELECT 1 FROM users WHERE id = 1')->fetchC
 // Before users/init.php, which reads the language and the flags once when it starts.
 if ($setupDatabase === 'site') {
     setupConfigureLanguage($setupPdo);
+    setupConfigureCron($setupPdo);
 }
 setupWritePluginFlags("{$setupPluginsDir}/plugins.ini.php");
 

@@ -313,7 +313,7 @@ final class Issue2356EmailFlagMatchSourceRegressionTest extends TestCase
             }
             $this->fail(
                 'users/verify.php is missing. Install the UserSpice users/ tree '
-                    . '(README.md, "Developer Setup", "Requirements": UserSpice 6), then run this test again. '
+                    . '(CONTRIBUTING.md, "Run the setup script"), then run this test again. '
                     . 'Without it, the upstream rows of USERS_EMAIL_WRITERS are not checked.'
             );
         }

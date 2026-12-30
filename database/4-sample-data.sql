@@ -3,6 +3,8 @@
 -- ==================================================================
 -- This script adds a sample user and two sample cars (a production Sprint and
 -- a 26R race car).
+-- It changes no existing user, profile, permission or car row, so it is safe to
+-- run again.
 -- Run AFTER provisioning a schema (scripts/provision-schema.sh) — dev/test-only
 -- sample data, not part of the standard provisioning path.
 -- ==================================================================
@@ -11,10 +13,10 @@
 -- 1. CREATE SAMPLE USER ACCOUNT
 -- ==================================================================
 
--- Add sample user account (ID 2, since admin gets ID 1 in fresh UserSpice)
+-- Add the sample user account with no fixed ID. On a fresh setup, admin has
+-- ID 1 and the `noowner` system account has ID 2.
 -- Based on development admin user but with generic credentials
 INSERT INTO `users` (
-    `id`, 
     `email`, 
     `username`, 
     `password`, 
@@ -50,15 +52,15 @@ INSERT INTO `users` (
     `oauth_tos_accepted`, 
     `language`, 
     `account_mgr`
-) VALUES (
-    2,  -- Next available user ID
+)
+SELECT
     'sample@elanregistry.org',  -- Generic email
     'sample_user',  -- Generic username
     '$2y$13$GdQC.A9Aa54maEU/v1BRgusWsHwjBjomUhMI4lU0Klnjk0DJOFjie',  -- Password: 'password123'
     '$2y$12$/xAft.7hBI7WCEnDyKaQquxq2QAuNfbpt7h7MEb0P7Vsv6UMLs0.m',  -- PIN hash
     'Sample',  -- First name
     'User',  -- Last name
-    1,  -- Standard user permissions
+    1,  -- Not banned (0 means banned). The permission level is set in section 3
     0,  -- Login count (starts at 0)
     1,  -- Account owner
     0,  -- Account ID
@@ -87,11 +89,10 @@ INSERT INTO `users` (
     1,  -- OAuth terms accepted
     'en-US',  -- Language
     0  -- Account manager
-) ON DUPLICATE KEY UPDATE 
-    email = VALUES(email),
-    username = VALUES(username),
-    fname = VALUES(fname),
-    lname = VALUES(lname);
+FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `users` WHERE `username` = 'sample_user');
+
+SET @sample_user_id = (SELECT `id` FROM `users` WHERE `username` = 'sample_user' ORDER BY `id` LIMIT 1);
 
 -- ==================================================================
 -- 2. CREATE SAMPLE USER PROFILE
@@ -99,7 +100,6 @@ INSERT INTO `users` (
 
 -- Add enhanced profile with geographic location data
 INSERT INTO `profiles` (
-    `id`,
     `user_id`, 
     `bio`, 
     `city`, 
@@ -108,9 +108,9 @@ INSERT INTO `profiles` (
     `lat`, 
     `lon`, 
     `website`
-) VALUES (
-    2,  -- Profile ID matches user ID
-    2,  -- User ID reference
+)
+SELECT
+    @sample_user_id,
     'Sample user for testing and demonstration purposes. This user represents a typical Lotus Elan Registry member.',  -- Generic bio
     'Portland',  -- City
     'Oregon',  -- State  
@@ -118,32 +118,30 @@ INSERT INTO `profiles` (
     45.51,  -- Latitude
     -122.68,  -- Longitude
     'https://www.elanregistry.org/'  -- Generic website
-) ON DUPLICATE KEY UPDATE 
-    bio = VALUES(bio),
-    city = VALUES(city),
-    state = VALUES(state),
-    country = VALUES(country),
-    lat = VALUES(lat),
-    lon = VALUES(lon),
-    website = VALUES(website);
+FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `profiles` WHERE `user_id` = @sample_user_id);
 
 -- ==================================================================
 -- 3. SAMPLE USER PERMISSIONS
 -- ==================================================================
 
 -- Add user to standard User permission (permission_id = 1)
--- This is typically handled automatically by UserSpice, but we'll ensure it's set
-INSERT INTO `user_permission_matches` (`user_id`, `permission_id`) VALUES 
-(2, 1)  -- Standard User permission
-ON DUPLICATE KEY UPDATE 
-    user_id = VALUES(user_id),
-    permission_id = VALUES(permission_id);
+-- This is typically handled automatically by UserSpice, but we'll ensure it's set.
+-- The table has no unique key on this pair, so check before the insert.
+INSERT INTO `user_permission_matches` (`user_id`, `permission_id`)
+SELECT @sample_user_id, 1  -- Standard User permission
+FROM DUAL
+WHERE NOT EXISTS (
+    SELECT 1 FROM `user_permission_matches` WHERE `user_id` = @sample_user_id AND `permission_id` = 1
+);
 
 -- ==================================================================
 -- 4. SAMPLE CAR RECORD
 -- ==================================================================
 
--- Add sample cars owned by sample user.
+-- Add sample cars owned by sample user. Each keeps a fixed ID, because
+-- tests/playwright/fixtures.js uses car 1. That file also expects the E2E admin
+-- to own car 1, which this data does not do. A car is added only if its ID is free.
 --
 -- `model` is a pipe-delimited "series|variant|type" string, not a free-text
 -- name — it mirrors `car_models.model_value`. CarValidator::parseModel()
@@ -154,7 +152,7 @@ ON DUPLICATE KEY UPDATE
 -- in `variant`. Both combinations below exist in the `car_models` reference
 -- table and pass ChassisValidator for their year.
 --
--- Car 1: 1973 Sprint FHC (production car, post-1970 YYMMBBXXXXC chassis)
+-- Car 1: 1973 Sprint FHC (production car, 9-character YYMMXXXXC chassis)
 INSERT INTO `cars` (
     `id`,
     `user_id`,
@@ -182,20 +180,21 @@ INSERT INTO `cars` (
     `mtime`,
     `vericode`,
     `last_verified`
-) VALUES (
+)
+SELECT
     1,  -- Car ID 1
-    2,  -- Owned by sample_user (ID 2)
+    @sample_user_id,
     'Sprint|FHC|36',
     'Sprint',
     'FHC',
     1973,
     '36',
-    '7301019999B',  -- Post-1970 format: YYMMBBXXXXC
+    '73081602A',  -- 1972-1974 format: YYMMXXXXC
     'Signal Red',
     'ABC123',
     '2020-01-15',
     'Beautiful restored example with matching numbers. Recent full restoration completed in 2019. Engine rebuilt with unleaded head conversion. Transmission rebuilt. All suspension bushings replaced. New interior and soft top. Car shows excellent and drives beautifully.',
-    '["img_5ff391578e2475.05615196.jpg","img_601c1c88b856c9.16445155.jpg","img_602018826108e6.23256961.jpg"]',  -- Real files in userimages/1/, each with all 5 resized variants
+    '',  -- No image: git does not track the image files in userimages/
     'Sample',    -- Duplicated from user profile for performance
     'User',
     'sample@elanregistry.org',
@@ -209,15 +208,8 @@ INSERT INTO `cars` (
     NOW(),
     'SampleCarVeriCode123',
     NOW()
-) ON DUPLICATE KEY UPDATE
-    model = VALUES(model),
-    series = VALUES(series),
-    variant = VALUES(variant),
-    year = VALUES(year),
-    type = VALUES(type),
-    chassis = VALUES(chassis),
-    color = VALUES(color),
-    engine = VALUES(engine);
+FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `cars` WHERE `id` = 1);
 
 -- Car 2: 1963 26R (race car). Gives the registry a Race-variant car, which
 -- the statistics map classifies into the "26R" bucket — markerClassForSeries()
@@ -252,9 +244,10 @@ INSERT INTO `cars` (
     `mtime`,
     `vericode`,
     `last_verified`
-) VALUES (
+)
+SELECT
     2,  -- Car ID 2
-    2,  -- Owned by sample_user (ID 2)
+    @sample_user_id,
     'S1|Race|26R',
     'S1',
     'Race',
@@ -279,15 +272,8 @@ INSERT INTO `cars` (
     NOW(),
     'SampleCarVeriCode26R',
     NOW()
-) ON DUPLICATE KEY UPDATE
-    model = VALUES(model),
-    series = VALUES(series),
-    variant = VALUES(variant),
-    year = VALUES(year),
-    type = VALUES(type),
-    chassis = VALUES(chassis),
-    color = VALUES(color),
-    engine = VALUES(engine);
+FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `cars` WHERE `id` = 2);
 
 -- ==================================================================
 -- 5. SAMPLE CAR OWNERSHIP RELATIONSHIP
@@ -319,7 +305,7 @@ ON DUPLICATE KEY UPDATE
 -- ==================================================================
 
 -- Display sample user information
-SELECT 'Sample user created:' as status;
+SELECT 'Sample user:' as status;
 SELECT 
     id,
     email,
@@ -330,7 +316,7 @@ SELECT
     active,
     email_verified,
     permissions
-FROM users WHERE id = 2;
+FROM users WHERE id = @sample_user_id;
 
 -- Display profile information  
 SELECT 'Sample user profile:' as status;
@@ -341,10 +327,10 @@ SELECT
     country,
     website,
     CONCAT(ROUND(lat, 2), ', ', ROUND(lon, 2)) as coordinates
-FROM profiles WHERE user_id = 2;
+FROM profiles WHERE user_id = @sample_user_id;
 
 -- Display sample car information
-SELECT 'Sample cars created:' as status;
+SELECT 'Sample user cars:' as status;
 SELECT
     id,
     model,
@@ -358,7 +344,7 @@ SELECT
     purchasedate,
     SUBSTRING(comments, 1, 50) as comments_preview,
     image
-FROM cars WHERE id IN (1, 2);
+FROM cars WHERE user_id = @sample_user_id;
 
 -- Display car ownership
 SELECT 'Sample car ownership:' as status;
@@ -368,7 +354,7 @@ SELECT
     u.username
 FROM cars c
 JOIN users u ON c.user_id = u.id
-WHERE c.id IN (1, 2);
+WHERE c.user_id = @sample_user_id;
 
 -- Display car history (written by the cars_insert trigger, not by this file)
 SELECT 'Sample car history:' as status;
@@ -380,7 +366,7 @@ SELECT
     series,
     chassis,
     color
-FROM cars_hist WHERE car_id IN (1, 2);
+FROM cars_hist WHERE car_id IN (SELECT id FROM cars WHERE user_id = @sample_user_id);
 
 -- Display permissions
 SELECT 'Sample user permissions:' as status;
@@ -391,7 +377,7 @@ SELECT
 FROM users u
 JOIN user_permission_matches upm ON u.id = upm.user_id
 JOIN permissions p ON upm.permission_id = p.id
-WHERE u.id = 2;
+WHERE u.id = @sample_user_id;
 
 -- ==================================================================
 -- MANUAL CONFIGURATION NOTES:
@@ -403,7 +389,8 @@ SAMPLE USER CREDENTIALS:
 Username: sample_user
 Email: sample@elanregistry.org
 Password: password123
-PIN: (matches original admin PIN hash)
+PIN: a fixed hash
+(If a sample_user account existed before this file ran, it keeps its own values.)
 
 IMPORTANT NOTES:
 
@@ -431,11 +418,12 @@ IMPORTANT NOTES:
    - Set to 0 for production environments if needed
 
 6. **Sample Car Details**:
+   - Each car is added only if its ID (1 or 2) is free
    - Car ID 1: 1973 Lotus Elan Sprint FHC (model 'Sprint|FHC|36')
-     - Chassis: 7301019999B (post-1970 YYMMBBXXXXC format)
+     - Chassis: 73081602A (1972-1974 format, YYMMXXXXC)
      - Color: Signal Red, Engine: ABC123
      - Complete restoration story with detailed comments
-     - 3 real images from userimages/1/, each with all 5 resized variants
+     - No images
    - Car ID 2: 1963 Lotus Elan 26R race car (model 'S1|Race|26R')
      - Chassis: 26-R-07 (1963 race format, 26-R-xx)
      - Color: British Racing Green, Engine: LP1234
@@ -449,7 +437,6 @@ IMPORTANT NOTES:
    - Verify user permission restrictions
    - Test contact and communication features
    - Test car image display and management
-   - Test car sharing and ownership features
 
 8. **Security Considerations**:
    - Sample user is created with email_verified = 1 
@@ -459,11 +446,10 @@ IMPORTANT NOTES:
 
 RECOMMENDED TESTING WORKFLOW:
 1. Login as sample_user with password 'password123'
-2. View and edit the sample cars (Car IDs 1 and 2)
-3. Test car image display and upload functionality
+2. View and edit the sample cars
+3. Test car image upload and display
 4. Verify location features work correctly  
 5. Test contact forms and owner communication
 6. Verify permission restrictions (cannot access admin features)
 7. Test profile updates and geographic data sync
-8. Test car sharing functionality between users
 */

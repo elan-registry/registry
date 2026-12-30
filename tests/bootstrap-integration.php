@@ -417,8 +417,8 @@ try {
 // original key is lost. If setUp() inserted it, the schema keeps an extra
 // row with an empty key. This sweep does not detect or repair either state,
 // because it deletes only 'sib-test-key' rows. Later runs still pass. To
-// recover a lost key, save the API key in the plugin again
-// (docs/development/ENVIRONMENT.md, "Brevo Plugin Local Setup", step 5).
+// recover a lost key, set plg_sendinblue.key in the test
+// database again.
 //
 // Must stay after the connected-database identity check above: this deletes
 // rows, and running it against elanregi_spice would clobber the real Brevo

@@ -77,6 +77,7 @@ order.
 - **[CLASSES.md](development/CLASSES.md)** - Custom application class documentation
 - **[CSS_AND_ASSETS.md](development/CSS_AND_ASSETS.md)** - CSS file structure and build process
 - **[DATATABLES.md](development/DATATABLES.md)** - DataTables configuration and server-side processing
+- **[CONTRIBUTING.md](../CONTRIBUTING.md)** - Local setup, tests and pull requests
 - **[ENVIRONMENT.md](development/ENVIRONMENT.md)** - Environment setup and configuration
 - **[LOG_CATEGORIES.md](development/LOG_CATEGORIES.md)** - Audit logging constants for `logger()` calls
 - **[RELEASE_NOTES_TEMPLATE.md](development/RELEASE_NOTES_TEMPLATE.md)** - Template for creating release notes

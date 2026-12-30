@@ -134,14 +134,14 @@ final class Issue2916RegressionTest extends TestCase
      * Reads the document text: the steps have no behavior to run.
      */
     #[DataProvider('linuxDocFragmentProvider')]
-    public function testEnvironmentDocLinuxSectionNamesStep(string $fragment): void
+    public function testContributingLinuxSectionNamesStep(string $fragment): void
     {
         $found = preg_match(
-            '/^#### Linux and WSL2\n(.*?)(?=^#{1,4} |\z)/ms',
-            $this->read('docs/development/ENVIRONMENT.md'),
+            '/^### Linux and WSL2\n(.*?)(?=^#{1,3} |\z)/ms',
+            $this->read('CONTRIBUTING.md'),
             $section
         );
-        $this->assertSame(1, $found, 'ENVIRONMENT.md must have a "Linux and WSL2" section');
+        $this->assertSame(1, $found, 'CONTRIBUTING.md must have a "Linux and WSL2" section');
 
         $this->assertStringContainsString($fragment, $section[1]);
     }
