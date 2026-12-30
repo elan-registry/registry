@@ -2,7 +2,8 @@
 
 declare(strict_types=1);
 
-// The web server can reach scripts/ on a development machine.
+// Defense in depth: scripts/.htaccess denies web access. This also covers a
+// server that ignores that file.
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit(1);
@@ -79,7 +80,8 @@ final class SetupEnvironment
     }
 
     /**
-     * Read the settings and refuse a target that is not local development.
+     * Read the settings and refuse a target that is not local development. It
+     * also refuses to run outside a container.
      *
      * The DB_* values come only from the env file, as in provision-schema.sh. A
      * DB_* variable of the process with a different value is an error.
@@ -88,8 +90,9 @@ final class SetupEnvironment
      *
      * @param string|null $envFile Path from --env-file, or null for the repository .env
      * @return self The checked settings
-     * @throws \RuntimeException When the file cannot be read, or when a value is
-     *                           missing, not clear, or not local
+     * @throws \RuntimeException When the process is not in a container, when the
+     *                           file cannot be read, or when a value is missing,
+     *                           not clear, or not local
      */
     public static function load(?string $envFile): self
     {
@@ -173,8 +176,9 @@ final class SetupEnvironment
     }
 
     /**
-     * Make users/init.php use this database. It does not replace a value that is
-     * already in $_ENV with the value from .env.
+     * Make users/init.php use this database. Call this before users/init.php. Its
+     * immutable Dotenv load keeps these values and does not replace them with the
+     * values from .env.
      */
     public function exportToFramework(): void
     {
@@ -186,6 +190,8 @@ final class SetupEnvironment
     /**
      * Prepare and run one statement with bound values.
      *
+     * @param PDO $pdo The connection
+     * @param string $sql One statement with placeholders
      * @param array<int|string, scalar|null> $parameters
      * @return PDOStatement The statement after execution
      * @throws PDOException When the statement fails

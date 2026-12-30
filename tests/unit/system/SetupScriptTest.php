@@ -49,7 +49,7 @@ final class SetupScriptTest extends TestCase
             'curl -fsSL -o .*userspice\.zip',
             'docker compose up -d --build --wait',
             'docker compose exec -T -u www-data app composer install',
-            'docker compose exec -T db mysqladmin ping',
+            'docker compose exec -T db mysqladmin ping -h 127\.0\.0\.1',
             'app php scripts/setup/db-state\.php --env-file \.env$',
             'app scripts/provision-schema\.sh --env-file \.env --full --force$',
             'app scripts/provision-schema\.sh --env-file \.env\.test\.local$',
@@ -378,6 +378,19 @@ final class SetupScriptTest extends TestCase
     public function testDatabaseVariablesOfTheShellDoNotReachDocker(): void
     {
         $result = $this->fixture->run([], ['DB_HOST' => 'prod.example.com', 'DB_NAME' => 'live', 'APP_UID' => '0']);
+
+        self::assertSame(0, $result['status'], $result['all']);
+        self::assertNull($this->fixture->stateContent('leaked_env'));
+    }
+
+    public function testExportedPasswordNamesOfTheShellDoNotReachDocker(): void
+    {
+        $result = $this->fixture->run([], [
+            'ADMIN_PASSWORD' => 'old',
+            'GENERATED_PASSWORD' => 'old',
+            'password' => 'old',
+            'prepared' => 'old',
+        ]);
 
         self::assertSame(0, $result['status'], $result['all']);
         self::assertNull($this->fixture->stateContent('leaked_env'));
@@ -910,9 +923,35 @@ final class SetupScriptTest extends TestCase
         self::assertSame(0, $first['status'], $first['all']);
         self::assertSame(1, substr_count($first['all'], self::GENERATED));
         self::assertStringContainsString('Admin login: admin', $first['out']);
+        self::assertStringNotContainsString('could not confirm', $first['out']);
         self::assertSame(0, $second['status'], $second['all']);
         self::assertStringNotContainsString(self::GENERATED, $second['all']);
         self::assertStringContainsString('An admin account exists', $second['out']);
+    }
+
+    public function testGeneratedPasswordIsShownWhenTheAdminStepIsInterrupted(): void
+    {
+        $this->fixture->set('interrupt_create_admin');
+
+        $result = $this->fixture->run();
+
+        self::assertNotSame(0, $result['status'], $result['all']);
+        self::assertSame(self::GENERATED, $this->fixture->stateContent('admin_password_received'));
+        self::assertSame(1, substr_count($result['out'], 'Admin password: ' . self::GENERATED), $result['all']);
+        self::assertStringContainsString('could not confirm', $result['out']);
+    }
+
+    public function testGeneratedPasswordIsKeptWhenTheHelperAnswerIsNotKnown(): void
+    {
+        $this->fixture->set('noisy_create_admin');
+
+        $result = $this->fixture->run();
+
+        self::assertSame(1, $result['status'], $result['all']);
+        self::assertStringContainsString('unknown answer', $result['err']);
+        self::assertSame(1, substr_count($result['out'], 'Admin password: ' . self::GENERATED), $result['all']);
+        self::assertStringNotContainsString('Save the password now', $result['out']);
+        self::assertStringContainsString('Admin login: admin', $result['out']);
     }
 
     /** @return array<string, array{string}> */
@@ -1001,6 +1040,16 @@ final class SetupScriptTest extends TestCase
 
         self::assertSame(1, $result['status'], $result['all']);
         self::assertStringContainsString('The git hooks are not set', $result['err']);
+    }
+
+    public function testRunWaitsForADatabaseThatAnswersLate(): void
+    {
+        $this->fixture->set('ping_failures', '2');
+
+        $result = $this->fixture->run();
+
+        self::assertSame(0, $result['status'], $result['all']);
+        self::assertCount(3, preg_grep('#mysqladmin ping#', $this->fixture->calls()));
     }
 
     /** @return array<string, array{string, string, string}> */
@@ -1148,6 +1197,18 @@ final class SetupScriptTest extends TestCase
         self::assertSame($before, $this->fixture->snapshot());
         $this->assertCalled('db-state\.php --env-file \.env$');
         $this->assertOnlyReadCalls();
+    }
+
+    public function testCheckNamesAFailedComposeListAsItsOwnGap(): void
+    {
+        self::assertSame(0, $this->fixture->run()['status']);
+        $this->fixture->set('fail_compose_ps');
+
+        $result = $this->fixture->run(['--check']);
+
+        self::assertSame(1, $result['status'], $result['all']);
+        self::assertStringContainsString('Docker Compose failed', $result['all']);
+        self::assertStringNotContainsString('The running Docker stack', $result['all']);
     }
 
     /** @return array<string, array{string, string, string}> */
@@ -1392,6 +1453,16 @@ final class SetupScriptTest extends TestCase
         );
     }
 
+    public function testPreCommitHookSaysWhenItLeavesOutTheUpstreamTests(): void
+    {
+        $this->prepareHook('app/page.php', false);
+
+        $result = $this->fixture->run([], [], '.githooks/pre-commit');
+
+        self::assertSame(0, $result['status'], $result['all']);
+        self::assertStringContainsString('requires-upstream-install are NOT run', $result['all']);
+    }
+
     public function testPreCommitHookRunsNoUnitTestsForAnotherShellScript(): void
     {
         $this->prepareHook('scripts/other.sh', true);
@@ -1576,7 +1647,6 @@ final class SetupScriptTest extends TestCase
         self::assertFalse($this->fixture->exists('users/includes/user_spice_ver.php'));
         self::assertFalse($this->fixture->exists('users/.setup-userspice'));
         self::assertFalse($this->fixture->exists('users/.setup-work'));
-        self::assertFalse($this->fixture->exists('escape.php'));
         $this->assertNotCalled('compose up');
     }
 

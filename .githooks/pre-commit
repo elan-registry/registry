@@ -82,7 +82,7 @@ fi
 
 # Create temporary directory for staged files
 TEMP_DIR=$(mktemp -d)
-trap "rm -rf $TEMP_DIR" EXIT
+trap 'rm -rf "$TEMP_DIR"' EXIT
 
 echo "📁 Checking staged files only..."
 
@@ -130,6 +130,7 @@ if [ -n "$STAGED_MD_FILES" ]; then
         fi
     done
 
+    # shellcheck disable=SC2086 # one word for each file
     if npx markdownlint-cli2 $MD_FILES_LIST 2>/dev/null; then
         echo "✅ Passed"
     else
@@ -162,6 +163,7 @@ if [ -n "$CRITICAL_FILES" ]; then
         # A clone from `scripts/setup.sh --basic` has no UserSpice files.
         if [ ! -f "users/includes/user_spice_ver.php" ]; then
             EXCLUDED_GROUPS="$EXCLUDED_GROUPS --exclude-group requires-upstream-install"
+            echo "⚠️  Step 3: users/ has no UserSpice files. Tests in group requires-upstream-install are NOT run."
         fi
         # These tests take minutes on macOS. See tests/README.md, "The
         # `setup-script` Group".
@@ -243,6 +245,7 @@ if [ -n "$STAGED_JS_FILES" ]; then
             fi
         done
 
+        # shellcheck disable=SC2086 # one word for each file
         if npx eslint $JS_FILES_LIST 2>/dev/null; then
             echo "✅ Passed"
         else

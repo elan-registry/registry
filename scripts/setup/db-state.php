@@ -14,6 +14,8 @@ declare(strict_types=1);
  *   empty      The database does not exist, has no tables, or has no car and
  *              no user other than `noowner`.
  *   has-data   Anything else that the script can read.
+ *
+ * Rows with no `users` table are an error.
  */
 
 require_once __DIR__ . '/SetupEnvironment.php';

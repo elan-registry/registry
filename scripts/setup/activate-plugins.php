@@ -284,7 +284,9 @@ function setupConfigureBrevo(PDO $pdo, string $brevoDir): void
             );
         }
     }
-    // The registry needs "Calling file name".
+    // 'caller' is the plugin option "Calling file name": it tags each mail with
+    // the sending file. The tags that the registry logic needs are explicit in
+    // each send call (see AppConstants::OWNER_CONTACT_EMAIL_TAG).
     SetupEnvironment::run(
         $pdo,
         "UPDATE plg_sendinblue SET tag_mode = 'caller' WHERE id = ? AND tag_mode IN ('', 'off')",

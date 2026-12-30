@@ -3,7 +3,7 @@
 # UserSpice and plugin downloads for scripts/setup.sh. Sourced, not executed.
 # It uses the functions, WORK_DIR and the pins of that script.
 
-# Holds the SHA-256 of the zip after each file is in place. Without it, an
+# Holds the SHA-256 of the zip after all files are in place. Without it, an
 # interrupted copy would look like an installation.
 USERSPICE_MARKER=users/.setup-userspice
 
@@ -35,7 +35,7 @@ fetch_zip() {
     fi
 
     mkdir "${dir}"
-    # -o: UserSpice has two flags whose names differ only in case. macOS sees
+    # -o: UserSpice has two flag images whose names differ only in case. macOS sees
     # one file, and unzip would ask what to do.
     if [[ -n "${exclude}" ]]; then
         unzip -qo "${zip}" -x "${exclude}" -d "${dir}" || die "Cannot extract ${name}."

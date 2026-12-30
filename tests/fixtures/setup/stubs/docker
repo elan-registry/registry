@@ -14,7 +14,9 @@ fail_if() {
     exit 1
 }
 
-for name in DB_HOST DB_PORT DB_NAME DB_USER DB_PASS APP_UID APP_GID BREVO_WEBHOOK_TOKEN; do
+for name in DB_HOST DB_PORT DB_NAME DB_USER DB_PASS APP_UID APP_GID BREVO_WEBHOOK_TOKEN ADMIN_PASSWORD GENERATED_PASSWORD password prepared; do
+    # An old value of the caller is not a leak of the new password.
+    [[ "${!name-}" != old || ( "${name}" != password && "${name}" != prepared ) ]] || continue
     [[ -z "${!name+x}" ]] || echo "docker:${name}" >> "${S}/leaked_env"
 done
 if [[ -n "${SETUP_ADMIN_PASSWORD+x}" && "$*" != *create-admin.php* ]]; then
@@ -37,7 +39,7 @@ case "$1" in
         set_state volumes repo_db_data
         exit 0
         ;;
-    ps) get running $'app\ndb'; exit 0 ;;
+    ps) fail_if compose_ps; get running $'app\ndb'; exit 0 ;;
     exec) shift ;;
     *) exit 64 ;;
 esac
@@ -53,16 +55,21 @@ while [[ "$1" == -* ]]; do
 done
 service="$1"
 shift
-if [[ "${service}" == db ]]; then fail_if ping; exit 0; fi
+if [[ "${service}" == db ]]; then
+    fail_if ping
+    left="$(get ping_failures 0)"
+    if [[ ${left} -gt 0 ]]; then set_state ping_failures "$((left - 1))"; exit 1; fi
+    exit 0
+fi
 
 db=""
 previous=""
-username=admin
+username="admin"
 for arg in "$@"; do
     if [[ "${previous}" == --env-file ]]; then
         case "${arg}" in
             .env) db=dev ;;
-            .env.test.local) db=test ;;
+            .env.test.local) db="test" ;;
             *) exit 64 ;;
         esac
     fi
@@ -86,6 +93,9 @@ case "$*" in
         set_state "migration_${db}" current
         [[ "${db}" != dev ]] || set_state dbstate_dev has-data
         ;;
+    *create-admin.php*--new-password*)
+        printf 'username=%s\npassword=Stub-Generated-Passw0rd\n' "${username}" # gitleaks:allow ggignore - test value
+        ;;
     *create-admin.php*)
         # Like Docker, the container gets the variable only with -e.
         given=""
@@ -93,6 +103,10 @@ case "$*" in
             given="${SETUP_ADMIN_PASSWORD}"
             printf '%s' "${given}" > "${S}/admin_password_received"
         fi
+        # Compose exits 130 on Ctrl-C, while the helper in the container goes on.
+        if [[ -e "${S}/interrupt_create_admin" ]]; then : > "${S}/admin_exists"; exit 130; fi
+        # An answer that setup.sh cannot read, with no username line.
+        if [[ -e "${S}/noisy_create_admin" ]]; then printf 'PHP Warning: something\nexists\n'; exit 0; fi
         if [[ -e "${S}/admin_exists" ]]; then
             echo exists
         else

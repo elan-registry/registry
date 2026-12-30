@@ -26,12 +26,15 @@ CHECK_ONLY=0
 ADMIN_ARGS=()
 
 # Docker, Composer and npm start other programs. Keep the password out of their
-# environment.
+# environment. An assignment keeps an export from the caller, so unset first.
+unset ADMIN_PASSWORD GENERATED_PASSWORD
 ADMIN_PASSWORD="${SETUP_ADMIN_PASSWORD:-}"
 unset SETUP_ADMIN_PASSWORD
 
-# Set when create-admin.php makes a random password. The exit trap prints it.
+# A random admin password. The exit trap prints it.
 GENERATED_PASSWORD=""
+# 1 while the script does not know if the account has that password.
+ADMIN_UNCONFIRMED=0
 ADMIN_LOGIN=""
 WORK_DIR=""
 # Set to 1 after the last step.
@@ -137,7 +140,12 @@ parse_options() {
 show_generated_password() {
     [[ -n "${GENERATED_PASSWORD}" ]] || return 0
     printf '\nAdmin login: %s\nAdmin password: %s\n' "${ADMIN_LOGIN}" "${GENERATED_PASSWORD}"
-    printf 'Save the password now. The script does not show it again.\n'
+    if [[ ${ADMIN_UNCONFIRMED} -eq 1 ]]; then
+        printf 'The script could not confirm that it created this account. The password applies only if it did.\n'
+        printf 'Keep any password that you already have, and try this one before you discard it.\n'
+    else
+        printf 'Save the password now. The script does not show it again.\n'
+    fi
     GENERATED_PASSWORD=""
 }
 
@@ -284,7 +292,8 @@ wait_for_database() {
 read_db_state() {
     local diagnosis
     if ! DB_STATE="$(app_exec php scripts/setup/db-state.php --env-file "$1")"; then
-        # The helper only reads, so a second run is safe. It gives the message to test.
+        # The helper only reads, so it is safe to run it again. The second run
+        # captures the error text, so the script can find MySQL error 1045.
         diagnosis="$(app_exec php scripts/setup/db-state.php --env-file "$1" 2>&1)" || true
         case "${diagnosis}" in
             *'[1045]'*)
@@ -349,27 +358,40 @@ setup_databases() {
 }
 
 create_admin() {
-    local output status=0
+    local output prepared password status=0
+    # A local keeps an export from the caller, so remove it.
+    export -n output prepared password
     step "Admin account"
-    # A signal between the insert and the assignment would lose the password.
-    trap '' HUP INT TERM
-    if [[ -n "${ADMIN_PASSWORD}" ]]; then
-        # -e with no value takes the password from the environment, not from argv.
-        output="$(SETUP_ADMIN_PASSWORD="${ADMIN_PASSWORD}" docker compose exec -T -u www-data \
-            -e SETUP_ADMIN_PASSWORD app php scripts/setup/create-admin.php --env-file .env \
-            ${ADMIN_ARGS[@]+"${ADMIN_ARGS[@]}"})" || status=$?
-    else
-        output="$(app_exec php scripts/setup/create-admin.php --env-file .env \
-            ${ADMIN_ARGS[@]+"${ADMIN_ARGS[@]}"})" || status=$?
+    password="${ADMIN_PASSWORD}"
+    # Ctrl-C ends `docker compose exec`, but the helper in the container goes on
+    # and can commit the account. So this script must have a random password
+    # before the call that creates the account.
+    if [[ -z "${password}" ]]; then
+        prepared="$(app_exec php scripts/setup/create-admin.php --new-password \
+            ${ADMIN_ARGS[@]+"${ADMIN_ARGS[@]}"})" || die "Cannot make an admin password."
+        ADMIN_LOGIN="$(sed -n 's/^username=//p' <<< "${prepared}")"
+        password="$(sed -n 's/^password=//p' <<< "${prepared}")"
+        [[ -n "${password}" ]] || die "create-admin.php gave no password."
+        GENERATED_PASSWORD="${password}"
+        ADMIN_UNCONFIRMED=1
     fi
-    ADMIN_LOGIN="$(sed -n 's/^username=//p' <<< "${output}")"
-    GENERATED_PASSWORD="$(sed -n 's/^password=//p' <<< "${output}")"
-    trap_signals
+    # -e with no value takes the password from the environment, not from argv.
+    output="$(SETUP_ADMIN_PASSWORD="${password}" docker compose exec -T -u www-data \
+        -e SETUP_ADMIN_PASSWORD app php scripts/setup/create-admin.php --env-file .env \
+        ${ADMIN_ARGS[@]+"${ADMIN_ARGS[@]}"})" || status=$?
     [[ ${status} -eq 0 ]] || die "Cannot create the admin account."
 
     case "${output}" in
-        created*) note "Created the admin account '${ADMIN_LOGIN}'." ;;
-        exists) note "An admin account exists. The script does not change its email, username or password." ;;
+        created*)
+            ADMIN_UNCONFIRMED=0
+            ADMIN_LOGIN="$(sed -n 's/^username=//p' <<< "${output}")"
+            note "Created the admin account '${ADMIN_LOGIN}'."
+            ;;
+        exists)
+            # An existing account keeps its password, so the new one is of no use.
+            GENERATED_PASSWORD=""
+            note "An admin account exists. The script does not change its email, username or password."
+            ;;
         *) die "create-admin.php gave an unknown answer." ;;
     esac
 }

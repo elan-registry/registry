@@ -176,7 +176,8 @@ env_lines() {
 # pair of quotes and a comment. Unlike Dotenv, it does not replace escape
 # sequences or variables.
 env_line_value() {
-    # `t` tests each substitution since the last `t`, so the first one is a reset.
+    # `t` tests each substitution since the last `t`. The first `t` only clears
+    # the flag that the earlier substitutions set.
     sed -E -e 's/^[^=]*=//' -e $'s/\r$//' -e 's/^[[:space:]]+//' -e 't reset' -e ':reset' \
         -e "s/^\"([^\"]*)\".*/\1/" -e t -e "s/^'([^']*)'.*/\1/" -e t \
         -e 's/(^|[[:space:]]+)#.*//' -e 's/[[:space:]]+$//' <<< "$1"
@@ -471,7 +472,12 @@ check_database_content() {
 }
 
 check_databases() {
-    if ! docker compose ps --status running --services 2>/dev/null | grep -qx app; then
+    local running
+    if ! running="$(docker compose ps --status running --services)"; then
+        gap "The list of running services. Docker Compose failed, so the check did not read the databases."
+        return 0
+    fi
+    if ! grep -qx app <<< "${running}"; then
         gap "The running Docker stack. The check did not read the databases."
         return 0
     fi

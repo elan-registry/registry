@@ -24,6 +24,19 @@ final class SetupCreateAdminTest extends TestCase
         (new MigrationSandbox())->sweepStale();
     }
 
+    public function testCreateAdminNewPasswordPrintsAStrongPasswordAndChangesNothing(): void
+    {
+        $this->newSandbox();
+        $users = (int) $this->value('SELECT COUNT(*) FROM users');
+
+        $result = $this->createAdmin(['--new-password', '--username=owner.one']);
+
+        self::assertSame(0, $result['exit'], $result['stderr']);
+        self::assertMatchesRegularExpression('/\Ausername=owner\.one\npassword=\S{24}\n\z/', $result['stdout']);
+        self::assertSame($users, (int) $this->value('SELECT COUNT(*) FROM users'));
+        self::assertSame('noowner', $this->value('SELECT username FROM users WHERE id = 1'));
+    }
+
     public function testCreateAdminDefaultRunMakesAdminIdOneAndPrintsAWorkingPassword(): void
     {
         $this->newSandbox();

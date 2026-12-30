@@ -3,3 +3,4 @@
 *.sh text eol=lf
 .githooks/* text eol=lf
 scripts/server-hooks/post-receive text eol=lf
+tests/fixtures/setup/stubs/* text eol=lf

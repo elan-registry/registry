@@ -12,6 +12,11 @@ declare(strict_types=1);
  *
  * Usage: php scripts/setup/create-admin.php [--env-file <path>] [--email <address>]
  *            [--username <name>] [--password-file <path>]
+ *        php scripts/setup/create-admin.php --new-password [--username <name>] ...
+ *
+ * With --new-password, the script only prints `username=...` and a random
+ * `password=...`, and reads no database. setup.sh then has the password before
+ * the account exists.
  *
  * The password comes from --password-file, else from SETUP_ADMIN_PASSWORD, else
  * the script makes a random one. There is no password option, because other
@@ -46,6 +51,8 @@ const SETUP_ADMIN_PERMISSIONS = [1, 2];
  *
  * `crons.createdby` is not here: the migrations write 1 there to mean the
  * master admin, not `noowner`.
+ *
+ * Add each new users.id column name here. Nothing checks this list.
  */
 const SETUP_USER_ID_COLUMNS = [
     'user_id', 'fkUserID', 'created_by', 'requested_by_user_id', 'deleted_by', 'original_user_id',
@@ -204,10 +211,15 @@ function setupInsertAdmin(PDO $pdo, array $account, bool $moveNoowner): void
     setupMoveUserReferences($pdo, SETUP_ADMIN_ID, $newId);
 }
 
+$arguments = array_slice($argv, 1);
 $options = SetupEnvironment::parseOptions(
-    array_slice($argv, 1),
+    array_values(array_diff($arguments, ['--new-password'])),
     ['env-file', 'email', 'username', 'password-file']
 );
+if (in_array('--new-password', $arguments, true)) {
+    echo 'username=' . ($options['username'] ?? SETUP_DEFAULT_USERNAME) . "\npassword=" . setupRandomPassword() . "\n";
+    exit(0);
+}
 $pdo = SetupEnvironment::load($options['env-file'] ?? null)->connect();
 
 // A failure below ends the process. MySQL then discards the open transaction.

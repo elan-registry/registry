@@ -4,8 +4,9 @@
 # Versions that scripts/setup.sh downloads. Sourced, not executed. Tests
 # replace this file through SETUP_PINS_FILE.
 #
-# Each URL names a commit, not a branch, so the content cannot change under the
-# checksum. For the steps to move a pin, see scripts/README.md, "setup.sh", "Pins".
+# Each download URL names a commit, not a branch, so the content cannot change
+# under the checksum. AUTOASSIGNUN_COMMIT fixes the git checkout. For the steps
+# to move a pin, see scripts/README.md, "setup.sh", "Pins".
 
 # mudmin/releases. The version is the one users/includes/user_spice_ver.php
 # in the zip reports.
