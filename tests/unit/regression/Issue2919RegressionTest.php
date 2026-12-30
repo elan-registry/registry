@@ -166,6 +166,17 @@ final class Issue2919RegressionTest extends TestCase
         $this->assertMatchesRegularExpression('/\]\((\.\/)?CONTRIBUTING\.md(#[^)]*)?\)/', $this->read('README.md'));
     }
 
+    /**
+     * @link https://github.com/elan-registry/registry/issues/2920
+     */
+    public function testReadmeLinksToProductionInstallPage(): void
+    {
+        $this->assertMatchesRegularExpression(
+            '#\]\(https://github\.com/elan-registry/registry/wiki/Registry-Installation-Production\)#',
+            $this->read('README.md')
+        );
+    }
+
     public function testReadmeDoesNotNameOldPhpVersion(): void
     {
         $this->assertDoesNotMatchRegularExpression('/PHP\s*8\.2/i', $this->read('README.md'));
