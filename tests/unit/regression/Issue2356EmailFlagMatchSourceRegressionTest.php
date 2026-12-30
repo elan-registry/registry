@@ -25,9 +25,8 @@ use PHPUnit\Framework\TestCase;
  * When `users/verify.php` is missing, the writer checks skip the upstream
  * `users/` rows and still scan the project code. Outside CI, a missing
  * upstream tree fails testUpstreamWriterRowsAreChecked(). A run that excludes
- * the `requires-upstream-install` group, such as
- * `composer test:quick:no-upstream`, does not run that test. It then skips the
- * upstream rows with no signal.
+ * the `requires-upstream-install` group does not run that test. It then skips
+ * the upstream rows with no signal.
  *
  * @issue 2356
  * @link https://github.com/elan-registry/registry/issues/2356

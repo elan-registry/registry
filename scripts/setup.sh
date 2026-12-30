@@ -21,7 +21,6 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-LEVEL=full
 CHECK_ONLY=0
 ADMIN_ARGS=()
 
@@ -44,13 +43,9 @@ usage() {
     cat <<USAGE
 Usage: scripts/setup.sh [options]
 
-Makes a local development site from a fresh clone. You can run it again. It
-does not replace an env file, a UserSpice file or an admin password.
-
-Levels:
-  (default)   Full: the site in Docker, both databases, an admin account.
-  --basic     Dependencies, frontend build, git hooks and unit tests.
-              No Docker and no database. Needs PHP ${SETUP_MIN_PHP} and Composer.
+Makes a local development site from a fresh clone: the site in Docker, both
+databases and an admin account. You can run it again. It does not replace an
+env file, a UserSpice file or an admin password.
 
 Options:
   --check                      Report what is missing and change nothing.
@@ -94,11 +89,10 @@ read_password_file() {
 }
 
 parse_options() {
-    local name value admin_option=""
+    local name value
     while [[ $# -gt 0 ]]; do
         name="${1%%=*}"
         case "$1" in
-            --basic) LEVEL=basic; shift; continue ;;
             --check) CHECK_ONLY=1; shift; continue ;;
             -h|--help) usage; exit 0 ;;
             --admin-email=*|--admin-username=*|--admin-password-file=*)
@@ -115,7 +109,6 @@ parse_options() {
         case "${value}" in
             ''|--*) die "Option ${name} needs a value." ;;
         esac
-        admin_option="${name}"
         case "${name}" in
             --admin-email)
                 [[ "${value}" =~ ^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$ ]] \
@@ -130,9 +123,6 @@ parse_options() {
             --admin-password-file) read_password_file "${value}" ;;
         esac
     done
-    if [[ "${LEVEL}" == basic && -n "${admin_option}" ]]; then
-        die "${admin_option} has no effect with --basic, which makes no admin account."
-    fi
 }
 
 # --- Exit --------------------------------------------------------------------
@@ -450,35 +440,29 @@ check_site() {
 manual_steps() {
     local advice
     printf '\nSteps that you must do yourself, if you need them:\n'
-    if [[ "${LEVEL}" == full ]]; then
-        if mail_goes_to_mock; then
-            cat <<'STEPS'
+    if mail_goes_to_mock; then
+        cat <<'STEPS'
   - Real email: the site sends mail to the local mock. To use Brevo, set a real
     API key on the sendinblue plugin page and remove BREVO_API_HOST from .env.
 STEPS
-        else
-            cat <<STEPS
+    else
+        cat <<STEPS
   - Email: your .env does not send mail to the local mock. With a real API key,
     the site can send mail to real addresses. To use the mock, set this in .env:
     BREVO_API_HOST=${SETUP_BREVO_HOST}
 STEPS
-        fi
-        advice="$(container_user_advice)"
-        if [[ -n "${advice}" ]]; then
-            printf '  - File owner: %s\n    Then run: docker compose up -d --build app\n' "${advice}"
-        fi
-        cat <<'STEPS'
+    fi
+    advice="$(container_user_advice)"
+    if [[ -n "${advice}" ]]; then
+        printf '  - File owner: %s\n    Then run: docker compose up -d --build app\n' "${advice}"
+    fi
+    cat <<'STEPS'
   - Turnstile: set TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY in .env.
   - Scheduled jobs: set "cron_ip" to "off", then run
     docker compose --profile cron up -d
 STEPS
-        if ! command -v php >/dev/null 2>&1 || ! command -v composer >/dev/null 2>&1 || ! php_is_current; then
-            printf '  - Git hooks: install PHP %s and Composer on this computer. The hooks use them.\n' "${SETUP_MIN_PHP}"
-        fi
-    else
-        printf '  - The site and the integration tests: run scripts/setup.sh without --basic. It needs Docker.\n'
-        printf '  - git push of app code: the hook runs the integration tests, which need the full\n'
-        printf '    setup. Without it: SKIP_INTEGRATION_GATE=1 git push (CI does not run them).\n'
+    if ! command -v php >/dev/null 2>&1 || ! command -v composer >/dev/null 2>&1 || ! php_is_current; then
+        printf '  - Git hooks: install PHP %s and Composer on this computer. The hooks use them.\n' "${SETUP_MIN_PHP}"
     fi
     if ! command -v pre-commit >/dev/null 2>&1; then
         printf '  - Secret scan in the git hooks: install pre-commit (https://pre-commit.com).\n'
@@ -497,18 +481,6 @@ trap_signals() {
     trap 'exit 129' HUP
     trap 'exit 130' INT
     trap 'exit 143' TERM
-}
-
-run_basic() {
-    step "PHP dependencies"
-    composer install --no-interaction --no-progress || die "composer install failed."
-    build_frontend
-    install_git_hooks
-    step "Final check: unit tests"
-    # This level has no UserSpice files, so it leaves out the tests that need them.
-    composer test:quick:no-upstream || die "The unit tests failed."
-    printf '\nThe basic setup is complete.\n'
-    manual_steps
 }
 
 run_full() {
@@ -556,11 +528,7 @@ main() {
 
     trap on_exit EXIT
     trap_signals
-    if [[ "${LEVEL}" == basic ]]; then
-        run_basic
-    else
-        run_full
-    fi
+    run_full
     FINISHED=1
 }
 

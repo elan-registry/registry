@@ -35,18 +35,13 @@ case "${NAME}" in
                 ;;
         esac
         ;;
-    composer)
-        log "$@"
-        case "$1" in
-            install) fail_if composer_install; mkdir -p vendor && : > vendor/autoload.php ;;
-            test:*) fail_if unit_tests ;;
-        esac
-        ;;
+    composer) log "$@" ;;
     php)
-        case "$2" in
+        case "$*" in
             *version_compare*) [[ ! -e "${S}/php_old" ]] ;;
-            *extension_loaded*) [[ ! -e "${S}/php_no_zip" ]] ;;
-            *) echo 8.4.0 ;;
+            -v) echo 'PHP 8.5.0' ;;
+            'scripts/check-coding-standards.php '*) ;;
+            *) exit 64 ;;
         esac
         ;;
     pre-commit) ;;

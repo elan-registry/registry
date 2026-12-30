@@ -42,7 +42,7 @@ cd registry
 The script makes a local site in Docker. It names each missing tool before it
 changes anything. See
 [ENVIRONMENT.md, "Setup Script"](docs/development/ENVIRONMENT.md#setup-script)
-for the needed tools and for a setup without Docker.
+for the needed tools.
 
 For full installation steps, see the [Registry Installation Guide](https://github.com/elan-registry/registry/wiki/Registry-Installation).
 
