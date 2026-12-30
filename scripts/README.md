@@ -2,6 +2,178 @@
 
 Utility scripts for the Elan Registry project.
 
+## Setup
+
+### setup.sh
+
+Makes a local development site from a fresh clone, with no web installer and no
+prompts. You can run it again. It accepts macOS, Linux and WSL2. For the setup
+procedure and the manual steps, see
+[ENVIRONMENT.md, "Setup Script"](../docs/development/ENVIRONMENT.md#setup-script).
+
+```bash
+./scripts/setup.sh              # full level
+./scripts/setup.sh --basic      # no Docker, no database
+./scripts/setup.sh --check      # report only, change nothing
+./scripts/setup.sh --admin-email you@example.com --admin-password-file ~/admin-password
+```
+
+**Levels:**
+
+| Level | Needs on the host | Result |
+| --- | --- | --- |
+| Full (default) | git, Node.js 20 or later, npm, curl, unzip, `sha256sum` or `shasum`, Docker with Compose 2 or later | The site in Docker, both databases, an admin account. Ends with `composer test:quick` |
+| `--basic` | git, Node.js 20 or later, npm, PHP 8.5 or later with the `zip` extension, Composer | Dependencies, frontend build, git hooks. Ends with `composer test:quick:no-upstream` |
+
+The script installs none of these tools. It names each missing tool, tells you
+how to get it, and stops before it changes anything.
+
+The full level does these steps in order:
+
+1. Creates `.env` and `.env.test.local` (mode 600), with a random database
+   password. It adds `APP_UID` and `APP_GID` to a new `.env` when your IDs are
+   not 501 and 20. It also adds `COMPOSE_PROJECT_NAME` when your shell sets it.
+2. Downloads UserSpice and three plugins at pinned versions. It verifies each
+   download.
+3. Starts the Docker stack and runs `composer install` in the `app` container.
+4. Builds or migrates the development database, then the test database.
+5. Creates the admin account. Activates the `hooker`, `sendinblue`,
+   `getsettings` and `autoassignun` plugins in both databases. Sets the local
+   Brevo values, the site language and the `email` row in the development
+   database only, because the integration tests expect a test database without
+   them.
+6. Runs `npm install` and `npm run build`, then sets the git hooks. The build
+   needs an internet connection.
+7. Requests the home page. It must give HTTP 200 and a complete page with no
+   `Missing Text`.
+8. Runs the unit tests, then lists the steps that you must do yourself.
+
+The script copies only UserSpice files that git ignores. It does not replace a
+file that exists. It does not install the UserSpice `install/` folder.
+
+**Options:**
+
+| Option | Effect |
+| --- | --- |
+| `--basic` | Run the basic level |
+| `--check` | Report what is missing and change nothing |
+| `--admin-email <address>` | Admin email. Default: `admin@example.com` |
+| `--admin-username <name>` | Admin username, 5 to 30 characters: letters, digits, `.`, `_`, `-`. Default: `admin` |
+| `--admin-password-file <path>` | File that holds the admin password |
+| `-h`, `--help` | Show the help |
+
+An option value can follow a space or `=`. The three admin options are errors
+with `--basic`, because that level makes no account.
+
+**Check mode:** `--check` reports missing tools, refusals, dependencies, the
+frontend build and the git hooks. At the full level, it also reports env files,
+UserSpice and plugins. It reads the databases only when the `app` container runs.
+It then reports old migrations and plugins that are not active. For the
+development database, it also reports a missing admin account, site language or
+`email` row. It does not run tests or request the site. Exit code 0 means that it found nothing missing. Exit code 1
+means that something is missing or that a check failed.
+
+**Admin password:** use one of these methods. There is no password option,
+because other processes can read a command line.
+
+- Put the password in a file and give `--admin-password-file <path>`. The
+  script removes one final line end.
+- Set `SETUP_ADMIN_PASSWORD`. A password file wins over this variable.
+- Give neither. The script makes a random password and shows it once, also when
+  a later step fails. Save it then.
+
+A password that you give must be one line, at most 72 bytes. The minimum length
+comes from the UserSpice `settings` table.
+
+**A second run:**
+
+- Keeps both env files, the installed UserSpice and the installed plugins.
+- Keeps the admin account. It ignores new admin options and a new password.
+- Runs only new migrations on a development database that has data.
+- Sets the four plugin flags to 1 again. It fills only empty or stock settings.
+- Runs `composer install`, `npm install`, the build and the tests again.
+
+After a failed run, correct the cause and run the script again.
+
+**Database rebuilds:**
+
+- The development database is built from nothing only when it is `empty`. That
+  means that it has no car and no user other than `noowner`. The rebuild
+  deletes the database first. A database with data is only migrated.
+- The test database is rebuilt when it is behind on migrations. It is also
+  rebuilt when an earlier rebuild did not finish. The file
+  `users/.setup-test-database` records this. An empty test database that is
+  current stays.
+
+**Refusals:** the script stops before any change in these cases.
+
+| Case | Levels |
+| --- | --- |
+| You are `root` | Both |
+| The folder is not a git clone | Both |
+| The system is not macOS or Linux (WSL2 counts as Linux) | Both |
+| On WSL2, the clone is under `/mnt/<drive>/` | Both |
+| You run it inside a container | Full |
+| `DB_HOST` is not `db`, in `.env` or `.env.test.local` | Full |
+| `US_ENVIRONMENT` is not `development`, or `.env` does not set it | Full |
+| `DOCKER_HOST` or the Docker context is not a local `unix://` socket | Full |
+| A `DB_HOST`, `DB_PORT` or `DB_NAME` line has quotes, spaces or a comment, or appears twice | Full |
+| A `DB_USER` or `DB_PASS` line has quotes, spaces, a comment, `#`, `$` or `\`, or appears twice | Full |
+| `DB_USER` or `DB_PASS` has no value, or `DB_USER` is the example value `database_user` | Full |
+| The test database name has no `test`, or is the site database name | Full |
+| `APP_HOST_PORT` is not a port number | Full |
+| The containers of the Compose project belong to another folder | Full |
+| The Compose project has a database volume, and neither env file exists | Full |
+| `users/` holds a different UserSpice version | Full |
+| A plugin folder in `usersc/plugins/` is not complete | Full |
+
+**Two clones on one computer:** Docker Compose names the project after the
+folder, in lower case. Two folders with the name `registry` would share the
+containers and the database. The script refuses the second one. Rename its
+folder, or give it a project name. If `.env` exists, add
+`COMPOSE_PROJECT_NAME=<name>` to it. If not, run
+`COMPOSE_PROJECT_NAME=<name> scripts/setup.sh`, which writes the name to `.env`.
+The second clone also needs its own ports. See
+[ENVIRONMENT.md, "Docker Dev Environment"](../docs/development/ENVIRONMENT.md#docker-dev-environment).
+
+**Old database volume:** MySQL keeps the password from the first start of the
+volume. If you make new env files for an old volume, MySQL refuses the login
+(error 1045). The script then stops and changes no database. Do one of these:
+
+- Put the old `DB_USER` and `DB_PASS` in `.env` and `.env.test.local`.
+- If the volume belongs to another folder, set `COMPOSE_PROJECT_NAME`.
+- Run `docker compose down -v`, then run the script again. **This deletes all
+  data in the databases of the Compose project.** The script never runs this
+  command. Without a `.env`, Compose stops because the database values are
+  missing. Then use
+  `DB_NAME=x DB_USER=x DB_PASS=x docker compose -p <project> down -v`.
+
+**Pins:** `scripts/lib/setup-pins.sh` holds each download version. To move a
+pin:
+
+1. Change the commit ID in the URL to the new commit.
+2. Download the file from the new URL.
+3. Run `shasum -a 256 <file>`. Put the result in the matching `_SHA256` value.
+4. For UserSpice, set `USERSPICE_VERSION` to the version in the new zip.
+
+For `autoassignun`, change only `AUTOASSIGNUN_COMMIT`, to a full 40-character
+commit ID. A new pin does not upgrade an installed UserSpice or plugin. With a
+different UserSpice version in `users/`, the script stops. The test and
+development databases start from `database/vendor/userspice-6.2.1-base.sql`,
+which a pin change does not update.
+
+**Parts:**
+
+| Path | Function |
+| --- | --- |
+| `scripts/lib/setup-preflight.sh` | Tool checks, refusals, `--check` report |
+| `scripts/lib/setup-fetch.sh` | Downloads and verification |
+| `scripts/lib/setup-migration-state.sh` | Tells if a database is `current` or `behind` |
+| `scripts/setup/db-state.php` | Tells if a database is `empty` or `has-data` |
+| `scripts/setup/create-admin.php` | Creates the admin as user ID 1 |
+| `scripts/setup/activate-plugins.php` | Activates the plugins. Sets local defaults, but not with `--database tests`. With `--check`, reports what is missing |
+| `scripts/setup/SetupEnvironment.php` | Shared local-only guard for the PHP helpers |
+
 ## Build
 
 ### build.js
@@ -102,7 +274,8 @@ Exit codes: 0 purged and checked, 1 the API refused the purge, 2 bad usage,
 ### setup-git-hooks.sh
 
 Configures Git to use the `.githooks` directory for pre-commit and commit-msg
-quality checks. Run once per developer after cloning the repo.
+quality checks. Run once per developer after cloning the repo. `setup.sh` runs
+it for you.
 
 ```bash
 ./scripts/setup-git-hooks.sh

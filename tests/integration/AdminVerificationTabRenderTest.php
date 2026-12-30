@@ -260,6 +260,7 @@ final class AdminVerificationTabRenderTest extends IntegrationTestCase
             '\Dotenv\Dotenv::createMutable(%s, ".env.test.local")->load(); ' .
             '$_SERVER["DOCUMENT_ROOT"] = %s; ' .
             '$_SERVER["PHP_SELF"] = "/app/admin/index.php"; ' .
+            '$_SERVER["SCRIPT_FILENAME"] = %s; ' .
             '$_SERVER["REQUEST_METHOD"] = "GET"; ' .
             'chdir(%s); ' .
             'require_once %s; ' .
@@ -272,6 +273,7 @@ final class AdminVerificationTabRenderTest extends IntegrationTestCase
             var_export($projectRoot . '/vendor/autoload.php', true),
             var_export($projectRoot, true),
             var_export($projectRoot, true),
+            var_export($page, true),
             var_export($adminDir, true),
             var_export($projectRoot . '/users/init.php', true),
             $userId ?? $this->adminId,
