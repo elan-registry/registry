@@ -429,17 +429,11 @@ escape hatch:
 
 - Tag an affected test method with `#[Group('known-broken')]` **plus** an inline comment
   citing the tracking issue, e.g. `// #1470 — fails on Linux CI, root cause under investigation`.
-  **This comment format is load-bearing, not just documentation** — `/finish-milestone`'s
-  Step 3.5 greps for the tag and parses the issue number out of that free-text `// #NNN — ...`
-  comment to check whether it's still open. A tag added without a `#NNN` reference in that
-  exact form will silently defeat that check.
 - `composer test:quick`/`composer test:regression` (the default local/dev commands, and each
   `:ci` variant's superset) still run and report these failures — nobody loses visibility locally.
 - Only the `:ci` variants (the CI-blocking commands) skip them, and only until the tracking
   issue is resolved and the tag is removed.
-- `/finish-milestone` checks for any remaining `known-broken`-tagged tests and asks for
-  explicit confirmation before finishing a milestone with known-excluded tests still present
-  — this prevents the escape hatch from silently becoming permanent.
+- No command or script checks for the tag. Remove it in the PR that resolves the tracking issue.
 
 Do not use this group for a test you simply don't feel like fixing right now — it exists
 specifically for "this genuinely needs investigation, is tracked, and shouldn't block an
@@ -464,8 +458,6 @@ aren't tracked).
   miss in CI output; an explicit skip is visible and self-explanatory).
 - `composer test:quick`/`composer test:regression` (no `:ci` suffix) still run these tests, so a
   developer with a full local UserSpice install gets real verification when running the full suite.
-- `/finish-milestone`'s known-broken check does **not** apply to this group — there's nothing to
-  resolve or report on, it's a standing, intentional environment split.
 
 ## The `regression` Group Exclusion in `test:quick:ci` — Keeping the Two CI Steps Disjoint
 

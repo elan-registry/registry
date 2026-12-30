@@ -72,23 +72,4 @@ final class SendinblueMessagesTable
 
         return true;
     }
-
-    /**
-     * Make a TEMPORARY table of the same name on this connection
-     *
-     * A TEMPORARY table hides a real table of the same name, MySQL drops it at
-     * disconnect, and no test row can get into a real table. Only the
-     * connection that made it can see it, and `information_schema` does not
-     * list it.
-     *
-     * @param DatabaseInterface $db Connection that the code under test also uses
-     * @throws RuntimeException When the CREATE fails
-     */
-    public static function createTemporary(DatabaseInterface $db): void
-    {
-        $db->query('CREATE TEMPORARY TABLE ' . self::TABLE . ' ' . self::DEFINITION);
-        if ($db->error()) {
-            throw new RuntimeException('Could not create the temporary ' . self::TABLE . ' table: ' . $db->errorString());
-        }
-    }
 }
