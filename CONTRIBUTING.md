@@ -45,8 +45,7 @@ tests, which need these PHP extensions: curl, exif, gd, mbstring, XML and zip.
 
 ### Windows (WSL2)
 
-WSL2 is not tested yet. See
-[issue #2922](https://github.com/elan-registry/registry/issues/2922).
+Development on Windows, including WSL2, is untested and unsupported.
 
 Turn on the
 [Docker Desktop WSL integration](https://docs.docker.com/desktop/features/wsl/)
