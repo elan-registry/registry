@@ -147,10 +147,6 @@ after an item is written.
 
 - [ ] The "Tests fail" row says "PHP 8.2 or later". The floor is PHP 8.5 (`composer.json`). Change the version (found in #2919)
 
-### `package.json`
-
-- [ ] `engines` and `SETUP_MIN_NODE` allow Node 20, but `markdownlint-cli2` in `package-lock.json` declares `node >=22`, and the pre-commit hook hides its error output. Not reproduced on Node 20 (found in #2919)
-
 ### `tests/integration/database/SetupDbStateTest.php`
 
 - [ ] The docblock lists the classes that use `SetupHelperProcess` and omits `SampleDataSeedTest`. Replace the list with "Other setup tests use it too" (found in #2919)

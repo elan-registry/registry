@@ -20,7 +20,7 @@ procedure and the manual steps, see
 **Needed on the host:**
 
 - git
-- Node.js 20 or later, and npm
+- Node.js 22 or later, and npm
 - curl and unzip
 - `sha256sum` or `shasum`
 - Docker with Compose 2 or later

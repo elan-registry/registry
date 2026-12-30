@@ -4,7 +4,7 @@
 # Sourced, not executed. Nothing here changes a file, a container or a database.
 
 SETUP_MIN_PHP=8.5
-SETUP_MIN_NODE=20
+SETUP_MIN_NODE=22
 
 # docker/mysql-init/ gives access only to this user, on elanregi_* databases.
 SETUP_DB_USER=elanregi_spice

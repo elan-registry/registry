@@ -19,8 +19,7 @@ Install these tools before you run the setup script.
 | `jq` | Only for Claude Code users. The project hooks need it |
 | [pre-commit](https://pre-commit.com) | Optional. The git hooks use it to scan for secrets |
 
-The setup script checks the first five rows. It installs none of them. It accepts
-Node.js 20, but the Markdown check in the pre-commit hook declares Node.js 22.
+The setup script checks the first five rows. It installs none of them.
 
 ### macOS
 

@@ -156,7 +156,7 @@ final class SetupScriptTest extends TestCase
             'unzip' => [['unzip'], '  - unzip. Get it:'],
             'checksum tools' => [['sha256sum', 'shasum'], '  - sha256sum or shasum. Get it:'],
             'docker' => [['docker'], '  - docker. Get it:'],
-            'node' => [['node'], '  - node 20 or later. Get it:'],
+            'node' => [['node'], '  - node 22 or later. Get it:'],
             'npm' => [['npm'], '  - npm. It comes with Node.js.'],
         ];
     }
@@ -174,7 +174,7 @@ final class SetupScriptTest extends TestCase
     public static function unusableTools(): array
     {
         return [
-            'old node' => ['node_version', 'v18.19.0', "node 20 or later (found 'v18.19.0')"],
+            'old node' => ['node_version', 'v20.19.0', "node 22 or later (found 'v20.19.0')"],
             'Compose 1' => ['compose_version', '1.29.2', 'Docker Compose 2 or later'],
             'daemon down' => ['fail_info', '', 'A Docker daemon that runs'],
         ];

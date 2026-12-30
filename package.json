@@ -52,7 +52,7 @@
   "author": "",
   "license": "AGPL-3.0-only",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "type": "commonjs",
   "bugs": {

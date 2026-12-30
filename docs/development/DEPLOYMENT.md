@@ -772,7 +772,7 @@ Test and production servers have a single shared post-receive hook
 
 **Host requirements:** steps 4-6 require Composer, PHP, and Node/npm to be
 resolvable non-interactively on the deploy host's login shell (no `nvm use`
-or similar interactive step). `@versatiles/style` requires Node 20 or
+or similar interactive step). The build needs Node 22 or
 later. On 2026-11-10 the `a2hosting` login shell had Node v22.23.2 and npm
 10.9.8, with no shell workaround.
 
