@@ -188,7 +188,7 @@ services:
     # and denies every other caller, for example a Cloudflare tunnel.
     # cron.php returns 200 for a denied request too, so a status=200 line
     # does not prove that the jobs ran. See docs/development/ENVIRONMENT.md,
-    # "Development Setup", step 6 "Local Cron Trigger".
+    # "Local cron".
     #
     # The first loop waits until Apache answers, so the first request does
     # not fail while `app` starts. The cron request itself has no --retry.

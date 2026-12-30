@@ -17,7 +17,9 @@ test or production hosts or in vendor accounts.
 
 1. [SYSTEM_OVERVIEW.md](SYSTEM_OVERVIEW.md) — project purpose, user roles, and
    scope.
-2. [ENVIRONMENT.md](ENVIRONMENT.md) — local setup and environment files.
+2. [CONTRIBUTING.md](../../CONTRIBUTING.md) — local setup, from a fork to a pull
+   request. See [ENVIRONMENT.md](ENVIRONMENT.md) for environment variables and
+   the Docker stack.
 3. [PAGE_LOADING_FLOW.md](PAGE_LOADING_FLOW.md) — request initialization.
 4. [CODING_STANDARDS.md](CODING_STANDARDS.md) — PHP and code review rules.
 5. [TESTING_STRATEGY.md](TESTING_STRATEGY.md) — test tiers and project-specific

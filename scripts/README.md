@@ -9,7 +9,7 @@ Utility scripts for the Elan Registry project.
 Makes a local development site from a fresh clone, with no web installer and no
 prompts. You can run it again. It accepts macOS, Linux and WSL2. For the setup
 procedure and the manual steps, see
-[ENVIRONMENT.md, "Setup Script"](../docs/development/ENVIRONMENT.md#setup-script).
+[CONTRIBUTING.md](../CONTRIBUTING.md#run-the-setup-script).
 
 ```bash
 ./scripts/setup.sh              # make the site
@@ -20,7 +20,7 @@ procedure and the manual steps, see
 **Needed on the host:**
 
 - git
-- Node.js 20 or later, and npm
+- Node.js 22 or later, and npm
 - curl and unzip
 - `sha256sum` or `shasum`
 - Docker with Compose 2 or later
@@ -42,9 +42,9 @@ The script does these steps in order:
 4. Builds or migrates the development database, then the test database.
 5. Creates the admin account. Activates the `hooker`, `sendinblue`,
    `getsettings` and `autoassignun` plugins in both databases. Sets the local
-   Brevo values, the site language and the `email` row in the development
-   database only, because the integration tests expect a test database without
-   them.
+   Brevo values, the site language and the `email` row, and sets an empty
+   `cron_ip` to `off`. It does these in the development database only, because
+   the integration tests expect a test database without them.
 6. Runs `npm install` and `npm run build`, then sets the git hooks. The build
    needs an internet connection.
 7. Requests the home page. It must give HTTP 200 and a complete page with no
@@ -70,7 +70,7 @@ An option value can follow a space or `=`.
 plugins, dependencies, the frontend build and the git hooks. It reads the
 databases only when the `app` container runs. It then reports old migrations and
 plugins that are not active. For the development database, it also reports a
-missing admin account, site language or `email` row. It does not run tests or
+missing admin account, site language, `email` row or `cron_ip` value. It does not run tests or
 request the site. Exit code 0 means that it found nothing missing. Exit code 1
 means that something is missing or that a check failed.
 

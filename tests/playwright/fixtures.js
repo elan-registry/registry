@@ -55,9 +55,6 @@ const CAR_ID_WITH_OWNERSHIP_DATES = 4;
 // Owned by the E2E_DEV_ADMIN_USERNAME account, so edit.php takes the owner
 // path, not the admin override. Re-verify with:
 // SELECT c.id FROM cars c JOIN users u ON u.id = c.user_id WHERE u.email = '<E2E_DEV_ADMIN_USERNAME>';
-// In database/4-sample-data.sql, car 1 is a 1973 car with chassis 7301019999B,
-// which fails the 1972-1974 9-character rule. On a sample-data DB, a save test
-// on this car that does not mock the save fails on the chassis.
 const CAR_ID_OWNED_BY_ADMIN = 1;
 // Owned by the noowner system account (#2505). Re-verify with:
 // SELECT c.id FROM cars c JOIN users u ON u.id = c.user_id WHERE u.username = 'noowner';

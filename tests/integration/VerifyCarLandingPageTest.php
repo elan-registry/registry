@@ -209,12 +209,17 @@ final class VerifyCarLandingPageTest extends IntegrationTestCase
     }
 
     /**
-     * The CSP nonce differs on every request, so two bodies can match only
-     * after the nonce value is set to a fixed string.
+     * The CSP nonce differs on every request. The version meta tag holds the
+     * request time when there is no VERSION file (a fresh clone). Two bodies
+     * can match only after both values are set to a fixed string.
      */
     private function normalizeNonce(string $body): string
     {
-        return (string) preg_replace('/nonce="[^"]*"/', 'nonce="NONCE"', $body);
+        return (string) preg_replace(
+            ['/nonce="[^"]*"/', '/(<meta name="version" content=")[^"]*"/'],
+            ['nonce="NONCE"', '${1}VERSION"'],
+            $body
+        );
     }
 
     /**

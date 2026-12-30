@@ -139,13 +139,17 @@ after an item is written.
 
 - [ ] The "Back to all options" `btn-link` is about 38px high, below the 44px touch target. The `#verify-actions` target cannot take focus, so a screen reader announces nothing after the jump. Add `tabindex="-1"` and a group label (found in #2495)
 
-### `database/4-sample-data.sql`
-
-- [ ] Sample car 1 (1973, chassis `7301019999B`) fails the 1972-1974 9-character rule, and its comment still says "Post-1970 format: YYMMBBXXXXC". Change the chassis to a 9-character value such as `73081602L` and fix the comment. `tests/playwright/fixtures.js` notes the failure on `CAR_ID_OWNED_BY_ADMIN` (found in #2387)
-
 ### `database/migrations/20261117000000_widen_car_color_columns.php` (test coverage)
 
 - [ ] No test covers the `down()` refusal (~L45) that protects color values longer than 25 characters, including `cars_hist` rows, from truncation. `tests/integration/database/CarVerificationTimestampMigrationTest.php` shows the pattern (found in /flow:finish-milestone v2.34.0)
+
+### `docs/development/QUICK_REFERENCE.md`
+
+- [ ] The "Tests fail" row says "PHP 8.2 or later". The floor is PHP 8.5 (`composer.json`). Change the version (found in #2919)
+
+### `tests/integration/database/SetupDbStateTest.php`
+
+- [ ] The docblock lists the classes that use `SetupHelperProcess` and omits `SampleDataSeedTest`. Replace the list with "Other setup tests use it too" (found in #2919)
 
 ### `docs/pdf-viewer.php`
 
@@ -414,6 +418,10 @@ after an item is written.
 ### `tests/playwright/user-settings-page.spec.js` (test coverage)
 
 - [ ] ~L79 does not assert that the location picker fills the `updateAccount` form (found in /flow:finish-milestone v2.36.0)
+
+### `database/4-sample-data.sql`
+
+- [ ] The end notes repeat values from the SQL, give generic security advice, and suggest use in production, which the header forbids (found in #2919)
 
 ### `database/migrations/20260709000000_add_elanregistry_baseline.php`
 

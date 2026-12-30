@@ -442,8 +442,8 @@ manual_steps() {
     printf '\nSteps that you must do yourself, if you need them:\n'
     if mail_goes_to_mock; then
         cat <<'STEPS'
-  - Real email: the site sends mail to the local mock. To use Brevo, set a real
-    API key on the sendinblue plugin page and remove BREVO_API_HOST from .env.
+  - Email: the site sends mail to the local mock. Keep BREVO_API_HOST in .env,
+    and do not use a live Brevo key on a local site.
 STEPS
     else
         cat <<STEPS
@@ -458,7 +458,7 @@ STEPS
     fi
     cat <<'STEPS'
   - Turnstile: set TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY in .env.
-  - Scheduled jobs: set "cron_ip" to "off", then run
+  - Scheduled jobs: they run only after you start them:
     docker compose --profile cron up -d
 STEPS
     if ! command -v php >/dev/null 2>&1 || ! command -v composer >/dev/null 2>&1 || ! php_is_current; then
@@ -471,7 +471,7 @@ STEPS
   - Browser tests: run "npx playwright install", then put the E2E_DEV_* values
     from .env.example in .env.local.
 
-Details: docs/development/ENVIRONMENT.md
+Details: CONTRIBUTING.md
 STEPS
 }
 

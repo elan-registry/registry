@@ -137,10 +137,6 @@ jobs:
       #     0 without analysing) and the test reports that assertion as
       #     skipped rather than failed. Its other assertions (non-PHP file,
       #     upstream file, clean project file) still run and still gate.
-      #   - test-check-known-broken-tests.sh: puts a stub `gh` first on PATH
-      #     before any scenario runs, so its `gh issue view` calls never
-      #     reach the real GitHub API. Hermetic — runs with no gh credentials
-      #     and no outbound network access.
       - name: Run all git-hooks regression tests
         run: |
           fail=0

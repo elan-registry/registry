@@ -643,8 +643,7 @@ false, the milestone is not done.
      `/finish-milestone` again. It asks about each issue that is still open.
      A left-out issue loses its milestone and its `WIP:` release-notes
      entry.
-   - checks for tests still tagged `known-broken`, and for leftover plan
-     files.
+   - checks for leftover plan files.
    - runs the verification suite on the merged tree
      (`scripts/run-verification-suite.sh`).
    - checks the milestone scope against the release notes

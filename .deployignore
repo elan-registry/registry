@@ -81,6 +81,7 @@ composer.lock
 # Project documentation not needed on server
 CLAUDE.md
 README.md
+CONTRIBUTING.md
 LICENSE
 .env.example
 .env.test.local.sample

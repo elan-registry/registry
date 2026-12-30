@@ -42,7 +42,7 @@ Cloudflare provides edge caching and CDN (US, EU, AU users).
 
 ## Development Setup
 
-Setup: `ENVIRONMENT.md`, "Setup Script". Ports and manual steps:
+Setup: `CONTRIBUTING.md`. Ports and stack reference: `ENVIRONMENT.md`,
 "Docker Dev Environment". Script options: `scripts/README.md`.
 
 - PHP 8.5.x everywhere (local, CI, test, production). `composer.json` sets
