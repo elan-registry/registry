@@ -7,8 +7,8 @@ Utility scripts for the Elan Registry project.
 ### setup.sh
 
 Makes a local development site from a fresh clone, with no web installer and no
-prompts. You can run it again. It accepts macOS, Linux and WSL2. For the setup
-procedure and the manual steps, see
+prompts. You can run it again. It accepts macOS, Linux and WSL2, but WSL2 is
+untested and unsupported. For the setup procedure and the manual steps, see
 [CONTRIBUTING.md](../CONTRIBUTING.md#run-the-setup-script).
 
 ```bash
