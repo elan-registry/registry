@@ -176,6 +176,10 @@ after an item is written.
 
 - [ ] The `Mobile Chrome` project uses `devices['iPhone SE']`, which runs WebKit, so the name is wrong and no test runs Chromium at mobile width. Rename the project, or add a Chromium mobile device (found in #2716)
 
+### `README.md`
+
+- [ ] The "Features" list says "Google Maps displays car locations". The maps use MapLibre (`app/views/cars/_location_map_scripts.php`, `app/owner/reports/statistics.php`). Correct the line (found while writing a contributor briefing on 2026-12-30)
+
 ### `scripts/setup-git-hooks.sh`
 
 - [ ] The script exits 0 when its own verification fails and prints only "completed with warnings". Exit non-zero when `VERIFICATION_PASSED=false` (found in #2924)
