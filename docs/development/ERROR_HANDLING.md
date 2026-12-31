@@ -637,7 +637,7 @@ const result = await api.post('endpoint', data);
 
 ### Related Patterns
 
-- **UserSpice Integration**: See [INTEGRATION.md](https://github.com/elan-registry/registry/wiki/Customization-and-Integration-Patterns) for session
+- **UserSpice Integration**: See [UserSpice and the Registry](https://github.com/elan-registry/registry/wiki/UserSpice-and-the-Registry) for session
   management and authentication patterns
 - **Class Architecture**: See [CLASSES.md](CLASSES.md) for exception patterns
   in domain classes

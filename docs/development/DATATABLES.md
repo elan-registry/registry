@@ -450,7 +450,7 @@ CDN-based asset process. They do not apply to the current npm build.
 
 ## See Also
 
-- [ARCHITECTURE.md](https://github.com/elan-registry/registry/wiki/Elan-Registry-Architecture-and-Database-Design) - Overall application architecture
+- [SYSTEM_OVERVIEW.md](SYSTEM_OVERVIEW.md) - What the application does
 - [CODING_STANDARDS.md](CODING_STANDARDS.md) - Code quality requirements
 - [Release Notes v2.11.0](https://github.com/elan-registry/registry/releases/tag/v2.11.0) - v2.11.0 release notes
   including DataTables optimization

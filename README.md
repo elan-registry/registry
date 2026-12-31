@@ -25,8 +25,8 @@ PHP 8.5+ · MySQL 8.0+ · UserSpice 6 · Bootstrap 5.3 · Cloudflare
 To set up a local site and send a change, read
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
-To install the registry on a server, read the
-[production installation guide](https://github.com/elan-registry/registry/wiki/Registry-Installation-Production).
+To move the site to a new server, read
+[DEPLOYMENT.md, "New server"](docs/development/DEPLOYMENT.md#new-server).
 
 ## Documentation
 
@@ -45,7 +45,7 @@ built. Then [`CLAUDE.md`](CLAUDE.md) for conventions and workflow.
 
 Code changes can make some documentation incorrect. Keep that documentation in
 this repository and update it in the same pull request as the code. The wiki
-contains concepts and instructions for a new installation.
+contains domain concepts and onboarding.
 
 ## History
 

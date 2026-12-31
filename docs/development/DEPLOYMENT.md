@@ -620,37 +620,8 @@ until you change it, and each open then writes one `logs` row. Remove
 - **Test:** edit the subscription in the Brevo dashboard, or delete it and
   create it again.
 
-The dashboard screens are in the wiki page
-[Brevo Webhook Configuration](https://github.com/elan-registry/registry/wiki/Brevo-Webhook-Configuration).
-
-To register the production webhook, follow these steps. Brevo has no
-setting that turns off click-tracking for transactional email, so this
-procedure has no tracking step. See
-[Brevo Link Rewriting](EMAIL_SYSTEM.md#brevo-link-rewriting).
-
-1. Make a new token on your machine: `openssl rand -hex 32`. The value must
-   differ from the test value. See
-   [ENVIRONMENT.md](ENVIRONMENT.md#brevo-webhook-authentication).
-2. Set `BREVO_WEBHOOK_TOKEN` to the new value in the production `.env`.
-3. In the Brevo dashboard, find the webhook list. If a webhook for the
-   production URL exists, delete it. If you keep it, Brevo sends each event
-   two times.
-4. Create the webhook with the wizard in
-   [Brevo Webhook Configuration](https://github.com/elan-registry/registry/wiki/Brevo-Webhook-Configuration#where).
-   Use these values:
-   - URL: exactly `https://elanregistry.org/app/api/webhooks/brevo.php`.
-   - Authentication: **Token**, with the value of `BREVO_WEBHOOK_TOKEN`.
-   - Events: in the **Transactional email** category, turn on only these 7
-     events: Delivered, Soft bounced, Hard bounced, Blocked, Invalid,
-     Complaint and Unsubscribed. Turn every other event off. No open or click
-     event may stay on. The receiver accepts the payload names in
-     `BrevoWebhookEventProcessor::DELIVERY_EVENTS`.
-5. Open the new webhook in the list. Compare its URL with the URL in step 4,
-   character for character. Check that its event list has only the delivery
-   events. Brevo sends these events with snake_case names. The receiver
-   accepts the names in
-   [Brevo Webhook Receiver](EMAIL_SYSTEM.md#brevo-webhook-receiver-1887).
-6. Wait for one real event. Check that it creates an `er_email_events` row.
+To register the production webhook, follow
+[BREVO_WEBHOOK.md](BREVO_WEBHOOK.md).
 
 Then run `app/admin/scripts/maintenance/21-Fix-Page-Permissions.php` on test
 and verify. After that, run it on production. The script sets the permissions
@@ -1044,9 +1015,95 @@ curl -sI 'https://test.elanregistry.org/docs/reference/assets/2014%20Jul%20Elan%
   | grep -i '^x-robots-tag'                                       # noindex, nofollow
 ```
 
+## New server
+
+Use these steps to move the site to a new host, or to install it
+from nothing. A move also needs [Restore Backup](#restore-backup).
+**Nobody has run them on an empty server.** Examine the result of each step
+before you start the next one.
+
+1. **Host.** Supply PHP 8.5 (web and command line), MySQL 8.0.39 or later,
+   Node.js 22 or later, Composer 2, and Git. The web server must read
+   `.htaccess` and support rewrite rules. The deploy hook must find these tools
+   with no interactive step. See
+   [Version Management](#version-management--git-tag-based-versioning) and
+   [PHP upload and memory limits](ENVIRONMENT.md#php-upload-and-memory-limits).
+2. **UserSpice.** Create an empty database and user. Download the version that
+   [`setup-pins.sh`](../../scripts/lib/setup-pins.sh) names. Extract it into the
+   web root and complete the installation wizard. The admin account that it
+   creates (user ID 1) has access to each page. Set `cron_ip` to `off` in
+   **Admin → Settings → General**. An empty value lets anyone start the
+   scheduled jobs.
+3. **Registry code.** Copy the files of a release tag on top of UserSpice,
+   without the `.git` folder. This replaces some UserSpice files, such as
+   `users/init.php`. The site does not work again until step 6 is complete.
+4. **Configuration.** Create `.env` with production values. See
+   [Environment Variables](ENVIRONMENT.md#environment-variables) and
+   [File Security](ENVIRONMENT.md#file-security). Set
+   [PHP error logging](ENVIRONMENT.md#php-error-logging).
+5. **Restore Backup.** Do this step only to move an existing site. A new, empty
+   install skips it. See [Restore Backup](#restore-backup).
+6. **Build.** Run `composer install --no-dev --optimize-autoloader`,
+   `npm ci --omit=dev`, and `npm run build`. Do the checks in
+   [Database Migrations](#database-migrations). Then run `composer migrate` and
+   `composer seed:run`. Do this before the first deploy with the hook. The hook
+   does not run seeds, and it deletes files that these commands need.
+7. **Plugins.** Install the plugins in [UserSpice Plugins](#userspice-plugins).
+8. **Email.** Do [Brevo Account Setup](EMAIL_SYSTEM.md#brevo-account-setup-one-time),
+   [Brevo Sendinblue Plugin](#brevo-sendinblue-plugin), and
+   [BREVO_WEBHOOK.md](BREVO_WEBHOOK.md).
+9. **Scheduled jobs.** Follow
+   [Cron Transport](#cron-transport-userspice-cron-manager). Then set up
+   [Cron monitoring](#cron-monitoring-healthchecksio).
+10. **Deploy hook.** Create a bare repository named `elanregistry.git` outside the
+    web root. [`post-receive`](../../scripts/server-hooks/post-receive) has fixed
+    paths for the current server. Change them and commit the change, because each
+    deploy replaces the installed hook. Then deploy that tag.
+11. **Edge and checks.** Apply [Cloudflare settings](#cloudflare-settings). Do
+     the [Deployment Verification Checklist](#deployment-verification-checklist).
+
+### Restore Backup
+
+The steps above give an empty registry. To move a site, copy its data from the
+old server. The backup tool in the application is not enough: it saves selected
+tables only, and it cannot restore them.
+
+1. Stop the scheduled jobs on the old server, and stop changes to the site.
+2. Dump the full database:
+
+   ```bash
+   mysqldump --single-transaction --no-tablespaces --default-character-set=utf8mb4 \
+       --ignore-table=<db>.users_carsview -u <user> -p <db> > registry.sql
+   ```
+
+   `users_carsview` is a broken, unused view that stops the dump. The dump
+   includes the triggers.
+3. Triggers name the database user that created them (`DEFINER`). If the new
+   server uses a different user name, change `DEFINER` in the dump before you
+   load it. See [DATABASE.md](DATABASE.md).
+4. Load the dump into the new database. It replaces the tables that the wizard
+   made.
+5. Copy these items from the old server. Git does not hold them:
+   - `userimages/`: the car photos.
+   - `usersc/includes/totp_key.php`: without it, two-factor sign-in fails.
+   - `usersc/vericode_secret.php`: without it, verification links fail.
+   - `usersc/includes/trusted_proxies.php` and `usersc/plugins/plugins.ini.php`,
+     if they exist.
+6. Delete `registry.sql` from both servers. It holds personal data.
+7. Set `cron_ip` to `off` again, because the dump holds the old address.
+
+After step 6 runs the migrations, check that `SHOW TRIGGERS LIKE 'cars'`
+returns 3 rows. Compare the car and user counts with the old server. Open a car
+page that has photos.
+
 ## ✅ Post-Deployment Configuration Requirements
 
 **CRITICAL:** After deploying code changes to production, always verify and update:
+
+### Cloudflare settings
+
+Keep **Rocket Loader** and **Email Obfuscation** off. Both add inline scripts
+that break the Content Security Policy nonce.
 
 ### UserSpice Page Permissions
 
@@ -1607,5 +1664,5 @@ The hook is idempotent. Use `~/git/test.elanregistry.git` for test.
 **📖 Related Documentation:**
 
 - [CLAUDE.md](../../CLAUDE.md) - Essential development guidance
-- [Development Workflow](https://github.com/elan-registry/registry/wiki/Development-Workflow) - Development processes (wiki)
+- [CONTRIBUTING.md](../../CONTRIBUTING.md) - Local setup and first change
 - [ENVIRONMENT.md](ENVIRONMENT.md) - Environment setup and configuration

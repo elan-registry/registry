@@ -5339,8 +5339,8 @@ if ($carModel->exists('S4', 'FHC', '36')) {
 
 ## See Also
 
-- [GitHub Wiki: Architecture Guide](https://github.com/elan-registry/registry/wiki/Architecture) - System architecture overview
+- [GitHub Wiki: Domain Concepts](https://github.com/elan-registry/registry/wiki/Registry-Domain-Concepts) - Cars, owners, and transfer
 - [DATABASE.md](DATABASE.md) - Database schema and relationships
-- [GitHub Wiki: UserSpice Integration Guide](https://github.com/elan-registry/registry/wiki/Integration) - UserSpice integration patterns
+- [GitHub Wiki: UserSpice Integration Guide](https://github.com/elan-registry/registry/wiki/UserSpice-and-the-Registry) - UserSpice integration patterns
 - [CODING_STANDARDS.md](CODING_STANDARDS.md) - Code quality requirements
 - [TESTING.md](../testing/TESTING.md) - Testing guidelines

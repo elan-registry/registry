@@ -769,7 +769,7 @@ ADR-013 Phase 1-3    #350 (DocumentPortalTemplate)
 - **FIX Scripts**: [docs/development/FIX_SCRIPTS.md](../FIX_SCRIPTS.md) — database maintenance scripts pattern.
 - **Error Handling**: [docs/development/ERROR_HANDLING.md](../ERROR_HANDLING.md) — exception handling and ApiResponse pattern.
 - **Coding Standards**: [docs/development/CODING_STANDARDS.md](../CODING_STANDARDS.md) — file organization, security standards, and type hints.
-- **UserSpice Integration**: [GitHub Wiki: UserSpice Integration Guide](https://github.com/elan-registry/registry/wiki/Integration).
+- **UserSpice Integration**: [GitHub Wiki: UserSpice Integration Guide](https://github.com/elan-registry/registry/wiki/UserSpice-and-the-Registry).
 - **Custom Functions**: [usersc/includes/custom_functions.php](../../usersc/includes/custom_functions.php) — `isRegistryAdmin()`, `dbInt()`, and other bridge
   functions.
 - **Page Loading Flow**: [docs/development/PAGE_LOADING_FLOW.md](../PAGE_LOADING_FLOW.md) — initialization sequence and globals.

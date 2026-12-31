@@ -176,7 +176,7 @@ Each environment has its own outbound webhook and its own `BREVO_WEBHOOK_TOKEN`.
 sends each event to both webhooks (see [The "Ours?" Step](#the-ours-step)). Keep the test webhook disabled in the
 Brevo dashboard. Enable it only for an email test on test, and disable it again after the test. The production
 webhook stays enabled. To register a webhook, see
-[DEPLOYMENT.md](DEPLOYMENT.md#migration-that-keys-email-events-by-user-2358).
+[BREVO_WEBHOOK.md](BREVO_WEBHOOK.md).
 
 ### Local Development
 

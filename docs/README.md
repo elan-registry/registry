@@ -57,7 +57,7 @@ order.
 
 #### 📚 CORE DOCUMENTATION
 
-- **[Architecture Guide][arch-wiki]** - System architecture, database, and class patterns
+- **[Domain Concepts][arch-wiki]** - Cars, owners, transfer, and deletion
 - **[PAGE_LOADING_FLOW.md](development/PAGE_LOADING_FLOW.md)** - Page initialization and file loading sequence
 - **[DATABASE.md](development/DATABASE.md)** - Complete database schema and table relationships
 - **[UserSpice Integration Guide][us-wiki]** - UserSpice integration and custom functions
@@ -124,5 +124,5 @@ You do not need to run a build step.
 - `/usersc/plugins/*/README.md` — Individual plugin documentation
 - Third-party docs in `/vendor/` and `/node_modules/`
 
-[arch-wiki]: https://github.com/elan-registry/registry/wiki/Elan-Registry-Architecture-and-Database-Design
-[us-wiki]: https://github.com/elan-registry/registry/wiki/Customization-and-Integration-Patterns
+[arch-wiki]: https://github.com/elan-registry/registry/wiki/Registry-Domain-Concepts
+[us-wiki]: https://github.com/elan-registry/registry/wiki/UserSpice-and-the-Registry
