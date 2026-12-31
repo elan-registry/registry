@@ -28,10 +28,11 @@ starts a 3-step wizard: **Create outbound webhook → Endpoint → Actions**.
 
 ## Step 1 — Create outbound webhook
 
-- **Name**: identify the environment in the name, e.g. `1871 spike - test env`.
-  Brevo has no separate environment field — the name is the only way to tell
-  test and prod webhooks apart in the list view. Use a real name like
-  `Registry bounce webhook - test` / `- prod`, not the spike's placeholder.
+- **Name**: identify the environment in the name, for example
+  `Registry bounce webhook - test` or `- prod`. Brevo has no separate
+  environment field. The name is the only way to tell the two webhooks apart in
+  the list. The screenshots below show old trial values for the name and URL.
+  Do not copy them.
 
 ![Step 1 — Create outbound webhook, name field](images/brevo-webhook/step1-create-outbound-webhook.png)
 
@@ -48,7 +49,7 @@ starts a 3-step wizard: **Create outbound webhook → Endpoint → Actions**.
   intact as `$_SERVER['HTTP_AUTHORIZATION']` on our host (A2/LiteSpeed +
   Cloudflare), no `.htaccess` change needed.
 - **Add object**: optional extra custom headers (arrive as `HTTP_X_MAILIN_*`
-  if the object name starts `X-Mailin-`). Not used in the spike.
+  if the object name starts `X-Mailin-`). The Registry does not use it.
 
 ![Step 2 — Endpoint, URL and token fields (token value and URL query string redacted)](images/brevo-webhook/step2-endpoint.png)
 
@@ -84,10 +85,9 @@ starts a 3-step wizard: **Create outbound webhook → Endpoint → Actions**.
 
 - Click **Activate webhook** to finish.
 
-The screenshot below is from the spike, with all toggles on. Do not copy its
-event settings.
+The screenshot below has all toggles on. Do not copy its event settings.
 
-![Step 3 — Actions, Transactional email events (spike screenshot, all toggles on)](images/brevo-webhook/step3-actions-events.png)
+![Step 3 — Actions, Transactional email events (all toggles on)](images/brevo-webhook/step3-actions-events.png)
 
 ## Testing a configured webhook
 
@@ -95,8 +95,8 @@ Each event row has a **⋮** (kebab) menu with **Send test request**:
 
 ![Send test request option in an event row's kebab menu](images/brevo-webhook/send-test-request-menu.png)
 
-This goes through a *different* backend than live events — confirmed in the spike to
-use `User-Agent: Brevo/1.0` (lowercase `bearer`, not `Bearer`), 2020-era
+This goes through a *different* backend than live events. A trial showed that it
+uses `User-Agent: Brevo/1.0` (lowercase `bearer`, not `Bearer`), 2020-era
 sample payloads with fields (`template_id`, `X-Mailin-custom`) that don't
 appear on live traffic. **Use it only to confirm the URL is reachable and the
 token round-trips — never as a payload reference for endpoint development.**
