@@ -46,6 +46,7 @@ test or production hosts or in vendor accounts.
 - [DEPLOYMENT.md](DEPLOYMENT.md) — deployment procedure and live settings.
 - [CLEANUP_LEDGER.md](CLEANUP_LEDGER.md) — open cleanup finds, grouped by file.
 - [EMAIL_SYSTEM.md](EMAIL_SYSTEM.md) — email integration and vendor settings.
+- [BREVO_WEBHOOK.md](BREVO_WEBHOOK.md) — webhook registration in the Brevo dashboard.
 - [FIX_SCRIPTS.md](FIX_SCRIPTS.md) — admin maintenance script rules.
 - [ISSUE_WORKFLOW.md](ISSUE_WORKFLOW.md) — capture, planning, build, and ship
   loops: signal labels, the theme gate, review rules, backlog hygiene.
@@ -63,5 +64,5 @@ test or production hosts or in vendor accounts.
 
 ## External references
 
-- [Architecture Guide](https://github.com/elan-registry/registry/wiki/Elan-Registry-Architecture-and-Database-Design)
-- [UserSpice Integration Guide](https://github.com/elan-registry/registry/wiki/Customization-and-Integration-Patterns)
+- [Domain Concepts](https://github.com/elan-registry/registry/wiki/Registry-Domain-Concepts)
+- [UserSpice Integration Guide](https://github.com/elan-registry/registry/wiki/UserSpice-and-the-Registry)

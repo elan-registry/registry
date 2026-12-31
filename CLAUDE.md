@@ -16,8 +16,8 @@ car images, pages and cron, Playwright tests, PHPStan, CI workflows, UX, and
   `QUICK_REFERENCE.md`, `DEPLOYMENT.md`, `ENVIRONMENT.md`, `EMAIL_SYSTEM.md`,
   `UI_STANDARDS.md` (read before any UI change)
 - [docs/README.md](docs/README.md) — full documentation index
-- Wiki: [Architecture Guide](https://github.com/elan-registry/registry/wiki/Elan-Registry-Architecture-and-Database-Design),
-  [UserSpice Integration Guide](https://github.com/elan-registry/registry/wiki/Customization-and-Integration-Patterns)
+- Wiki: [Domain Concepts](https://github.com/elan-registry/registry/wiki/Registry-Domain-Concepts),
+  [UserSpice Integration Guide](https://github.com/elan-registry/registry/wiki/UserSpice-and-the-Registry)
 
 **UserSpice context:** before any UserSpice task, read
 `.claude/skills/elanregistry-overrides.md`. It lists each point where

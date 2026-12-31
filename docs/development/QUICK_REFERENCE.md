@@ -93,7 +93,7 @@ See [DEPLOYMENT.md — Cron Transport](DEPLOYMENT.md#cron-transport-userspice-cr
 
 **New PHP Directories:**
 Add path to `$path` array in `/z_us_root.php`, register pages in UserSpice admin
-See [GitHub Wiki: UserSpice Integration Guide](https://github.com/elan-registry/registry/wiki/Customization-and-Integration-Patterns)
+See [GitHub Wiki: UserSpice Integration Guide](https://github.com/elan-registry/registry/wiki/UserSpice-and-the-Registry)
 
 ## Custom Functions Available on All Pages
 

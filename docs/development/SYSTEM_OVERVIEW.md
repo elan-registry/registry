@@ -458,7 +458,7 @@ Verified against code. Each of these is a real gap, not a documentation error.
 | Backups | [BACKUP_SYSTEM.md](BACKUP_SYSTEM.md) |
 | Why decisions were made | [adr/](adr/) |
 | Local setup and first change | [CONTRIBUTING.md](../../CONTRIBUTING.md) |
-| Installation on a server | [Production installation guide](https://github.com/elan-registry/registry/wiki/Registry-Installation-Production) (wiki) |
+| Installation on a server | [DEPLOYMENT.md, "New server"](DEPLOYMENT.md#new-server) |
 | Concepts and onboarding | [GitHub Wiki](https://github.com/elan-registry/registry/wiki) |
 
 ---
